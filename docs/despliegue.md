@@ -5,7 +5,7 @@ Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario
 migraciones `0001` y `0002`, clave de los PIN, primer administrador, servicio `bingo-api` y
 `https://bingo.meteoarchidona.com` con certificado de renovación automática.
 
-**Pendiente:** migración `0003`, reinicio y nuevo sitio de Nginx para las partidas (`docs/partidas.md`).
+**Pendiente:** migración `0003`, reinicio, nuevo sitio de Nginx para las partidas (`docs/partidas.md`) y copia de cada noche.
 
 | Qué | Dónde |
 |---|---|
@@ -96,6 +96,22 @@ sudo bash -c 'umask 077; mkdir -p /var/backups/bingo && cd / && sudo -u postgres
 
 Después, `sudo systemctl restart bingo-api`. Si ha cambiado `despliegue/nginx/bingo`, repetir también
 `instalar_web.sh` (más abajo).
+
+## Copia de cada noche
+
+`bingo-copia.timer`, a las 5:40 de Madrid. Solo hace copia si desde la anterior se ha movido dinero
+(Bizum, retirada, cartones, premios, acumulado) o se ha jugado. Guarda las 30 últimas en
+`/var/lib/bingo-copias`, sin borrar por antigüedad. Están en el mismo servidor: falta sacarlas fuera.
+
+Instalar y hacer la primera:
+
+```
+sudo cp /srv/bingo/codigo/despliegue/systemd/bingo-copia.service /srv/bingo/codigo/despliegue/systemd/bingo-copia.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bingo-copia.timer && sudo systemctl start bingo-copia; sudo journalctl -u bingo-copia -n 5 --no-pager -o cat; systemctl list-timers bingo-copia.timer --no-pager
+```
+
+Debe decir `COPIA HECHA` o, si aún no se ha movido dinero, `SIN NOVEDADES`.
+
+Para recuperar una se restaura primero en una base aparte y se comprueba; nunca encima de `bingo_db`.
 
 ## Dirección pública
 
