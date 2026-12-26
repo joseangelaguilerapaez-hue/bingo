@@ -9,19 +9,19 @@ Las reglas las decidió José ese día.
 - **Empieza sola:** al abrir la partida se eligen los minutos y todos ven la cuenta atrás. Se compra
   hasta que llega a cero. «+1 minuto» la alarga y «Empezar ya» la adelanta. Si nadie ha comprado,
   se queda abierta sin cuenta atrás.
-- **Línea:** el ganador recupera lo que gastó en sus cartones de esa partida. Si cantan varios, se
+- **Línea:** el ganador recupera lo que gastó en sus cartones de esa partida. Si ganan varios, se
   reparten a partes iguales lo que gastó el que más gastó de ellos. Nunca pasa de un tercio de lo recaudado.
 - **Acumulado:** del resto, un porcentaje (10 % al empezar el proyecto).
-- **Bingo:** todo lo demás, a partes iguales entre los que canten.
+- **Bingo:** todo lo demás, a partes iguales entre los ganadores.
 - **Ganar el acumulado:** cartón completo en 60 bolas o menos (configurable), cantado como mucho una bola
-  después: al cantar casi siempre ha salido ya otra. Si cantan varios, solo entre los que lo completaron a tiempo. Se gana el que había antes de esa partida.
+  después: al cantar casi siempre ha salido ya otra. Se gana el que había antes de esa partida.
 - **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
   avisa de errores u olvidos. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
   después, mientras nadie se haya adelantado.
-- Si cantan varios en la misma ocasión se reparte, aunque uno lo completara una bola antes que otro (José, 26-12-2026).
+- Si cantan varios, gana quien lo completó con la bola más temprana. Solo se reparte si lo completaron con la misma (José, 26-12-2026).
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
 - Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.

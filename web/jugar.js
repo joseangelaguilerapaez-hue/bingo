@@ -48,8 +48,8 @@ Juego.pintar=d=>{
 
 function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=!e;if(!e)return;
   const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length),otros=g.filter(c=>!c.mio),mio=g.find(c=>c.mio);
-  const t=mio?`¡Tu ${NOMBRES[e.tipo]} es ${e.tipo==='LINEA'?'correcta':'correcto'}, con el ${mio.numero}!${otros.length?` También ${lista(otros.map(conNumero))}.`:''}`:`¡${NOMBRES[e.tipo]==='línea'?'Línea':'Bingo'} de ${lista(otros.map(conNumero))}! ¿Alguien más?`;
-  if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
+  let t=mio?`¡Tu ${NOMBRES[e.tipo]} es ${e.tipo==='LINEA'?'correcta':'correcto'}, con el ${mio.numero}!${otros.length?` También ${lista(otros.map(conNumero))}.`:''}`:`¡${NOMBRES[e.tipo]==='línea'?'Línea':'Bingo'} de ${lista(otros.map(conNumero))}! ¿Alguien más?`;
+  t+=vaGanando(g);if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
 function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 

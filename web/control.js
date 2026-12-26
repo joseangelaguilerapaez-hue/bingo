@@ -54,8 +54,8 @@ let hablaba=false;
 function detener(){++turno;canta=false;hayMal=false;callar()}
 
 function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=!e;if(!e)return;
-  const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length).map(conNumero);
-  const t=`¡${e.tipo==='LINEA'?'Línea':'Bingo'} de ${lista(g)}! ¿Alguien más?`;if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
+  const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length);
+  const t=`¡${e.tipo==='LINEA'?'Línea':'Bingo'} de ${lista(g.map(conNumero))}! ¿Alguien más?${vaGanando(g)}`;if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
 function pintarCuenta(){const t=Juego.empieza?`Empieza en ${Juego.cuentaAtras()}`:'Cartones a la venta';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 

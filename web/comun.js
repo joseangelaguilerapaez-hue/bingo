@@ -58,11 +58,14 @@ let pantalla=null,encendida=()=>false;
 async function despierta(si){try{if(si&&!pantalla){pantalla=await navigator.wakeLock.request('screen');pantalla.addEventListener('release',()=>{pantalla=null})}else if(!si){pantalla?.release();pantalla=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&encendida())despierta(true)});
 
+// Gana la bola más temprana: [los que ganan, los que lo completaron después]
+function ganan(cantes){const m=Math.min(...cantes.map(c=>c.orden));return[cantes.filter(c=>c.orden===m),cantes.filter(c=>c.orden>m)]}
+const vaGanando=cantes=>{const[g,tarde]=ganan(cantes);return tarde.length?` Va ganando ${lista(g.map(c=>c.nombre))}, que lo completó antes.`:''};
 const conNumero=c=>`${c.nombre} con el ${c.numero}`;
 // «Ana con el 47 y Luis con el 12: 1,00 € cada uno», de los que han acertado ya con el premio repartido.
 function premios(partida,tipo){
-  const g=partida.cantes.filter(c=>c.tipo===tipo&&c.correcto);if(!g.length)return'';
+  const [g,tarde]=ganan(partida.cantes.filter(c=>c.tipo===tipo&&c.correcto));if(!g.length)return'';
   const cada=g.length>1?' cada uno':'',bote=g.filter(c=>Number(c.acumulado));
-  return`${lista(g.map(conNumero))}: ${euros(g[0].premio)}${cada}${bote.length?`. Acumulado para ${lista(bote.map(c=>c.nombre))}: ${euros(bote[0].acumulado)}${bote.length>1?' cada uno':''}`:''}`}
+  return`${lista(g.map(conNumero))}: ${euros(g[0].premio)}${cada}${bote.length?`. Acumulado para ${lista(bote.map(c=>c.nombre))}: ${euros(bote[0].acumulado)}${bote.length>1?' cada uno':''}`:''}${tarde.length?`. ${lista(tarde.map(conNumero))}, más tarde`:''}`}
 
 // ===== FIN DEL ARCHIVO web/comun.js =====

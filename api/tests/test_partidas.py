@@ -202,12 +202,13 @@ def test_los_centimos_sueltos_van_al_acumulado(mesa):
     assert p.acumulado(s) - antes == D("0.02")
 
 
-@pytest.mark.parametrize("bolas, ana_gana, luis_gana", [
-    (60, True, True),   # los dos a tiempo
-    (61, True, False),  # Ana lo completó en la 60 y canta con una bola de margen; Luis, en la 61
-    (62, False, False),  # dos bolas tarde
+@pytest.mark.parametrize("bolas, ana_en, acumulado", [
+    (60, 59, True),
+    (61, 60, True),  # Ana canta con una bola de margen
+    (62, 60, False),  # dos bolas tarde
 ])
-def test_acumulado_con_una_bola_de_margen(mesa, bolas, ana_gana, luis_gana):
+def test_gana_la_bola_mas_temprana(mesa, bolas, ana_en, acumulado):
+    """Cantan los dos, pero Luis lo completó una bola después: se lo lleva todo Ana."""
     s, admin, jugador = mesa
     poner_acumulado(s, admin, jugador, "30.01")
     bote = p.acumulado(s)
@@ -219,11 +220,9 @@ def test_acumulado_con_una_bola_de_margen(mesa, bolas, ana_gana, luis_gana):
     de_ana = [n for n in A if n]
     de_luis = [n for n in B if n and n not in de_ana]
     otros = [n for n in range(1, 91) if n not in de_ana + de_luis]
-    ultima_luis = 60 if bolas == 60 else 61
-    orden = [*de_ana[1:], *de_luis[1:], *otros]
-    orden = orden[:58] + ([de_ana[0], de_luis[0]] if bolas == 60 else [otros[-1], de_ana[0], de_luis[0]])
+    orden = [*de_ana[1:], *de_luis[1:], *otros][:ana_en - 1] + [de_ana[0], de_luis[0]]
     orden += [n for n in otros if n not in orden][:bolas - len(orden)]
-    assert len(orden) == bolas and orden[ultima_luis - 1] == de_luis[0]
+    assert len(orden) == bolas and orden[ana_en - 1] == de_ana[0]
     salen(s, partida, orden)
     assert p.cantar(s, partida.id, ana, "BINGO") and p.cantar(s, partida.id, luis, "BINGO")
     con = dict(s.execute(
@@ -231,11 +230,41 @@ def test_acumulado_con_una_bola_de_margen(mesa, bolas, ana_gana, luis_gana):
     ).all())
     assert con == {ana: de_ana[0], luis: de_luis[0]}
     pasa_la_espera(s, partida)
-    # 1 € recaudado sin línea: 0,10 al acumulado y 0,45 para cada uno.
-    parte = (bote / (ana_gana + luis_gana)).quantize(D("0.01"), "ROUND_DOWN") if ana_gana else D(0)
-    assert saldo(s, ana) == D("99.95") + parte * ana_gana
-    assert saldo(s, luis) == D("99.95") + parte * luis_gana
-    assert p.acumulado(s) == bote - parte * (ana_gana + luis_gana) + D("0.10")
+    # 1 € recaudado sin línea: 0,10 al acumulado y 0,90 para Ana.
+    assert saldo(s, ana) == D("100.40") + (bote if acumulado else 0)
+    assert saldo(s, luis) == D("99.50")
+    assert p.acumulado(s) == (0 if acumulado else bote) + D("0.10")
+
+
+def test_misma_bola_se_reparte_todo(mesa):
+    s, admin, jugador = mesa
+    poner_acumulado(s, admin, jugador, "30.01")
+    bote = p.acumulado(s)
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, luis, 1, B)
+    p.empezar(s, partida.id)
+    suyos = [n for n in dict.fromkeys(B + A) if n and n != 1]
+    salen(s, partida, [*suyos, 1])  # el 1 está en los dos
+    assert p.cantar(s, partida.id, ana, "BINGO") and p.cantar(s, partida.id, luis, "BINGO")
+    pasa_la_espera(s, partida)
+    parte = (bote / 2).quantize(D("0.01"), "ROUND_DOWN")
+    assert saldo(s, ana) == saldo(s, luis) == D("99.95") + parte
+
+
+def test_linea_de_la_bola_mas_temprana(mesa):
+    """El premio es lo que gastó la que gana, no lo que gastó el que más de los dos."""
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 2, A)
+    comprar(s, partida, luis, 6, B)
+    p.empezar(s, partida.id)
+    salen(s, partida, [41, 50, 60, 70, 80, 42, 52, 62, 72, 82])
+    assert p.cantar(s, partida.id, luis, "LINEA") and p.cantar(s, partida.id, ana, "LINEA")
+    pasa_la_espera(s, partida)
+    assert (saldo(s, ana), saldo(s, luis)) == (D("100"), D("97"))
 
 
 def test_la_linea_no_pasa_de_un_tercio(mesa):
@@ -466,7 +495,11 @@ def test_a_la_vez(motor, mesa):
         list(hilos.map(en_su_sesion(lambda o, _: p.resolver_si_toca(o, o.get(Partida, pid))), range(8)))
     s.expire_all()
     pagos = s.scalar(select(func.count()).where(MovimientoMonedero.partida_id == partida.id, MovimientoMonedero.tipo == "PREMIO"))
-    assert pagos == 6
+    cantes = s.scalars(select(Cante).where(Cante.partida_id == partida.id)).all()
+    primera = min(c.orden_completa for c in cantes)
+    ganan = [c for c in cantes if c.orden_completa == primera]
+    assert len(cantes) == 6 and pagos == len(ganan), "cada ganador cobra una sola vez"
+    assert sum(c.premio for c in ganan) == partida.premio_bingo > 0
 
 
 def test_avalancha_no_congela(motor, mesa):

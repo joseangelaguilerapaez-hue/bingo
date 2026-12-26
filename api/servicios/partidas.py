@@ -301,7 +301,7 @@ def _toca(partida: Partida) -> bool:
 
 def _resolver(sesion, partida: Partida) -> None:
     tipo = partida.espera_tipo
-    ganadores = sesion.scalars(
+    cantaron = sesion.scalars(
         select(Cante)
         .where(
             Cante.partida_id == partida.id, Cante.tipo == tipo, Cante.correcto,
@@ -309,6 +309,9 @@ def _resolver(sesion, partida: Partida) -> None:
         )
         .order_by(Cante.usuario_id)
     ).all()
+    # Gana quien lo completó con la bola más temprana; solo se reparte si fue con la misma.
+    primera = min(c.orden_completa for c in cantaron)
+    ganadores = [c for c in cantaron if c.orden_completa == primera]
     # Los tres a la vez: la base no admite una espera a medias.
     partida.estado, partida.espera_tipo, partida.espera_hasta = "PARADA", None, None
     if tipo == "LINEA":
@@ -324,16 +327,13 @@ def _resolver(sesion, partida: Partida) -> None:
     aportacion = (resto * partida.porcentaje_acumulado / 100).quantize(CENTIMO, ROUND_DOWN)
     # El acumulado que se gana es el que había: lo de esta partida empieza el siguiente.
     # Se da una bola de margen para cantar, pero el cartón tiene que estar completo a tiempo.
-    a_tiempo = [
-        g for g in ganadores
-        if g.orden_completa <= partida.limite_bolas and g.bola <= partida.limite_bolas + 1
-    ]
+    a_tiempo = primera <= partida.limite_bolas and len(partida.bolas) <= partida.limite_bolas + 1
     bote = acumulado(sesion) - partida.al_acumulado
-    parte = (bote / len(a_tiempo)).quantize(CENTIMO, ROUND_DOWN) if a_tiempo else CERO
+    parte = (bote / len(ganadores)).quantize(CENTIMO, ROUND_DOWN) if a_tiempo else CERO
     if parte:
-        partida.premio_acumulado = parte * len(a_tiempo)
+        partida.premio_acumulado = parte * len(ganadores)
         _mover_acumulado(sesion, partida, -partida.premio_acumulado)
-        for g in a_tiempo:
+        for g in ganadores:
             g.premio_acumulado = parte
             _pagar(sesion, partida, g, parte, "acumulado")
     _guardar_en_acumulado(sesion, partida, aportacion)
