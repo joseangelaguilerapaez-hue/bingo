@@ -1,9 +1,9 @@
 # Despliegue — bingo
 
 Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario y secretos.
-**Hecho el 26-12-2026** (José, desde Termius): código clonado, base `bingo_db` y migración `0001`.
-**Falta**: la clave de los PIN, la migración `0002`, el primer administrador, el servicio y la
-dirección pública.
+**En producción desde el 26-12-2026** (instalado por José desde Termius): base `bingo_db` con las
+migraciones `0001` y `0002`, clave de los PIN, primer administrador, servicio `bingo-api` y
+`https://bingo.meteoarchidona.com` con certificado de renovación automática.
 
 | Qué | Dónde |
 |---|---|
@@ -79,7 +79,7 @@ sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHON
 ### 7. Servicio
 
 ```
-sudo cp /srv/bingo/codigo/despliegue/systemd/bingo-api.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bingo-api && sleep 3 && curl -s http://127.0.0.1:8002/salud
+sudo cp /srv/bingo/codigo/despliegue/systemd/bingo-api.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bingo-api && sleep 3 && curl -sS http://127.0.0.1:8002/salud; echo
 ```
 
 Debe responder `{"estado":"bien"}`. Si el puerto 8002 estuviera ocupado, el servicio no arranca.

@@ -1,6 +1,6 @@
 # Base de datos — bingo
 
-Migración `0001` aplicada en el servidor el 26-12-2026. `0002` (sesiones), programada y sin aplicar.
+Migraciones `0001` y `0002` aplicadas en el servidor el 26-12-2026.
 
 ## 1. Decisiones
 
