@@ -1,12 +1,18 @@
 """Modelos del bingo. Importarlos todos aquí los registra para Alembic."""
 
 from db.modelos.monedero import Monedero, MovimientoMonedero, TipoMovimiento
+from db.modelos.partida import Acumulado, Cante, Carton, MovimientoAcumulado, Partida
 from db.modelos.usuario import CredencialUsuario, SesionUsuario, Usuario
 
 __all__ = [
+    "Acumulado",
+    "Cante",
+    "Carton",
     "CredencialUsuario",
     "Monedero",
+    "MovimientoAcumulado",
     "MovimientoMonedero",
+    "Partida",
     "SesionUsuario",
     "TipoMovimiento",
     "Usuario",

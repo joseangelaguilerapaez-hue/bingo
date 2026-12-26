@@ -5,7 +5,7 @@ const una=async(sinVoz)=>{const x=await b.newContext({viewport:{width:360,height
  await p.addInitScript(s=>{window.dichos=[];if(s){delete window.speechSynthesis;delete Window.prototype.speechSynthesis;const o=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){dichos.push(a);return o.apply(this,a)}}
   else{window.SpeechSynthesisUtterance=function(t){this.text=t};Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){},speak(u){dichos.push(u.text);setTimeout(()=>u.onstart(),5);setTimeout(()=>u.onend(),15)}}})}
   const st=window.setTimeout;window.setTimeout=(f,ms,...a)=>st(f,window.rapido&&ms===900?1:ms,...a)},sinVoz);
- await p.goto('http://127.0.0.1:8190/index.html');return p};
+ await p.goto('http://127.0.0.1:8190/papel.html');return p};
 let p=await una(false);await p.screenshot({path:__dirname+'/capturas/a.png'});await p.selectOption('#ritmo','900');await p.click('#empezar');await p.waitForFunction(()=>dichos.length>=5);
 await p.click('#linea');const n=await p.textContent('#cuenta');await p.waitForTimeout(1200);ok(await p.textContent('#cuenta')===n,'línea para el juego '+n);await p.screenshot({path:__dirname+'/capturas/c.png'});await p.click('#mal');await p.waitForTimeout(1200);ok(await p.textContent('#cuenta')!==n,'no vale: sigue');
 await p.click('#linea');await p.click('#bien');await p.waitForTimeout(100);ok(await p.isDisabled('#linea'),'línea ya cantada');await p.click('#parar');const m=await p.textContent('#cuenta');await p.waitForTimeout(1200);ok(await p.textContent('#cuenta')===m,'parar para');

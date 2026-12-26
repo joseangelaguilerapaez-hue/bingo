@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Administración del bingo</title>
 <link rel="stylesheet" href="admin.css">
+<script src="comun.js" defer></script>
 <script src="admin.js" defer></script>
 </head>
 <body>
@@ -26,11 +27,13 @@
 
 <main id="lista" hidden>
   <h2 id="ltitulo" tabindex="-1">Usuarios</h2>
-  <div class="total"><span>Dinero en los monederos</span><strong id="total"></strong></div>
+  <div class="total"><span>Dinero que debes tener guardado</span><strong id="total"></strong></div>
+  <p id="reparto"></p>
   <div class="fila"><input id="buscar" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código"><button id="nuevo" class="principal">Nuevo usuario</button></div>
   <ul id="usuarios"></ul>
   <p id="vacio" hidden>No hay nadie con ese nombre o código.</p>
-  <a class="boton suave" href="control">Abrir la pantalla de control</a>
+  <div class="fila"><a class="boton oscuro" href="control">Pantalla de control</a><a class="boton oscuro" href="jugar.html">Jugar</a></div>
+  <a class="boton suave" href="papel.html">Jugar con cartones de papel</a>
   <button id="mipin" class="suave">Cambiar mi PIN</button>
 </main>
 

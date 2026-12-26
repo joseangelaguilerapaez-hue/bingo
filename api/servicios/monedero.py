@@ -34,12 +34,18 @@ def ingresar_bizum(sesion, monedero_id, importe, administrador_id, clave, concep
     return _anotar(sesion, monedero_id, "BIZUM", _importe(importe), clave, administrador_id, concepto)
 
 
-def pagar_premio(sesion, monedero_id, importe, clave, concepto=None):
-    return _anotar(sesion, monedero_id, "PREMIO", _importe(importe), clave, None, concepto)
+def pagar_premio(sesion, monedero_id, importe, clave, concepto=None, partida_id=None):
+    return _anotar(
+        sesion, monedero_id, "PREMIO", _importe(importe), clave, None, concepto,
+        partida_id=partida_id,
+    )
 
 
-def cobrar_cartones(sesion, monedero_id, importe, clave, concepto=None):
-    return _anotar(sesion, monedero_id, "CARTONES", _importe(importe), clave, None, concepto)
+def cobrar_cartones(sesion, monedero_id, importe, clave, concepto=None, partida_id=None):
+    return _anotar(
+        sesion, monedero_id, "CARTONES", _importe(importe), clave, None, concepto,
+        partida_id=partida_id,
+    )
 
 
 def retirar(sesion, monedero_id, administrador_id, clave, importe=None, concepto=None):
@@ -48,17 +54,23 @@ def retirar(sesion, monedero_id, administrador_id, clave, importe=None, concepto
     return _anotar(sesion, monedero_id, "RETIRADA", importe, clave, administrador_id, concepto)
 
 
-def anular(sesion, movimiento_id, administrador_id, clave, concepto=None):
-    """Corrige un movimiento equivocado con otro de signo contrario."""
+def anular(sesion, movimiento_id, administrador_id, clave, concepto=None, desde_partida=False):
+    """
+    Corrige un movimiento equivocado con otro de signo contrario.
+
+    Los premios y los cartones de una partida no se anulan a mano: descuadrarían sus cuentas.
+    """
     original = sesion.get(MovimientoMonedero, movimiento_id)
     if original is None:
         raise ErrorMonedero("Ese movimiento no existe.")
     if original.anula_a_id is not None:
         raise ErrorMonedero("Una anulación no se puede anular: anota el movimiento de nuevo.")
+    if original.partida_id is not None and not desde_partida:
+        raise ErrorMonedero("Esto es de una partida: no se puede anular a mano.")
     tipo = "ANULA_ENTRADA" if original.signo == 1 else "ANULA_SALIDA"
     return _anotar(
         sesion, original.monedero_id, tipo, original.importe, clave, administrador_id, concepto,
-        anula_a_id=original.id,
+        anula_a_id=original.id, partida_id=original.partida_id,
     )
 
 
@@ -91,7 +103,10 @@ def _comprobar_administrador(sesion, usuario_id):
         raise ErrorMonedero("Solo un administrador puede hacer esto.")
 
 
-def _anotar(sesion, monedero_id, tipo, importe, clave: UUID, autor_id, concepto, anula_a_id=None):
+def _anotar(
+    sesion, monedero_id, tipo, importe, clave: UUID, autor_id, concepto,
+    anula_a_id=None, partida_id=None,
+):
     if tipo in SOLO_ADMINISTRADOR:
         _comprobar_administrador(sesion, autor_id)
 
@@ -109,14 +124,16 @@ def _anotar(sesion, monedero_id, tipo, importe, clave: UUID, autor_id, concepto,
         select(MovimientoMonedero).where(MovimientoMonedero.clave_operacion == clave)
     )
     if repetido is not None:
-        mismo = (repetido.monedero_id, repetido.tipo, repetido.anula_a_id) == (
-            monedero_id, tipo, anula_a_id,
-        ) and importe in (None, repetido.importe)
+        mismo = (
+            repetido.monedero_id, repetido.tipo, repetido.anula_a_id, repetido.partida_id,
+        ) == (monedero_id, tipo, anula_a_id, partida_id) and importe in (None, repetido.importe)
         if not mismo:
             raise ErrorMonedero(f"Ya se había guardado con {repetido.importe} €. Cancela y revisa los movimientos.")
         return repetido
 
-    if tipo == "CARTONES" and not sesion.get(Usuario, monedero.usuario_id).activo:
+    if tipo == "CARTONES" and not sesion.get(
+        Usuario, monedero.usuario_id, populate_existing=True
+    ).activo:
         raise ErrorMonedero("Este usuario está desactivado.")
     if anula_a_id is not None and sesion.scalar(
         select(MovimientoMonedero.id).where(MovimientoMonedero.anula_a_id == anula_a_id)
@@ -139,6 +156,7 @@ def _anotar(sesion, monedero_id, tipo, importe, clave: UUID, autor_id, concepto,
     movimiento = MovimientoMonedero(
         monedero_id=monedero_id, tipo=tipo, signo=signo, importe=importe, saldo_posterior=saldo,
         concepto=concepto, anula_a_id=anula_a_id, registrado_por_id=autor_id, clave_operacion=clave,
+        partida_id=partida_id,
     )
     sesion.add(movimiento)
     sesion.flush()

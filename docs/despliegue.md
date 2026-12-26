@@ -5,6 +5,8 @@ Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario
 migraciones `0001` y `0002`, clave de los PIN, primer administrador, servicio `bingo-api` y
 `https://bingo.meteoarchidona.com` con certificado de renovación automática.
 
+**Pendiente:** migración `0003`, reinicio y nuevo sitio de Nginx para las partidas (`docs/partidas.md`).
+
 | Qué | Dónde |
 |---|---|
 | Código | `/srv/bingo/codigo` (clon de `bingo`, rama `main`) |
@@ -92,7 +94,8 @@ Copia, código y migraciones (la copia va siempre antes de migrar):
 sudo bash -c 'umask 077; mkdir -p /var/backups/bingo && cd / && sudo -u postgres pg_dump -Fc bingo_db > /var/backups/bingo/antes-$(date +%Y%m%d-%H%M).dump' && git -C /srv/bingo/codigo pull --ff-only && /srv/bingo/codigo/api/.venv/bin/pip install -q -r /srv/bingo/codigo/api/requirements.txt && sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/alembic upgrade head && .venv/bin/alembic current'
 ```
 
-Con el servicio ya instalado, después: `sudo systemctl restart bingo-api`.
+Después, `sudo systemctl restart bingo-api`. Si ha cambiado `despliegue/nginx/bingo`, repetir también
+`instalar_web.sh` (más abajo).
 
 ## Dirección pública
 
@@ -109,7 +112,7 @@ sudo bash /srv/bingo/codigo/despliegue/instalar_web.sh
 
 Debe terminar con `200` y `401`. Si algo falla, deja Nginx como estaba.
 
-- `/` lleva a la administración. `/control` es la pantalla de control: Nginx pregunta a la API y solo
+- `/` lleva a la pantalla del jugador. `/control` es la pantalla de control: Nginx pregunta a la API y solo
   la abre con sesión de administrador.
 - Los intentos de entrar están limitados por dirección.
 

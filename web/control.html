@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bingo: pantalla de control</title>
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="juego.css">
+<script src="comun.js" defer></script>
+<script src="voz-datos.js" defer></script>
+<script src="voz.js" defer></script>
+<script src="control.js" defer></script>
+</head>
+<body class="control">
+<header><h1>Pantalla de control</h1><a class="boton suave" href="admin.html">Administración</a></header>
+<p id="sinred" role="status" hidden>Sin conexión: reintentando…</p>
+<p id="aviso" role="status" hidden></p>
+
+<main id="cargando"><p>Cargando…</p></main>
+<main id="mesa" hidden>
+  <div class="panel">
+    <div class="lado">
+      <div class="dinero"><p id="recaudado">Recaudado <b></b></p><p>Acumulado <b id="acumulado"></b></p></div>
+      <section id="espera" class="tarjeta" hidden><p id="tespera" role="status"></p><b id="cuenta" aria-hidden="true"></b></section>
+
+      <section id="tirada" class="lado" hidden>
+        <div class="bolas"><b id="ultima" class="bola"></b><div><p id="estado"></p><ul id="previas" aria-label="Números anteriores"></ul></div></div>
+        <div class="fila"><button id="seguir" class="principal">Seguir</button><button id="parar" class="oscuro">Parar</button><button id="repetir" class="suave">Repetir número</button></div>
+        <button id="cerrar" class="oscuro" hidden>Nadie tiene bingo: cerrar la partida</button>
+      </section>
+
+      <section id="resultado" class="tarjeta" hidden><h2 id="rtitulo"></h2><p id="rtexto"></p></section>
+
+      <section id="venta" class="tarjeta" hidden>
+        <h2 id="vtitulo">Cartones a la venta</h2>
+        <p id="vdesc" class="gris"></p>
+        <p id="vinfo"></p>
+        <ul id="premios"></ul>
+        <button id="aqui" class="oscuro ancho" hidden>Cantar desde esta pantalla</button>
+        <div class="fila"><button id="aplazar" class="suave">+1 minuto</button><button id="empezar" class="principal">Empezar ya</button></div>
+      </section>
+
+      <form id="reglas" class="tarjeta" hidden>
+        <h2>Partida nueva</h2>
+        <div class="campos">
+          <label>Precio del cartón (€) <input name="precio" inputmode="decimal" autocomplete="off" required></label>
+          <label>Empieza en (minutos) <input name="minutos" type="number" min="1" max="60" required></label>
+          <label>Al acumulado (%) <input name="porcentaje" type="number" min="0" max="100" required></label>
+          <label>Acumulado hasta la bola <input name="limite" type="number" min="15" max="90" required></label>
+          <label>Segundos para cantar <input name="segundos" type="number" min="3" max="60" required></label>
+        </div>
+        <p class="error" role="alert" hidden></p>
+        <button class="principal">Nueva partida</button>
+      </form>
+
+      <details id="quien" hidden><summary>Quién juega</summary><ul id="ventas"></ul></details>
+      <button id="cancelar" class="suave" hidden>Cancelar la partida y devolver el dinero</button>
+      <div class="ajustes">
+        <label>Idioma <select id="idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option></select></label>
+        <label>Ritmo <select id="ritmo"><option value="4500">Lento</option><option value="2500" selected>Normal</option><option value="900">Rápido</option></select></label>
+        <label>Voz <select id="voces"></select></label>
+        <p id="nota" role="status" hidden></p>
+      </div>
+    </div>
+    <ol id="tablero" aria-label="Tablero del 1 al 90"></ol>
+  </div>
+</main>
+</body>
+</html>
+
+<!-- ===== FIN DEL ARCHIVO web/control.html ===== -->

@@ -9,11 +9,13 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from db.modelos import Monedero, MovimientoMonedero, TipoMovimiento, Usuario
-from rutas.acceso import Base, administrador
+from rutas.acceso import Actual, Base, administrador
 from servicios import monedero as m
+from servicios import partidas as p
 from servicios import usuarios as u
 from servicios.errores import NoExiste
 
+propias = APIRouter()
 rutas = APIRouter(dependencies=[Depends(administrador)])
 Admin = Annotated[Usuario, Depends(administrador)]
 IdBase = Annotated[int, Field(gt=0, lt=2**31)]
@@ -59,14 +61,23 @@ def es_administrador():
 
 @rutas.get("/usuarios")
 def listar(base: Base):
+    # Todo del mismo instante: si alguien compra mientras tanto, el total no baila.
+    base.commit()
+    base.connection(execution_options={"isolation_level": "REPEATABLE READ"})
     filas = base.execute(
         select(Usuario, Monedero)
         .join(Monedero, Monedero.usuario_id == Usuario.id)
         .order_by(Usuario.activo.desc(), func.lower(Usuario.nombre))
     ).all()
+    monederos = sum((monedero.saldo for _, monedero in filas), Decimal("0.00"))
+    acumulado, en_juego = p.acumulado(base), p.dinero_en_juego(base)
     return {
         "usuarios": [_usuario(*fila) for fila in filas],
-        "total": str(sum((monedero.saldo for _, monedero in filas), Decimal("0.00"))),
+        "monederos": str(monederos),
+        "acumulado": str(acumulado),
+        "en_juego": str(en_juego),
+        # Lo que debe tener guardado el administrador.
+        "total": str(monederos + acumulado + en_juego),
     }
 
 
@@ -94,6 +105,15 @@ def poner_pin(usuario_id: IdBase, datos: PinNuevo, base: Base):
 
 @rutas.get("/usuarios/{usuario_id}/movimientos")
 def movimientos(usuario_id: IdBase, base: Base, antes_de: IdMovimiento | None = None):
+    return _historico(base, usuario_id, antes_de)
+
+
+@propias.get("/yo/movimientos")
+def mis_movimientos(usuario: Actual, base: Base, antes_de: IdMovimiento | None = None):
+    return _historico(base, usuario.id, antes_de)
+
+
+def _historico(base, usuario_id: int, antes_de: int | None) -> dict:
     # Bloqueo de lectura: el saldo y los movimientos son del mismo instante.
     monedero = _monedero(base, usuario_id, bloquear=True)
     consulta = (
@@ -120,6 +140,7 @@ def movimientos(usuario_id: IdBase, base: Base, antes_de: IdMovimiento | None = 
         "movimientos": [
             _movimiento(mov) | {
                 "descripcion": descripcion, "autor": autor, "anulado": mov.id in anulados,
+                "anulable": not (mov.id in anulados or mov.anula_a_id or mov.partida_id),
             }
             for mov, descripcion, autor in pagina
         ],

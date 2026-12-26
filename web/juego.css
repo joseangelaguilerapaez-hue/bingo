@@ -1,0 +1,65 @@
+/* Lo propio de la partida: pantalla del jugador y de control. Se carga después de admin.css. */
+#sinred{background:var(--noche);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-weight:600}
+.dinero{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.dinero p{margin:0}
+.dinero b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+.dinero p+p{text-align:right}
+.dinero p+p b{color:var(--oro)}
+#vtitulo{font-variant-numeric:tabular-nums}
+.gris{color:var(--gris);font-size:14px}
+.tarjeta p{margin:0 0 12px}
+.tarjeta p:last-child{margin:0}
+#marcha{position:sticky;top:0;z-index:2;background:var(--rojo);padding:8px 0;display:grid;gap:10px}
+.bolas{display:flex;align-items:center;gap:14px}
+.bolas p{margin:0 0 6px;font-weight:600}
+.bola{flex:none;width:76px;height:76px;border-radius:50%;background:#fff;color:var(--tinta);border:9px solid var(--oro);display:grid;place-items:center;font-size:32px;font-variant-numeric:tabular-nums}
+.sale{animation:sale .35s ease-out}
+@keyframes sale{from{transform:scale(.6)}}
+#previas{display:flex;flex-wrap:wrap;gap:6px}
+#previas li{width:32px;height:32px;border-radius:50%;background:var(--hondo);display:grid;place-items:center;font-weight:600;font-size:15px}
+#marcha button{min-height:56px;font-size:20px}
+#espera{display:flex;align-items:center;justify-content:space-between;gap:14px;background:var(--oro)}
+#espera p{margin:0;font-weight:700;font-size:19px;overflow-wrap:anywhere}
+#cuenta{font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+#comprar{display:grid;gap:12px}
+.cantidad{display:flex;align-items:center;justify-content:center;gap:20px}
+.cantidad button{width:56px;font-size:24px}
+.cantidad output{font-size:34px;font-weight:700;min-width:1.4em;text-align:center}
+#cartones{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
+#cartones:empty{display:none}
+.carton{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px;background:var(--hondo);border-radius:10px;padding:4px}
+.carton caption{text-align:left;font-size:14px;font-weight:600;padding-bottom:3px}
+.carton td{height:38px;padding:0;text-align:center;font-weight:700;font-size:18px;background:#fff;color:var(--tinta);border-radius:5px;font-variant-numeric:tabular-nums}
+.carton .hueco{background:transparent}
+.carton .si{background:var(--oro);text-decoration:underline;text-decoration-thickness:2px}
+.carton .ultima{box-shadow:inset 0 0 0 3px var(--noche)}
+.carton .linea td:not(.hueco){background:var(--noche);color:#fff}
+details{background:var(--hondo);border-radius:12px;padding:0 14px}
+details[open]{padding-bottom:14px}
+summary{min-height:46px;display:flex;align-items:center;font-weight:600;cursor:pointer}
+summary::before{content:"▸";margin-right:8px}
+[open]>summary::before{content:"▾"}
+
+/* Control */
+.ancho{width:100%;margin-bottom:10px}
+.control{max-width:1200px}
+.panel,.lado{display:grid;gap:14px;align-content:start}
+.control .bola{width:clamp(110px,30vw,230px);height:auto;aspect-ratio:1;border-width:clamp(14px,3.6vw,28px);font-size:clamp(46px,13vw,100px)}
+.control .bolas p{font-size:19px}
+.control #espera p{font-size:23px}
+#tablero{display:grid;margin:0;list-style:none;align-self:start;width:100%;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;padding:8px;background:var(--hondo);border-radius:14px}
+#tablero li{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:clamp(14px,3.8vw,25px);color:#f6bcc5;font-variant-numeric:tabular-nums}
+#tablero .si{background:var(--oro);color:var(--tinta)}
+#tablero .ultima{background:#fff;box-shadow:0 0 0 3px var(--oro)}
+.campos{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+#ventas li,#premios li{display:flex;justify-content:space-between;gap:12px;overflow-wrap:anywhere}
+#ventas b,#premios b{white-space:nowrap}
+#rtexto{white-space:pre-line}
+#premios{margin-bottom:12px}
+select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;padding:0 10px;background:#fff;color:var(--tinta)}
+.ajustes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#nota{grid-column:1/-1;margin:0}
+@media(min-width:900px){.panel{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px}.control #tablero{max-width:calc(100vh - 110px)}}
+@media(prefers-reduced-motion:reduce){.sale{animation:none}}
+
+/* ===== FIN DEL ARCHIVO web/juego.css ===== */

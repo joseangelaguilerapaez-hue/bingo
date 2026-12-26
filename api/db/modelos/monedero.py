@@ -87,6 +87,9 @@ class MovimientoMonedero(Base):
     saldo_posterior: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     concepto: Mapped[str | None] = mapped_column(String(200))
     anula_a_id: Mapped[int | None] = mapped_column(BigInteger)
+    partida_id: Mapped[int | None] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), index=True
+    )
     # Vacío si lo anota el sistema (premios y cartones de una partida).
     registrado_por_id: Mapped[int | None] = mapped_column(
         ForeignKey("usuarios.id", ondelete="RESTRICT")

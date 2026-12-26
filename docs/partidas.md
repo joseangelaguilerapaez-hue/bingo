@@ -1,0 +1,70 @@
+# Partidas, cartones y premios
+
+Programado el 26-12-2026 (migración `0003`). El estado del servidor, en `docs/despliegue.md`.
+Las reglas las decidió José ese día.
+
+## 1. Reglas
+
+- **Cartón:** 0,50 € salvo que el administrador lo cambie en esa partida. Máximo 6 por jugador.
+- **Empieza sola:** al abrir la partida se eligen los minutos y todos ven la cuenta atrás. Se compra
+  hasta que llega a cero. «+1 minuto» la alarga y «Empezar ya» la adelanta. Si nadie ha comprado,
+  se queda abierta sin cuenta atrás.
+- **Línea:** el ganador recupera lo que gastó en sus cartones de esa partida. Si cantan varios, se
+  reparten a partes iguales lo que gastó el que más gastó de ellos.
+- **Acumulado:** del resto, un porcentaje (10 % al empezar el proyecto).
+- **Bingo:** todo lo demás, a partes iguales entre los que canten.
+- **Ganar el acumulado:** bingo en 60 bolas o menos (configurable). Se gana el que había antes de esa partida.
+- **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
+  Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
+- Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
+  después, mientras nadie se haya adelantado.
+- Los céntimos que no se pueden repartir van al acumulado.
+- Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.
+- Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
+  canta bingo, se cierra y su dinero va al acumulado.
+
+Con pocos jugadores y compras desiguales, la línea puede valer más que el bingo: es consecuencia de la regla.
+
+## 2. Tablas
+
+| Tabla | Qué guarda |
+|---|---|
+| `partidas` | Código (`PAR-0001`), descripción (fecha, hora y número del día), estado, reglas, hora de comienzo, números que han salido y totales |
+| `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su dueño y la compra |
+| `cantes` | Quién cantó qué, con cuántas bolas, si era correcto y cuánto cobró |
+| `acumulado` | El saldo del acumulado: una sola fila |
+| `movimientos_acumulado` | Su histórico, que no se puede editar ni borrar |
+
+`movimientos_monedero.partida_id` une cada compra y cada premio con su partida; esos movimientos no
+se pueden anular a mano.
+
+Totales de `partidas`: `recaudado`, `premio_linea`, `premio_bingo`, `al_acumulado` y
+`premio_acumulado` (lo que se llevaron del acumulado). La base no deja terminar una partida si
+`recaudado` no es `premio_linea + premio_bingo + al_acumulado`. En una cancelada, `recaudado` es 0.
+
+Estados: `ABIERTA` (venta) → `EN_JUEGO` ⇄ `PARADA`; `ESPERA` (alguien ha cantado bien) → `PARADA`
+tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una sin acabar.
+
+## 3. Cómo funciona
+
+- `api/servicios/partidas.py` es el único que mueve una partida. Siempre bloquea primero la partida
+  y después los monederos.
+- No hay tareas en segundo plano: lo que toca por la hora (empezar, repartir un premio) lo hace la
+  primera petición que llega después.
+- Los números los saca el servidor con el azar del sistema. La pantalla de control solo marca el
+  ritmo y canta; si se cierra o se bloquea, la partida espera.
+- Si hay varias pantallas de control abiertas, canta solo la última en la que se ha pulsado
+  (`partidas.control`); las demás miran.
+- La API atiende 12 peticiones a la vez y Nginx limita cada sesión: nadie puede atascarla para que otros no canten.
+- Las pantallas preguntan cada segundo durante la partida (cada 3 si no hay). Cada jugador recibe solo sus cartones.
+
+## 4. Pantallas
+
+| Dirección | Qué es |
+|---|---|
+| `/` (`jugar.html`) | Jugador: comprar, seguir la partida, cantar, su monedero y su PIN |
+| `/control` | Control: abrir la partida, cantar los números, premios. Solo administradores |
+| `/admin.html` | Usuarios y monederos |
+| `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |
+
+<!-- ===== FIN DEL ARCHIVO docs/partidas.md ===== -->

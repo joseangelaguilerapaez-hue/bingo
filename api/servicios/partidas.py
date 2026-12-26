@@ -1,0 +1,450 @@
+"""
+La partida: venta de cartones, números, cantes y premios. Reglas en docs/partidas.md.
+
+Todo lo que cambia una partida la bloquea primero y después los monederos, siempre en ese
+orden: así no hay dos cosas a la vez ni bloqueos cruzados. Quien llama hace commit.
+
+Las cuentas de una partida cierran al céntimo:
+    recaudado = premio_linea + premio_bingo + al_acumulado
+"""
+
+from datetime import datetime, timedelta, timezone
+from decimal import ROUND_DOWN, Decimal
+from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
+
+from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+
+from db.modelos import (
+    Acumulado, Cante, Carton, Monedero, MovimientoAcumulado, MovimientoMonedero, Partida, Usuario,
+)
+from servicios import monedero as m
+from servicios.cartones import AZAR, generar_carton, tiene_bingo, tiene_linea
+from servicios.errores import ErrorBingo
+
+MADRID = ZoneInfo("Europe/Madrid")
+MAXIMO_CARTONES = 6
+ACABADAS = ("TERMINADA", "CANCELADA")
+CENTIMO = Decimal("0.01")
+CERO = Decimal("0.00")
+
+
+def partida_actual(sesion: Session) -> Partida | None:
+    """La que está sin acabar o, si no hay, la última."""
+    return sesion.scalar(select(Partida).order_by(Partida.id.desc()).limit(1))
+
+
+def acumulado(sesion: Session) -> Decimal:
+    return sesion.scalar(select(Acumulado.saldo))
+
+
+def por_repartir(partida: Partida) -> Decimal:
+    return partida.recaudado - (partida.premio_linea or CERO) - partida.al_acumulado
+
+
+def dinero_en_juego(sesion: Session) -> Decimal:
+    """Lo cobrado en la partida sin acabar que todavía no se ha repartido."""
+    partida = partida_actual(sesion)
+    if partida is None or partida.estado in ACABADAS:
+        return CERO
+    return por_repartir(partida)
+
+
+# --- Administración -----------------------------------------------------------------------
+
+
+def abrir(
+    sesion, administrador_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
+    minutos: int = 0, control: str | None = None,
+) -> Partida:
+    """Abre la venta. Con «minutos», la partida empieza sola al pasar ese tiempo."""
+    if precio != precio.quantize(CENTIMO) or not CERO < precio <= 100:
+        raise ErrorBingo("El precio del cartón debe estar entre 0,01 y 100 euros.")
+    actual = partida_actual(sesion)
+    if actual and actual.estado not in ACABADAS:
+        raise ErrorBingo("Ya hay una partida abierta.")
+    ahora = _ahora()
+    empieza = ahora + timedelta(minutes=minutos) if minutos else None
+    en_madrid = (empieza or ahora).astimezone(MADRID)
+    dia = en_madrid.date()
+    numero = 1 + (sesion.scalar(select(func.max(Partida.numero_dia)).where(Partida.dia == dia)) or 0)
+    siguiente = 1 + (sesion.scalar(select(func.max(Partida.id))) or 0)
+    partida = Partida(
+        id=siguiente, codigo=f"PAR-{siguiente:04d}", dia=dia, numero_dia=numero,
+        control=control,
+        descripcion=f"{en_madrid:%d/%m/%Y %H:%M} · Partida {numero} del día", empieza_en=empieza,
+        estado="ABIERTA", precio_carton=precio, porcentaje_acumulado=porcentaje,
+        limite_bolas=limite, segundos_espera=segundos, creada_por_id=administrador_id,
+    )
+    try:
+        with sesion.begin_nested():
+            sesion.add(partida)
+    except IntegrityError as fallo:  # dos administradores a la vez
+        raise ErrorBingo("Ya hay una partida abierta.") from fallo
+    return partida
+
+
+def empezar(sesion, partida_id, control: str | None = None) -> None:
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado != "ABIERTA":
+        raise ErrorBingo("La partida ya ha empezado.")
+    if not partida.recaudado:
+        raise ErrorBingo("Nadie ha comprado cartones todavía.")
+    partida.estado, partida.empieza_en, partida.control = "EN_JUEGO", None, control
+
+
+def aplazar(sesion, partida_id) -> None:
+    """Un minuto más para comprar. Si no había cuenta atrás, la pone."""
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado != "ABIERTA":
+        raise ErrorBingo("La partida ya ha empezado.")
+    partida.empieza_en = (partida.empieza_en or _ahora()) + timedelta(minutes=1)
+
+
+def parar(sesion, partida_id) -> None:
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado == "EN_JUEGO":
+        partida.estado = "PARADA"
+
+
+def seguir(sesion, partida_id, control: str | None = None) -> None:
+    partida = _bloquear(sesion, partida_id)
+    partida.control = control
+    if partida.estado == "PARADA":
+        partida.estado = "EN_JUEGO"
+    elif partida.estado != "EN_JUEGO":
+        raise ErrorBingo("Ahora no se puede seguir: mira en qué está la partida.")
+
+
+def llevar_control(sesion, partida_id, control: str) -> None:
+    """Desde ahora canta esa pantalla de control; las demás solo miran."""
+    _bloquear(sesion, partida_id).control = control
+
+
+def sacar_bola(sesion, partida_id, orden: int, control: str | None = None) -> None:
+    """
+    Saca el número que hace «orden» (el primero es el 1).
+
+    Si ese ya había salido no saca otro: repetir tras un corte, o tener dos pantallas de
+    control abiertas, no adelanta la partida.
+    """
+    partida = _bloquear(sesion, partida_id)
+    if partida.control != control:
+        return
+    if partida.estado != "EN_JUEGO" or orden != len(partida.bolas) + 1 or orden > 90:
+        return
+    quedan = sorted(set(range(1, 91)) - set(partida.bolas))
+    partida.bolas = [*partida.bolas, AZAR.choice(quedan)]
+
+
+def cancelar(sesion, partida_id, administrador_id) -> None:
+    """Devuelve el dinero de todos los cartones. Ya no se puede si se ha pagado la línea."""
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado in ACABADAS:
+        raise ErrorBingo("Esa partida ya ha acabado.")
+    if partida.premio_linea is not None or partida.estado == "ESPERA":
+        raise ErrorBingo("Ya se ha cantado: la partida no se puede cancelar.")
+    compras = sesion.execute(
+        select(MovimientoMonedero.id)
+        .where(MovimientoMonedero.partida_id == partida.id, MovimientoMonedero.tipo == "CARTONES")
+        .order_by(MovimientoMonedero.monedero_id, MovimientoMonedero.id)
+    ).scalars().all()
+    for compra in compras:
+        m.anular(
+            sesion, compra, administrador_id, uuid4(), f"{partida.codigo} cancelada",
+            desde_partida=True,
+        )
+    partida.recaudado = CERO  # se ha devuelto
+    _acabar(partida, "CANCELADA")
+
+
+def cerrar_sin_bingo(sesion, partida_id) -> None:
+    """Han salido los 90 y nadie canta: lo que queda va entero al acumulado."""
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado not in ("EN_JUEGO", "PARADA") or len(partida.bolas) < 90:
+        raise ErrorBingo("Solo se puede cerrar cuando han salido los 90 números.")
+    _guardar_en_acumulado(sesion, partida, por_repartir(partida))
+    _acabar(partida, "TERMINADA")
+
+
+# --- Jugadores ----------------------------------------------------------------------------
+
+
+def comprar(sesion, partida_id, usuario_id: int, cantidad: int, clave: UUID) -> None:
+    partida = _bloquear(sesion, partida_id)
+    guardado = sesion.scalar(
+        select(MovimientoMonedero.importe)
+        .join(Monedero, Monedero.id == MovimientoMonedero.monedero_id)
+        .where(
+            MovimientoMonedero.clave_operacion == clave,
+            MovimientoMonedero.partida_id == partida.id,
+            MovimientoMonedero.tipo == "CARTONES",
+            Monedero.usuario_id == usuario_id,
+        )
+    )
+    if guardado is not None:  # la misma pulsación, repetida
+        if guardado != partida.precio_carton * cantidad:
+            raise ErrorBingo("Tu compra anterior sí se guardó. Mira tus cartones.")
+        return
+    if partida.estado != "ABIERTA":
+        raise ErrorBingo("Ya no se venden cartones para esta partida.")
+    tiene = len(cartones_de(sesion, partida.id, usuario_id))
+    if not 1 <= cantidad <= MAXIMO_CARTONES - tiene:
+        raise ErrorBingo(f"Puedes tener {MAXIMO_CARTONES} cartones como máximo.")
+    movimiento = m.cobrar_cartones(
+        sesion, _monedero_id(sesion, usuario_id), partida.precio_carton * cantidad, clave,
+        f"{partida.codigo}: {cantidad} {'cartón' if cantidad == 1 else 'cartones'}",
+        partida_id=partida.id,
+    )
+    partida.recaudado += movimiento.importe
+    vendidos = {
+        tuple(c) for c in sesion.scalars(
+            select(Carton.casillas).where(Carton.partida_id == partida.id)
+        )
+    }
+    for _ in range(cantidad):
+        while tuple(casillas := generar_carton()) in vendidos:
+            pass
+        vendidos.add(tuple(casillas))
+        sesion.add(Carton(
+            partida_id=partida.id, usuario_id=usuario_id, movimiento_id=movimiento.id,
+            casillas=casillas,
+        ))
+    sesion.flush()
+
+
+def cantar(sesion, partida_id, usuario_id: int, tipo: str) -> bool:
+    """Comprueba el cante. Si es bueno, abre la espera para que canten los demás."""
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado in ACABADAS:
+        raise ErrorBingo("La partida ya ha terminado.")
+    if partida.estado == "ABIERTA":
+        raise ErrorBingo("La partida no ha empezado.")
+    if tipo == "LINEA" and partida.premio_linea is not None:
+        raise ErrorBingo("La línea ya está cantada.")
+    if partida.estado == "ESPERA" and partida.espera_tipo != tipo:
+        raise ErrorBingo("Espera un momento: se está comprobando otro cante.")
+
+    bola = len(partida.bolas)
+    anterior = sesion.scalar(
+        select(Cante).where(
+            Cante.partida_id == partida.id, Cante.usuario_id == usuario_id, Cante.tipo == tipo,
+            Cante.bola == bola,
+        )
+    )
+    if anterior is not None:
+        return anterior.correcto
+    comprobar = tiene_linea if tipo == "LINEA" else tiene_bingo
+    salidas = set(partida.bolas)
+    cartones = cartones_de(sesion, partida.id, usuario_id)
+    if not cartones:
+        raise ErrorBingo("No tienes cartones en esta partida.")
+    correcto = any(comprobar(c, salidas) for c in cartones)
+    sesion.add(Cante(
+        partida_id=partida.id, usuario_id=usuario_id, tipo=tipo, correcto=correcto, bola=bola
+    ))
+    if correcto and partida.estado != "ESPERA":
+        partida.estado = "ESPERA"
+        partida.espera_tipo = tipo
+        partida.espera_hasta = _ahora() + timedelta(seconds=partida.segundos_espera)
+    sesion.flush()
+    return correcto
+
+
+def cartones_de(sesion, partida_id: int, usuario_id: int) -> list[list[int]]:
+    return list(sesion.scalars(
+        select(Carton.casillas)
+        .where(Carton.partida_id == partida_id, Carton.usuario_id == usuario_id)
+        .order_by(Carton.id)
+    ))
+
+
+def resolver_si_toca(sesion, partida: Partida) -> bool:
+    """Hace lo que toque por la hora (empezar, repartir). Lo dispara cualquiera que mire."""
+    if not _toca(partida):
+        return False
+    _bloquear(sesion, partida.id)
+    return True
+
+
+# --- Interior -----------------------------------------------------------------------------
+
+
+def _bloquear(sesion, partida_id: int) -> Partida:
+    partida = sesion.scalar(
+        select(Partida)
+        .where(Partida.id == partida_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if partida is None:
+        raise ErrorBingo("Esa partida no existe.")
+    if _toca(partida):
+        if partida.estado == "ESPERA":
+            _resolver(sesion, partida)
+        else:
+            # Sin cartones vendidos no empieza: se queda abierta y sin cuenta atrás.
+            partida.empieza_en = None
+            if partida.recaudado:
+                partida.estado = "EN_JUEGO"
+    return partida
+
+
+def _toca(partida: Partida) -> bool:
+    hora = {"ESPERA": partida.espera_hasta, "ABIERTA": partida.empieza_en}.get(partida.estado)
+    return hora is not None and hora <= _ahora()
+
+
+def _resolver(sesion, partida: Partida) -> None:
+    tipo = partida.espera_tipo
+    ganadores = sesion.scalars(
+        select(Cante)
+        .where(
+            Cante.partida_id == partida.id, Cante.tipo == tipo, Cante.correcto,
+            Cante.bola == len(partida.bolas),
+        )
+        .order_by(Cante.usuario_id)
+    ).all()
+    # Los tres a la vez: la base no admite una espera a medias.
+    partida.estado, partida.espera_tipo, partida.espera_hasta = "PARADA", None, None
+    if tipo == "LINEA":
+        # Lo que gastó el ganador que más gastó, a partes iguales entre los que cantaron.
+        premio = partida.precio_carton * max(
+            len(cartones_de(sesion, partida.id, g.usuario_id)) for g in ganadores
+        )
+        partida.premio_linea = _repartir(sesion, partida, ganadores, premio, "línea")
+        return
+    resto = por_repartir(partida)
+    aportacion = (resto * partida.porcentaje_acumulado / 100).quantize(CENTIMO, ROUND_DOWN)
+    # El acumulado que se gana es el que había: lo de esta partida empieza el siguiente.
+    bote = acumulado(sesion) - partida.al_acumulado if len(partida.bolas) <= partida.limite_bolas else CERO
+    parte = (bote / len(ganadores)).quantize(CENTIMO, ROUND_DOWN)
+    if parte:
+        partida.premio_acumulado = parte * len(ganadores)
+        _mover_acumulado(sesion, partida, -partida.premio_acumulado)
+        for g in ganadores:
+            g.premio_acumulado = parte
+            _pagar(sesion, partida, g, parte, "acumulado")
+    _guardar_en_acumulado(sesion, partida, aportacion)
+    partida.premio_bingo = _repartir(sesion, partida, ganadores, resto - aportacion, "bingo")
+    _acabar(partida, "TERMINADA")
+
+
+def _repartir(sesion, partida, ganadores, premio: Decimal, nombre: str) -> Decimal:
+    """A partes iguales; los céntimos sueltos van al acumulado. Devuelve lo pagado."""
+    parte = (premio / len(ganadores)).quantize(CENTIMO, ROUND_DOWN)
+    if parte:
+        for g in ganadores:
+            g.premio = parte
+            _pagar(sesion, partida, g, parte, nombre)
+    pagado = parte * len(ganadores)
+    _guardar_en_acumulado(sesion, partida, premio - pagado)
+    return pagado
+
+
+def _guardar_en_acumulado(sesion, partida, importe: Decimal) -> None:
+    partida.al_acumulado += importe
+    _mover_acumulado(sesion, partida, importe)
+
+
+def _pagar(sesion, partida, cante: Cante, importe: Decimal, nombre: str) -> None:
+    m.pagar_premio(
+        sesion, _monedero_id(sesion, cante.usuario_id), importe, uuid4(),
+        f"{partida.codigo}: {nombre}", partida_id=partida.id,
+    )
+
+
+def _mover_acumulado(sesion, partida, importe: Decimal) -> None:
+    if not importe:
+        return
+    fila = sesion.scalar(
+        select(Acumulado).with_for_update().execution_options(populate_existing=True)
+    )
+    fila.saldo += importe
+    sesion.add(MovimientoAcumulado(
+        partida_id=partida.id, importe=importe, saldo_posterior=fila.saldo
+    ))
+    sesion.flush()
+
+
+def _acabar(partida: Partida, estado: str) -> None:
+    partida.estado = estado
+    partida.terminada_en = _ahora()
+
+
+def _monedero_id(sesion, usuario_id: int) -> int:
+    return sesion.scalar(select(Monedero.id).where(Monedero.usuario_id == usuario_id))
+
+
+def _ahora() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def situacion(sesion, usuario: Usuario) -> dict:
+    """Todo lo que enseñan las pantallas. De los cartones, solo los propios."""
+    partida = partida_actual(sesion)
+    if partida is not None and resolver_si_toca(sesion, partida):
+        sesion.commit()
+    datos = {
+        "acumulado": str(acumulado(sesion)),
+        "saldo": str(sesion.scalar(
+            select(Monedero.saldo).where(Monedero.usuario_id == usuario.id)
+        )),
+        "partida": None,
+        "cartones": [],
+    }
+    if partida is None:
+        return datos
+    ventas = sesion.execute(
+        select(Usuario.nombre, func.count())
+        .join(Carton, Carton.usuario_id == Usuario.id)
+        .where(Carton.partida_id == partida.id)
+        .group_by(Usuario.id)
+        .order_by(func.lower(Usuario.nombre))
+    ).all()
+    cantes = sesion.execute(
+        select(Cante, Usuario.nombre)
+        .join(Usuario, Usuario.id == Cante.usuario_id)
+        .where(Cante.partida_id == partida.id)
+        .order_by(Cante.id)
+    ).all()
+    vendidos = sum(cuantos for _, cuantos in ventas)
+    datos["cartones"] = cartones_de(sesion, partida.id, usuario.id)
+    datos["partida"] = {
+        "id": partida.id,
+        "codigo": partida.codigo,
+        "descripcion": partida.descripcion,
+        "estado": partida.estado,
+        "empieza": partida.empieza_en and max(
+            0.0, (partida.empieza_en - _ahora()).total_seconds()
+        ),
+        "precio": str(partida.precio_carton),
+        "porcentaje": partida.porcentaje_acumulado,
+        "limite": partida.limite_bolas,
+        "segundos": partida.segundos_espera,
+        "bolas": partida.bolas,
+        "espera": partida.espera_tipo and {
+            "tipo": partida.espera_tipo,
+            "quedan": max(0.0, (partida.espera_hasta - _ahora()).total_seconds()),
+        },
+        "linea_cantada": partida.premio_linea is not None,
+        "vendidos": vendidos,
+        "jugadores": len(ventas),
+        "recaudado": str(partida.recaudado),
+        "cantes": [
+            {
+                "id": c.id, "nombre": nombre, "mio": c.usuario_id == usuario.id, "tipo": c.tipo,
+                "correcto": c.correcto, "bola": c.bola, "premio": str(c.premio),
+                "acumulado": str(c.premio_acumulado),
+            }
+            for c, nombre in cantes
+        ],
+    }
+    if usuario.es_administrador:
+        datos["partida"]["control"] = partida.control
+        datos["partida"]["ventas"] = [{"nombre": n, "cartones": c} for n, c in ventas]
+    return datos
+
+# ===== FIN DEL ARCHIVO api/servicios/partidas.py =====

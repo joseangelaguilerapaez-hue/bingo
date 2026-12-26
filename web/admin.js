@@ -1,40 +1,23 @@
-// Pantalla de administración: usuarios y monederos. Habla con la API en /api/.
+// Pantalla de administración: usuarios y monederos.
 'use strict';
-const $=id=>document.getElementById(id);
-const euros=t=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(t);
-const fecha=t=>new Intl.DateTimeFormat('es-ES',{timeZone:'Europe/Madrid',dateStyle:'short',timeStyle:'short'}).format(new Date(t));
-const PIN={type:'password',inputmode:'numeric',pattern:'[0-9]{6}',maxlength:6,title:'6 cifras',autocomplete:'new-password',required:true};
 let yo=null,usuarios=[],ficha=null,turno=0;
 
-class Fallo extends Error{constructor(texto,codigo){super(texto);this.codigo=codigo}}
-async function api(metodo,camino,datos){
-  let r;
-  try{r=await fetch('api'+camino,{method:metodo,headers:datos?{'Content-Type':'application/json'}:{},body:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(20000)})}
-  catch{throw new Fallo('No hay conexión con el bingo. Vuelve a intentarlo.',0)}
-  if(r.status===204)return null;
-  const j=await r.json().catch(()=>null);
-  if(!r.ok||j===null){
-    if(r.status===401&&yo){yo=null;++turno;const dudosa=duda;duda=false;cerrarVentana();mostrar('entrada');
-      error($('fentrada'),dudosa?'Tu sesión ha caducado. Vuelve a entrar y comprueba si lo último se guardó; si estabas cambiando tu PIN, prueba también con el nuevo.':'Tu sesión ha caducado: vuelve a entrar. Lo último no se ha guardado.')}
-    throw new Fallo(typeof j?.detail==='string'?j.detail:'El bingo no responde bien. Vuelve a intentarlo.',r.status)}
-  return j}
+alCaducar=()=>{if(!yo)return;yo=null;++turno;const dudosa=duda;duda=false;cerrarVentana();mostrar('entrada');
+  error($('fentrada'),dudosa?'Tu sesión ha caducado. Vuelve a entrar y comprueba si lo último se guardó; si estabas cambiando tu PIN, prueba también con el nuevo.':'Tu sesión ha caducado: vuelve a entrar. Lo último no se ha guardado.')};
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo;avisar('');scrollTo(0,0)}
-function avisar(t){$('aviso').textContent=t;$('aviso').hidden=!t}
-function error(form,t){const p=form.querySelector('.error');p.textContent=t;p.hidden=!t}
-function nodo(etiqueta,texto,clase){const n=document.createElement(etiqueta);if(texto!=null)n.textContent=texto;if(clase)n.className=clase;return n}
 
 // Entrada y salida
 $('fentrada').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;error(f,'');
   try{const u=await api('POST','/sesion',{nombre:f.nombre.value,pin:f.pin.value});f.pin.value='';await dentro(u)}
   catch(x){f.pin.value='';error(f,x.message)}finally{b.disabled=false}};
 async function dentro(u){
-  if(!u.es_administrador){await api('DELETE','/sesion').catch(()=>{});throw new Fallo('Esta pantalla es solo para administradores.')}
+  if(!u.es_administrador){location.href='jugar.html';return}
   yo=u;await verLista();$('ltitulo').focus({preventScroll:true})}
 $('salir').onclick=async()=>{try{await api('DELETE','/sesion');yo=null;++turno;usuarios=[];ficha=null;mostrar('entrada')}catch(x){avisar(x.message)}};
 
 // Lista
-async function verLista(){const t=++turno,d=await api('GET','/usuarios');if(t!==turno)return;ficha=null;usuarios=d.usuarios;$('total').textContent=euros(d.total);pintarLista();mostrar('lista')}
+async function verLista(){const t=++turno,d=await api('GET','/usuarios');if(t!==turno)return;ficha=null;usuarios=d.usuarios;$('total').textContent=euros(d.total);$('reparto').textContent=`Monederos ${euros(d.monederos)} · Acumulado ${euros(d.acumulado)}`+(Number(d.en_juego)?` · Partida en juego ${euros(d.en_juego)}`:'');pintarLista();mostrar('lista')}
 const llano=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function pintarLista(){const q=llano($('buscar').value.trim());
   const v=usuarios.filter(u=>llano(`${u.nombre} ${u.codigo} ${u.descripcion??''}`).includes(q));
@@ -54,7 +37,7 @@ function pintarMovimientos(d){
   $('movimientos').append(...d.movimientos.map(m=>{const li=nodo('li',null,'mov'+(m.anulado?' anulado':'')),s=nodo('span',m.descripcion+(m.anulado?' (anulado)':''));
     s.append(nodo('small',[fecha(m.fecha),m.autor&&'por '+m.autor,m.concepto].filter(Boolean).join(' · ')),nodo('small','Saldo: '+euros(m.saldo_posterior)));
     li.append(s,nodo('b',(m.signo>0?'+':'−')+euros(m.importe),m.signo>0?'sube':''));
-    if(!m.anulado&&!m.anula_a_id){const b=nodo('button','Anular','suave');b.setAttribute('aria-label',`Anular ${m.descripcion} de ${euros(m.importe)}`);b.onclick=()=>anular(m);li.append(b)}
+    if(m.anulable){const b=nodo('button','Anular','suave');b.setAttribute('aria-label',`Anular ${m.descripcion} de ${euros(m.importe)}`);b.onclick=()=>anular(m);li.append(b)}
     return li}));
   $('mas').hidden=!d.hay_mas;$('mas').dataset.antes=d.movimientos.at(-1)?.id??''}
 $('mas').onclick=async()=>{const b=$('mas'),t=turno,antes=b.dataset.antes;b.disabled=true;

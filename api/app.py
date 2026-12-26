@@ -1,11 +1,14 @@
 """API del bingo. Nginx la sirve bajo /api/, en la misma dirección que la web."""
 
+import asyncio
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
-from rutas import acceso, administracion
+from db.conexion import A_LA_VEZ
+from rutas import acceso, administracion, juego
 from servicios.errores import ErrorBingo
 
 app = FastAPI(title="Bingo", docs_url=None, redoc_url=None, openapi_url=None)
@@ -21,6 +24,29 @@ async def misma_web(peticion: Request, seguir):
     respuesta = await seguir(peticion)
     respuesta.headers["Cache-Control"] = "no-store"
     return respuesta
+
+
+class PorTurnos:
+    """
+    Sin esto, muchas peticiones a la vez se quedan unas con las conexiones y otras con los
+    hilos, y la API se congela: un jugador podría provocarlo para que nadie más cantara.
+    """
+
+    def __init__(self, app):
+        self.app = app
+        self.turnos = None
+        self.bucle = None
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        if self.bucle is not asyncio.get_running_loop():
+            self.bucle, self.turnos = asyncio.get_running_loop(), asyncio.Semaphore(A_LA_VEZ)
+        async with self.turnos:
+            await self.app(scope, receive, send)
+
+
+app.add_middleware(PorTurnos)
 
 
 @app.exception_handler(ErrorBingo)
@@ -47,5 +73,7 @@ def salud():
 
 app.include_router(acceso.rutas)
 app.include_router(administracion.rutas)
+app.include_router(administracion.propias)
+app.include_router(juego.rutas)
 
 # ===== FIN DEL ARCHIVO api/app.py =====

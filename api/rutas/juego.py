@@ -1,0 +1,125 @@
+"""La partida: mirar, comprar y cantar (jugadores) y dirigirla (administrador)."""
+
+from decimal import Decimal
+from typing import Annotated, Literal
+from uuid import UUID
+
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+
+from db.modelos import Usuario
+from rutas.acceso import Actual, Base, administrador
+from servicios import partidas as p
+
+rutas = APIRouter()
+Admin = Annotated[Usuario, Depends(administrador)]
+IdPartida = Annotated[int, Field(gt=0, lt=2**31)]
+
+
+class Reglas(BaseModel):
+    precio: Decimal = Field(gt=0, le=100, decimal_places=2)
+    porcentaje: int = Field(ge=0, le=100)
+    limite: int = Field(ge=15, le=90)
+    segundos: int = Field(ge=3, le=60)
+    minutos: int = Field(default=0, ge=0, le=60)
+    control: UUID
+
+
+class Pantalla(BaseModel):
+    """La pantalla de control que lo pide: la que va a cantar."""
+
+    control: UUID
+
+
+class Compra(BaseModel):
+    cantidad: int = Field(ge=1, le=p.MAXIMO_CARTONES)
+    clave: UUID
+
+
+class CanteNuevo(BaseModel):
+    tipo: Literal["LINEA", "BINGO"]
+
+
+class Bola(Pantalla):
+    orden: int = Field(ge=1, le=91)
+
+
+def _guardar(base, usuario) -> dict:
+    base.commit()
+    return p.situacion(base, usuario)
+
+
+@rutas.get("/partida")
+def ver(usuario: Actual, base: Base):
+    return p.situacion(base, usuario)
+
+
+@rutas.post("/partidas/{partida_id}/cartones")
+def comprar(partida_id: IdPartida, datos: Compra, usuario: Actual, base: Base):
+    p.comprar(base, partida_id, usuario.id, datos.cantidad, datos.clave)
+    return _guardar(base, usuario)
+
+
+@rutas.post("/partidas/{partida_id}/cantes")
+def cantar(partida_id: IdPartida, datos: CanteNuevo, usuario: Actual, base: Base):
+    correcto = p.cantar(base, partida_id, usuario.id, datos.tipo)
+    return _guardar(base, usuario) | {"correcto": correcto}
+
+
+@rutas.post("/partidas", status_code=201)
+def abrir(datos: Reglas, admin: Admin, base: Base):
+    p.abrir(
+        base, admin.id, datos.precio, datos.porcentaje, datos.limite, datos.segundos, datos.minutos,
+        str(datos.control),
+    )
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/empezar")
+def empezar(partida_id: IdPartida, datos: Pantalla, admin: Admin, base: Base):
+    p.empezar(base, partida_id, str(datos.control))
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/aplazar")
+def aplazar(partida_id: IdPartida, admin: Admin, base: Base):
+    p.aplazar(base, partida_id)
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/control")
+def control(partida_id: IdPartida, datos: Pantalla, admin: Admin, base: Base):
+    p.llevar_control(base, partida_id, str(datos.control))
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/bola")
+def bola(partida_id: IdPartida, datos: Bola, admin: Admin, base: Base):
+    p.sacar_bola(base, partida_id, datos.orden, str(datos.control))
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/parar")
+def parar(partida_id: IdPartida, admin: Admin, base: Base):
+    p.parar(base, partida_id)
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/seguir")
+def seguir(partida_id: IdPartida, datos: Pantalla, admin: Admin, base: Base):
+    p.seguir(base, partida_id, str(datos.control))
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/cancelar")
+def cancelar(partida_id: IdPartida, admin: Admin, base: Base):
+    p.cancelar(base, partida_id, admin.id)
+    return _guardar(base, admin)
+
+
+@rutas.post("/partidas/{partida_id}/cerrar")
+def cerrar(partida_id: IdPartida, admin: Admin, base: Base):
+    p.cerrar_sin_bingo(base, partida_id)
+    return _guardar(base, admin)
+
+# ===== FIN DEL ARCHIVO api/rutas/juego.py =====

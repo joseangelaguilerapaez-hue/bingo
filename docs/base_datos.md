@@ -1,6 +1,6 @@
 # Base de datos — bingo
 
-Migraciones `0001` y `0002` aplicadas en el servidor el 26-12-2026.
+Migraciones `0001` y `0002` aplicadas en el servidor el 26-12-2026. `0003` (partidas), programada y sin aplicar.
 
 ## 1. Decisiones
 
@@ -13,6 +13,7 @@ Migraciones `0001` y `0002` aplicadas en el servidor el 26-12-2026.
 | 2026-12-26 | Tipos de partida: entrada por Bizum al administrador y por premio; salida por compra de cartones. |
 | 2026-12-26 | Se entra con nombre y PIN; sin correo. Si alguien olvida el PIN, se lo cambia el administrador. |
 | 2026-12-26 | Retirada de saldo, total o parcial, y anulación de movimientos equivocados. |
+| 2026-12-26 | Partidas, cartones, premios y acumulado: reglas y tablas en `docs/partidas.md`. |
 | 2026-12-26 | El saldo es en euros desde el principio (Claude propuso empezar con puntos; José elige euros). |
 
 ## 2. Reglas
@@ -63,9 +64,5 @@ movimientos y anular dos veces el mismo.
 - No hay registro público: los usuarios los crea un administrador. Siempre queda al menos uno.
 
 Pantalla: `web/admin.html`. Puertas: `api/rutas/`.
-
-## 5. Pendiente
-
-- Pantalla del jugador, partidas y cartones.
 
 <!-- ===== FIN DEL ARCHIVO docs/base_datos.md ===== -->

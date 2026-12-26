@@ -1,0 +1,177 @@
+"""Partidas, cartones, cantes y acumulado. Reglas en docs/partidas.md."""
+
+from datetime import date, datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric,
+    SmallInteger, String, UniqueConstraint, func, text,
+)
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Mapped, mapped_column
+
+from db.conexion import Base
+
+CERO = Decimal("0.00")
+
+
+class Partida(Base):
+    """Una partida. Sus reglas quedan fijas al abrir la venta de cartones."""
+
+    __tablename__ = "partidas"
+    __table_args__ = (
+        CheckConstraint(
+            "estado IN ('ABIERTA', 'EN_JUEGO', 'PARADA', 'ESPERA', 'TERMINADA', 'CANCELADA')",
+            name="ck_partidas_estado",
+        ),
+        CheckConstraint("precio_carton > 0", name="ck_partidas_precio"),
+        CheckConstraint("porcentaje_acumulado BETWEEN 0 AND 100", name="ck_partidas_porcentaje"),
+        CheckConstraint("limite_bolas BETWEEN 15 AND 90", name="ck_partidas_limite"),
+        CheckConstraint("segundos_espera BETWEEN 3 AND 60", name="ck_partidas_espera"),
+        CheckConstraint(
+            "(estado = 'ESPERA') = (espera_tipo IS NOT NULL)"
+            " AND (espera_tipo IS NULL) = (espera_hasta IS NULL)",
+            name="ck_partidas_espera_completa",
+        ),
+        CheckConstraint(
+            "estado <> 'TERMINADA' OR recaudado = coalesce(premio_linea, 0) + premio_bingo + al_acumulado",
+            name="ck_partidas_cuadra",
+        ),
+        UniqueConstraint("dia", "numero_dia", name="uq_partidas_dia"),
+        # Solo puede haber una partida sin acabar.
+        Index(
+            "uq_partidas_viva", text("(true)"), unique=True,
+            postgresql_where=text("estado NOT IN ('TERMINADA', 'CANCELADA')"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # PAR-0001, PAR-0002…
+    codigo: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
+    # Día en Madrid y qué partida es de ese día. La descripción los junta con la hora.
+    dia: Mapped[date] = mapped_column(Date, nullable=False)
+    numero_dia: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    descripcion: Mapped[str] = mapped_column(String(100), nullable=False)
+    estado: Mapped[str] = mapped_column(String(10), nullable=False)
+    # Con la venta abierta, cuándo empieza sola. Vacío: se empieza a mano.
+    empieza_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    precio_carton: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    porcentaje_acumulado: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    limite_bolas: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    segundos_espera: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Qué pantalla de control canta. Solo una: si hay varias abiertas, las demás miran.
+    control: Mapped[str | None] = mapped_column(String(36))
+    # Los números, en el orden en que han salido.
+    bolas: Mapped[list[int]] = mapped_column(
+        ARRAY(SmallInteger), nullable=False, default=list, server_default=text("'{}'")
+    )
+    # Alguien ha cantado bien: hasta esa hora pueden cantar los demás.
+    espera_tipo: Mapped[str | None] = mapped_column(String(5))
+    espera_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Totales. Al terminar: recaudado = premio_linea + premio_bingo + al_acumulado.
+    recaudado: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=CERO)
+    # Vacío mientras nadie haya cantado línea.
+    premio_linea: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    premio_bingo: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=CERO)
+    al_acumulado: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=CERO)
+    # Lo que se llevaron del acumulado los ganadores del bingo (no sale de lo recaudado).
+    premio_acumulado: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, default=CERO
+    )
+    creada_por_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
+    )
+    creada_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    terminada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Carton(Base):
+    """Cartón de 3 filas y 9 columnas: 27 casillas seguidas, con 0 en los huecos."""
+
+    __tablename__ = "cartones"
+    __table_args__ = (
+        UniqueConstraint("partida_id", "casillas", name="uq_cartones_casillas"),
+        CheckConstraint("cardinality(casillas) = 27", name="ck_cartones_casillas"),
+        Index("ix_cartones_usuario", "partida_id", "usuario_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), nullable=False
+    )
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
+    )
+    movimiento_id: Mapped[int] = mapped_column(
+        ForeignKey("movimientos_monedero.id", ondelete="RESTRICT"), nullable=False
+    )
+    casillas: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger), nullable=False)
+
+
+class Cante(Base):
+    """Cada vez que alguien canta línea o bingo, bien o mal."""
+
+    __tablename__ = "cantes"
+    __table_args__ = (
+        CheckConstraint("tipo IN ('LINEA', 'BINGO')", name="ck_cantes_tipo"),
+        CheckConstraint("premio >= 0 AND premio_acumulado >= 0", name="ck_cantes_premio"),
+        # Uno por persona y número: insistir no llena la tabla.
+        UniqueConstraint("partida_id", "usuario_id", "tipo", "bola", name="uq_cantes_bola"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), nullable=False
+    )
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
+    )
+    tipo: Mapped[str] = mapped_column(String(5), nullable=False)
+    correcto: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    bola: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    premio: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    premio_acumulado: Mapped[Decimal] = mapped_column(
+        Numeric(10, 2), nullable=False, default=Decimal("0.00"), server_default="0"
+    )
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class Acumulado(Base):
+    """El bote que pasa de una partida a otra. Una sola fila."""
+
+    __tablename__ = "acumulado"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_acumulado_unico"),
+        CheckConstraint("saldo >= 0", name="ck_acumulado_saldo"),
+    )
+
+    id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    saldo: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+
+
+class MovimientoAcumulado(Base):
+    """Histórico del acumulado: positivo si entra, negativo si alguien se lo lleva."""
+
+    __tablename__ = "movimientos_acumulado"
+    __table_args__ = (
+        CheckConstraint("importe <> 0", name="ck_movimientos_acumulado_importe"),
+        CheckConstraint("saldo_posterior >= 0", name="ck_movimientos_acumulado_saldo"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    importe: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    saldo_posterior: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    fecha: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+# ===== FIN DEL ARCHIVO api/db/modelos/partida.py =====

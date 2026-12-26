@@ -1,0 +1,513 @@
+"""Partidas enteras, con comprobación de que no se pierde ni se crea un céntimo."""
+
+import asyncio
+import random
+import time
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
+from decimal import Decimal as D
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
+
+from app import app
+from db.modelos import (
+    Cante, Monedero, MovimientoAcumulado, MovimientoMonedero, Partida, Usuario,
+)
+from servicios import monedero as m
+from servicios import partidas as p
+from servicios.cartones import COLUMNAS, generar_carton, tiene_bingo, tiene_linea
+from servicios.errores import ErrorBingo
+from servicios.usuarios import crear_usuario
+
+# Cartones con los que se controla quién gana: 1ª fila de A y B comparten números.
+A = [1, 10, 20, 30, 40, 0, 0, 0, 0, 0, 0, 0, 0, 41, 50, 60, 70, 80, 2, 11, 21, 31, 0, 51, 0, 0, 0]
+B = [1, 10, 20, 30, 40, 0, 0, 0, 0, 0, 0, 0, 0, 42, 52, 62, 72, 82, 3, 12, 22, 32, 0, 53, 0, 0, 0]
+
+
+def test_cartones_bien_hechos():
+    vistos = Counter()
+    for _ in range(3000):
+        c = generar_carton()
+        filas = [c[i:i + 9] for i in (0, 9, 18)]
+        assert len(c) == 27 and all(sum(map(bool, f)) == 5 for f in filas)
+        for i, posibles in enumerate(COLUMNAS):
+            columna = [f[i] for f in filas if f[i]]
+            assert columna and columna == sorted(set(columna)) and set(columna) <= set(posibles)
+        vistos.update(n for n in c if n)
+    assert set(vistos) == set(range(1, 91))
+    assert max(vistos.values()) < 1.5 * min(vistos.values())
+
+
+def test_linea_y_bingo():
+    assert tiene_linea(A, {1, 10, 20, 30, 40}) and not tiene_linea(A, {1, 10, 20, 30, 41})
+    todos = {n for n in A if n}
+    assert tiene_bingo(A, todos) and not tiene_bingo(A, todos - {80})
+
+
+@pytest.fixture
+def mesa(motor):
+    """(sesión, id del administrador, función que crea jugadores con 100 €)"""
+    with Session(motor) as s:
+        viva = p.partida_actual(s)
+        if viva and viva.estado not in p.ACABADAS:
+            s.execute(text("UPDATE partidas SET estado='CANCELADA', espera_tipo=NULL, espera_hasta=NULL"))
+        admin = crear_usuario(s, f"Mesa {uuid4().hex[:8]}", "482915", es_administrador=True).id
+        s.commit()
+
+        def jugador(saldo="100"):
+            u = Usuario(nombre=f"J {uuid4().hex[:10]}")
+            s.add(u)
+            s.flush()
+            m.ingresar_bizum(s, m.crear_monedero(s, u.id).id, D(saldo), admin, uuid4())
+            s.commit()
+            return u.id
+
+        antes = _dinero(s)
+        ingresado = _bizum(s)
+        yield s, admin, jugador
+        s.rollback()
+        s.expire_all()
+        assert _dinero(s) - antes == _bizum(s) - ingresado, "se ha perdido o creado dinero"
+        assert m.monederos_descuadrados(s) == []
+        assert s.scalar(select(func.coalesce(func.sum(MovimientoAcumulado.importe), 0))) == p.acumulado(s)
+
+
+def _dinero(s):
+    return (s.scalar(select(func.sum(Monedero.saldo))) or 0) + p.acumulado(s) + p.dinero_en_juego(s)
+
+
+def _bizum(s):
+    return s.scalar(select(func.sum(MovimientoMonedero.importe)).where(MovimientoMonedero.tipo == "BIZUM")) or 0
+
+
+def abrir(s, admin, precio="0.50", porcentaje=10, limite=60):
+    partida = p.abrir(s, admin, D(precio), porcentaje, limite, 10)
+    s.commit()
+    return partida
+
+
+def comprar(s, partida, usuario, cantidad, casillas=None):
+    p.comprar(s, partida.id, usuario, cantidad, uuid4())
+    if casillas:
+        s.execute(
+            text("UPDATE cartones SET casillas = :c WHERE id = (SELECT max(id) FROM cartones WHERE usuario_id = :u)"),
+            {"c": casillas, "u": usuario},
+        )
+    s.commit()
+
+
+def salen(s, partida, numeros):
+    partida.bolas = list(numeros)
+    s.commit()
+
+
+def pasa_la_espera(s, partida):
+    partida.espera_hasta -= timedelta(minutes=1)
+    s.commit()
+    assert p.resolver_si_toca(s, partida)
+    s.commit()
+
+
+def saldo(s, usuario):
+    return s.scalar(select(Monedero.saldo).where(Monedero.usuario_id == usuario))
+
+
+def poner_acumulado(s, admin, jugador, importe):
+    """Llena el acumulado jugando: cierre sin bingo de una partida de «importe» euros."""
+    partida = abrir(s, admin, precio=importe)
+    comprar(s, partida, jugador(), 1)
+    p.empezar(s, partida.id)
+    salen(s, partida, range(1, 91))
+    p.cerrar_sin_bingo(s, partida.id)
+    s.commit()
+
+
+def test_el_ejemplo_de_los_20_euros(mesa):
+    s, admin, jugador = mesa
+    gente = [jugador() for _ in range(10)]
+    partida = abrir(s, admin)
+    for u in gente:
+        comprar(s, partida, u, 4, A if u == gente[0] else None)
+    antes = p.acumulado(s)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30, 40])
+    assert p.cantar(s, partida.id, gente[0], "LINEA")
+    pasa_la_espera(s, partida)
+    assert (partida.estado, saldo(s, gente[0])) == ("PARADA", D("100"))
+    p.seguir(s, partida.id)
+    salen(s, partida, range(1, 91))
+    assert p.cantar(s, partida.id, gente[1], "BINGO")
+    pasa_la_espera(s, partida)
+    assert partida.estado == "TERMINADA"
+    assert saldo(s, gente[1]) == D("98") + D("16.20")
+    assert p.acumulado(s) - antes == D("1.80")
+    assert (partida.recaudado, partida.premio_linea, partida.premio_bingo, partida.al_acumulado) == (
+        D("20"), D("2"), D("16.20"), D("1.80")
+    )
+
+
+@pytest.mark.parametrize("a, b, cada_uno", [(4, 2, "1.00"), (3, 1, "0.75"), (5, 5, "1.25")])
+def test_empate_en_la_linea(mesa, a, b, cada_uno):
+    s, admin, jugador = mesa
+    ana, luis, otro = jugador(), jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, a, A)
+    comprar(s, partida, luis, b, B)
+    comprar(s, partida, otro, 6)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30, 40])
+    assert p.cantar(s, partida.id, ana, "LINEA") and p.cantar(s, partida.id, luis, "LINEA")
+    pasa_la_espera(s, partida)
+    assert saldo(s, ana) == 100 - a * D("0.50") + D(cada_uno)
+    assert saldo(s, luis) == 100 - b * D("0.50") + D(cada_uno)
+    assert partida.premio_linea == max(a, b) * D("0.50")
+
+
+def test_los_centimos_sueltos_van_al_acumulado(mesa):
+    s, admin, jugador = mesa
+    tres = [jugador() for _ in range(3)]
+    partida = abrir(s, admin)
+    c = [A, B, [*B[:18], 4, 13, 23, 33, 0, 54, 0, 0, 0]]
+    for u, casillas in zip(tres, c):
+        comprar(s, partida, u, 4, casillas)
+    antes = p.acumulado(s)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30, 40])
+    for u in tres:
+        assert p.cantar(s, partida.id, u, "LINEA")
+    pasa_la_espera(s, partida)
+    assert [saldo(s, u) for u in tres] == [D("98.66")] * 3
+    assert p.acumulado(s) - antes == D("0.02")
+
+
+@pytest.mark.parametrize("bolas, gana", [(60, True), (61, False)])
+def test_acumulado_hasta_el_limite(mesa, bolas, gana):
+    s, admin, jugador = mesa
+    poner_acumulado(s, admin, jugador, "30.01")
+    bote = p.acumulado(s)
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, luis, 1, B)
+    p.empezar(s, partida.id)
+    suyos = {n for n in A + B if n}
+    salen(s, partida, [*suyos, *[n for n in range(1, 91) if n not in suyos][:bolas - len(suyos)]])
+    assert p.cantar(s, partida.id, ana, "BINGO") and p.cantar(s, partida.id, luis, "BINGO")
+    pasa_la_espera(s, partida)
+    parte = (bote / 2).quantize(D("0.01"), "ROUND_DOWN") if gana else 0
+    # 1 € recaudado sin línea: 0,10 al acumulado y 0,45 para cada uno.
+    assert saldo(s, ana) == saldo(s, luis) == D("99.95") + parte
+    assert p.acumulado(s) == bote - 2 * parte + D("0.10")
+
+
+def test_cante_malo_no_para_y_no_se_repite(mesa):
+    s, admin, jugador = mesa
+    ana = jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    with pytest.raises(ErrorBingo, match="no ha empezado"):
+        p.cantar(s, partida.id, ana, "LINEA")
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30])
+    for _ in range(3):
+        assert not p.cantar(s, partida.id, ana, "LINEA")
+    assert not p.cantar(s, partida.id, ana, "BINGO")
+    assert partida.estado == "EN_JUEGO"
+    assert s.scalar(select(func.count()).where(Cante.partida_id == partida.id)) == 2
+    with pytest.raises(ErrorBingo, match="No tienes cartones"):
+        p.cantar(s, partida.id, jugador(), "LINEA")
+    salen(s, partida, [1, 10, 20, 30, 40])
+    assert p.cantar(s, partida.id, ana, "LINEA")
+    p.sacar_bola(s, partida.id, 6)
+    assert len(partida.bolas) == 5, "durante la espera no salen números"
+    with pytest.raises(ErrorBingo, match="Espera un momento"):
+        p.cantar(s, partida.id, ana, "BINGO")
+    pasa_la_espera(s, partida)
+    with pytest.raises(ErrorBingo, match="ya está cantada"):
+        p.cantar(s, partida.id, ana, "LINEA")
+
+
+def test_llegar_tarde_a_la_espera(mesa):
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, luis, 1, B)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30, 40])
+    p.cantar(s, partida.id, ana, "LINEA")
+    partida.espera_hasta -= timedelta(minutes=1)
+    s.commit()
+    with pytest.raises(ErrorBingo, match="ya está cantada"):
+        p.cantar(s, partida.id, luis, "LINEA")
+    s.rollback()
+    assert p.resolver_si_toca(s, partida)
+    s.commit()
+
+
+def test_comprar(mesa):
+    s, admin, jugador = mesa
+    ana, pobre = jugador(), jugador("0.99")
+    partida = abrir(s, admin)
+    clave = uuid4()
+    for _ in range(2):
+        p.comprar(s, partida.id, ana, 4, clave)
+    s.commit()
+    assert (len(p.cartones_de(s, partida.id, ana)), saldo(s, ana)) == (4, D("98"))
+    with pytest.raises(ErrorBingo, match="anterior sí se guardó"):
+        p.comprar(s, partida.id, ana, 1, clave)
+    s.rollback()
+    with pytest.raises(ErrorBingo, match="6 cartones como máximo"):
+        p.comprar(s, partida.id, ana, 3, uuid4())
+    s.rollback()
+    p.comprar(s, partida.id, ana, 2, uuid4())
+    with pytest.raises(ErrorBingo, match="saldo suficiente"):
+        p.comprar(s, partida.id, pobre, 2, uuid4())
+    s.rollback()
+    comprar(s, partida, ana, 1)
+    p.empezar(s, partida.id)
+    s.commit()
+    with pytest.raises(ErrorBingo, match="Ya no se venden"):
+        p.comprar(s, partida.id, ana, 1, uuid4())
+
+
+def test_cancelar_devuelve_todo(mesa):
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 2)
+    comprar(s, partida, ana, 3)
+    comprar(s, partida, luis, 1)
+    compra = s.scalar(select(MovimientoMonedero.id).where(MovimientoMonedero.partida_id == partida.id).limit(1))
+    with pytest.raises(ErrorBingo, match="de una partida"):
+        m.anular(s, compra, admin, uuid4())
+    s.rollback()
+    p.empezar(s, partida.id)
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+    assert (saldo(s, ana), saldo(s, luis), partida.estado) == (100, 100, "CANCELADA")
+    with pytest.raises(ErrorBingo, match="ya ha acabado"):
+        p.cancelar(s, partida.id, admin)
+
+
+def test_codigo_descripcion_y_numero_del_dia(mesa):
+    s, admin, _ = mesa
+    vistas = []
+    for _ in range(2):
+        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, minutos=2)
+        s.commit()
+        vistas.append(partida)
+        p.cancelar(s, partida.id, admin)
+        s.commit()
+    a, b = vistas
+    assert b.id == a.id + 1 and b.codigo == f"PAR-{b.id:04d}"
+    hora = a.creada_en.astimezone(p.MADRID) + timedelta(minutes=2)
+    assert a.dia == hora.date() and a.descripcion.startswith(f"{hora:%d/%m/%Y} ")
+    assert a.descripcion.endswith(f" · Partida {a.numero_dia} del día")
+    assert b.numero_dia == a.numero_dia + 1 or b.dia != a.dia
+
+
+def test_cuenta_atras(mesa):
+    s, admin, jugador = mesa
+    ana, tarde = jugador(), jugador()
+    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, minutos=2)
+    s.commit()
+    assert not p.resolver_si_toca(s, partida)
+
+    def llega_la_hora():
+        partida.empieza_en -= timedelta(minutes=5)
+        s.commit()
+
+    # Sin cartones no empieza: se queda abierta, y un minuto más vuelve a poner la cuenta.
+    llega_la_hora()
+    assert p.resolver_si_toca(s, partida)
+    s.commit()
+    assert (partida.estado, partida.empieza_en) == ("ABIERTA", None)
+    p.aplazar(s, partida.id)
+    s.commit()
+    antes = partida.empieza_en
+    comprar(s, partida, ana, 1)
+    p.aplazar(s, partida.id)
+    s.commit()
+    assert partida.empieza_en - antes == timedelta(minutes=1)
+    llega_la_hora()
+    with pytest.raises(ErrorBingo, match="Ya no se venden"):
+        p.comprar(s, partida.id, tarde, 1, uuid4())
+    s.rollback()
+    assert p.resolver_si_toca(s, partida)
+    s.commit()
+    assert (partida.estado, partida.empieza_en) == ("EN_JUEGO", None)
+    with pytest.raises(ErrorBingo, match="ya ha empezado"):
+        p.aplazar(s, partida.id)
+
+
+def test_despues_de_la_linea_no_se_cancela(mesa):
+    s, admin, jugador = mesa
+    ana = jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30, 40])
+    p.cantar(s, partida.id, ana, "LINEA")
+    for _ in range(2):
+        with pytest.raises(ErrorBingo, match="no se puede cancelar"):
+            p.cancelar(s, partida.id, admin)
+        s.commit()
+        if partida.estado == "ESPERA":
+            pasa_la_espera(s, partida)
+
+
+def test_solo_una_partida_y_reglas(mesa):
+    s, admin, _ = mesa
+    partida = abrir(s, admin)
+    with pytest.raises(ErrorBingo, match="Ya hay una partida"):
+        abrir(s, admin)
+    with pytest.raises(ErrorBingo, match="Nadie ha comprado"):
+        p.empezar(s, partida.id)
+    s.rollback()
+    with pytest.raises(DBAPIError):
+        s.execute(text(
+            "INSERT INTO partidas (codigo, dia, numero_dia, descripcion, estado, precio_carton, porcentaje_acumulado, limite_bolas,"
+            f" segundos_espera, creada_por_id) VALUES ('X', '2000-01-01', 1, 'x', 'ABIERTA', 1, 10, 60, 10, {admin})"
+        ))
+
+
+def test_a_la_vez(motor, mesa):
+    """Muchos móviles comprando, cantando y mirando al mismo tiempo."""
+    s, admin, jugador = mesa
+    gente = [jugador() for _ in range(6)]
+    partida = abrir(s, admin)
+    pid = partida.id
+
+    def en_su_sesion(accion):
+        def hacer(x):
+            with Session(motor) as otra:
+                try:
+                    r = accion(otra, x)
+                    otra.commit()
+                    return r
+                except ErrorBingo:
+                    return None
+        return hacer
+
+    with ThreadPoolExecutor(8) as hilos:
+        list(hilos.map(en_su_sesion(lambda o, i: p.comprar(o, pid, gente[i % 6], 2, uuid4())), range(30)))
+        s.expire_all()
+        assert all(len(p.cartones_de(s, partida.id, u)) == 6 for u in gente)
+        p.empezar(s, partida.id)
+        s.commit()
+        list(hilos.map(en_su_sesion(lambda o, _: p.sacar_bola(o, pid, 1)), range(8)))
+        s.expire_all()
+        assert len(partida.bolas) == 1
+        salen(s, partida, range(1, 91))
+        assert all(hilos.map(en_su_sesion(lambda o, u: p.cantar(o, pid, u, "BINGO")), gente * 3))
+        s.expire_all()
+        partida.espera_hasta -= timedelta(minutes=1)
+        s.commit()
+        list(hilos.map(en_su_sesion(lambda o, _: p.resolver_si_toca(o, o.get(Partida, pid))), range(8)))
+    s.expire_all()
+    pagos = s.scalar(select(func.count()).where(MovimientoMonedero.partida_id == partida.id, MovimientoMonedero.tipo == "PREMIO"))
+    assert pagos == 6
+
+
+def test_avalancha_no_congela(motor, mesa):
+    """150 peticiones a la vez: antes se bloqueaban entre sí hasta 30 segundos."""
+    s, admin, _ = mesa
+    nombre = s.get(Usuario, admin).nombre
+    s.commit()
+
+    async def avalancha():
+        transporte = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transporte, base_url="https://bingo.test") as c:
+            await c.post("/sesion", json={"nombre": nombre, "pin": "482915"})
+            return await asyncio.gather(*[c.get("/partida") for _ in range(150)])
+
+    inicio = time.monotonic()
+    assert {r.status_code for r in asyncio.run(avalancha())} == {200}
+    assert time.monotonic() - inicio < 15
+
+
+def test_cien_partidas_al_azar_cuadran(mesa):
+    """La cuadratura la comprueba la propia fixture al acabar."""
+    s, admin, jugador = mesa
+    azar = random.Random(7)
+    gente = [jugador("1000") for _ in range(8)]
+    lineas = bingos = 0
+    for _ in range(100):
+        partida = abrir(s, admin, azar.choice(["0.50", "0.33", "1"]), azar.choice([0, 7, 10, 33, 100]), 75)
+        cartones = {}
+        for u in azar.sample(gente, azar.randint(1, 8)):
+            p.comprar(s, partida.id, u, azar.randint(1, 6), uuid4())
+            cartones[u] = p.cartones_de(s, partida.id, u)
+        p.empezar(s, partida.id)
+        orden = azar.sample(range(1, 91), 90)
+        for i in range(1, 91):
+            partida.bolas = orden[:i]
+            salidas = set(partida.bolas)
+            for tipo, prueba in (("LINEA", tiene_linea), ("BINGO", tiene_bingo)):
+                if tipo == "LINEA" and partida.premio_linea is not None or partida.estado == "TERMINADA":
+                    continue
+                cantan = [u for u, cs in cartones.items() if any(prueba(c, salidas) for c in cs)]
+                if cantan:
+                    assert all([p.cantar(s, partida.id, u, tipo) for u in cantan])
+                    partida.espera_hasta -= timedelta(minutes=1)
+                    s.flush()
+                    assert p.resolver_si_toca(s, partida)
+                    if tipo == "LINEA":
+                        lineas += 1
+                        p.seguir(s, partida.id)
+                    else:
+                        bingos += 1
+            if partida.estado == "TERMINADA":
+                break
+        s.commit()
+    assert lineas == bingos == 100
+
+
+def test_por_la_api(motor, mesa):
+    s, admin, jugador = mesa
+    nombres = dict(s.execute(select(Usuario.id, Usuario.nombre)).all())
+    with TestClient(app, base_url="https://bingo.test") as jefe, TestClient(app, base_url="https://bingo.test") as ana:
+        assert jefe.post("/sesion", json={"nombre": nombres[admin], "pin": "482915"}).status_code == 200
+        eva = jefe.post("/usuarios", json={"nombre": f"Eva {uuid4().hex[:6]}", "pin": "482915"}).json()
+        jefe.post(f"/usuarios/{eva['id']}/bizum", json={"importe": "5", "clave": str(uuid4())})
+        ana.post("/sesion", json={"nombre": eva["nombre"], "pin": "482915"})
+        reglas = {"precio": "0.50", "porcentaje": 10, "limite": 60, "segundos": 10, "control": str(uuid4())}
+        yo = {"control": reglas["control"]}
+        for mal in ({"precio": "0"}, {"precio": "0.555"}, {"limite": 91}, {"segundos": 0}, {"porcentaje": 101}):
+            assert jefe.post("/partidas", json=reglas | mal).status_code == 422
+        r = jefe.post("/partidas", json=reglas).json()
+        ruta = f"/partidas/{r['partida']['id']}"
+        r = ana.post(f"{ruta}/cartones", json={"cantidad": 3, "clave": str(uuid4())}).json()
+        assert (r["saldo"], len(r["cartones"])) == ("3.50", 3) and "ventas" not in r["partida"]
+        d = jefe.get("/partida").json()
+        assert d["cartones"] == [] and d["partida"]["ventas"] == [{"nombre": eva["nombre"], "cartones": 3}]
+        lista = jefe.get("/usuarios").json()
+        assert lista["en_juego"] == "1.50"
+        assert D(lista["total"]) == D(lista["monederos"]) + D(lista["acumulado"]) + D("1.50")
+        jefe.post(f"{ruta}/empezar", json=yo)
+        otra = jefe.post(f"{ruta}/bola", json={"orden": 1, "control": str(uuid4())}).json()
+        assert otra["partida"]["bolas"] == [], "solo canta una pantalla"
+        for i in range(1, 91):
+            for _ in range(2):
+                r = jefe.post(f"{ruta}/bola", json={"orden": i} | yo).json()
+            assert len(set(r["partida"]["bolas"])) == i
+        r = ana.post(f"{ruta}/cantes", json={"tipo": "BINGO"}).json()
+        assert r["correcto"] and r["partida"]["espera"]["tipo"] == "BINGO" and 8 < r["partida"]["espera"]["quedan"] <= 10
+        s.execute(text("UPDATE partidas SET espera_hasta = now() WHERE estado = 'ESPERA'"))
+        s.commit()
+        r = ana.get("/partida").json()
+        assert r["partida"]["estado"] == "TERMINADA"
+        assert r["partida"]["cantes"][0]["premio"] == "1.35" and r["saldo"] == "4.85"
+        mov = ana.get("/yo/movimientos").json()["movimientos"]
+        assert [x["tipo"] for x in mov] == ["PREMIO", "CARTONES", "BIZUM"]
+        assert [x["anulable"] for x in mov] == [False, False, True]
+
+# ===== FIN DEL ARCHIVO api/tests/test_partidas.py =====
