@@ -107,10 +107,16 @@ def upgrade():
         sa.Column("tipo", sa.String(5), nullable=False),
         sa.Column("correcto", sa.Boolean, nullable=False),
         sa.Column("bola", sa.SmallInteger, nullable=False),
+        sa.Column("orden_completa", sa.SmallInteger),
+        sa.Column("numero_completa", sa.SmallInteger),
         sa.Column("premio", EUROS, nullable=False, server_default="0"),
         sa.Column("premio_acumulado", EUROS, nullable=False, server_default="0"),
         sa.Column("creado_en", FECHA, nullable=False, server_default=AHORA),
         sa.CheckConstraint("tipo IN ('LINEA', 'BINGO')", name="ck_cantes_tipo"),
+        sa.CheckConstraint(
+            "correcto = (orden_completa IS NOT NULL) AND correcto = (numero_completa IS NOT NULL)",
+            name="ck_cantes_completa",
+        ),
         sa.CheckConstraint("premio >= 0 AND premio_acumulado >= 0", name="ck_cantes_premio"),
         sa.UniqueConstraint("partida_id", "usuario_id", "tipo", "bola", name="uq_cantes_bola"),
     )

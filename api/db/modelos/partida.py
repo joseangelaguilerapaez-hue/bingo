@@ -140,6 +140,10 @@ class Cante(Base):
     __tablename__ = "cantes"
     __table_args__ = (
         CheckConstraint("tipo IN ('LINEA', 'BINGO')", name="ck_cantes_tipo"),
+        CheckConstraint(
+            "correcto = (orden_completa IS NOT NULL) AND correcto = (numero_completa IS NOT NULL)",
+            name="ck_cantes_completa",
+        ),
         CheckConstraint("premio >= 0 AND premio_acumulado >= 0", name="ck_cantes_premio"),
         # Uno por persona y número: insistir no llena la tabla.
         UniqueConstraint("partida_id", "usuario_id", "tipo", "bola", name="uq_cantes_bola"),
@@ -154,7 +158,11 @@ class Cante(Base):
     )
     tipo: Mapped[str] = mapped_column(String(5), nullable=False)
     correcto: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Cuántas bolas habían salido al cantar.
     bola: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Con qué bola lo completó: su número de orden y el número. Vacíos si no lo tenía.
+    orden_completa: Mapped[int | None] = mapped_column(SmallInteger)
+    numero_completa: Mapped[int | None] = mapped_column(SmallInteger)
     premio: Mapped[Decimal] = mapped_column(
         Numeric(10, 2), nullable=False, default=Decimal("0.00"), server_default="0"
     )

@@ -48,8 +48,8 @@ await jefe.reload();await jefe.waitForSelector('#seguir:not([disabled])');await 
 const tiene=(p,q)=>p.waitForFunction(q=>{const d=Juego.datos;if(!d?.partida)return false;const s=new Set(d.partida.bolas),f=c=>[0,9,18].filter(i=>c.slice(i,i+9).every(n=>!n||s.has(n))).length;return d.cartones.some(c=>f(c)>=(q==='linea'?1:3))},q,{timeout:60000});
 const gana=async q=>{const quien=await Promise.race([ana,luis].map(p=>tiene(p,q).then(()=>p)));await quien.click('#'+q);return quien};
 let g=await gana('linea'),otro=g===ana?luis:ana;await jefe.waitForSelector('#espera:not([hidden])');await Promise.all([g,otro].map(p=>p.waitForSelector('#espera:not([hidden])')));
-ok((await texto(g,'#tespera')).includes('¡Tu línea es correcta!')&&(await texto(otro,'#tespera')).includes('¿Alguien más?'),'espera para los demás');await foto(otro,'espera');await foto(jefe,'control-espera');
-await jefe.waitForSelector('#seguir:not([disabled])');ok(/^Línea: .*(1,50|3,00)/.test(await texto(jefe,'#rtexto')),'línea pagada: '+await texto(jefe,'#rtexto'));
+ok((await texto(g,'#tespera')).includes('¡Tu línea es correcta, con el ')&&(await texto(otro,'#tespera')).includes('¿Alguien más?'),'espera para los demás');await foto(otro,'espera');await foto(jefe,'control-espera');
+await jefe.waitForSelector('#seguir:not([disabled])');ok(/^Línea: (Ana|Luis) con el \d+.*: 1,50/.test(await texto(jefe,'#rtexto')),'línea pagada: '+await texto(jefe,'#rtexto'));
 ok(await jefe.evaluate(()=>dichos.some(d=>d.includes('cantado línea'))&&dichos.some(d=>d.includes('Línea correcta'))),'la voz lo cuenta');
 ok(await jefe.isHidden('#cancelar'),'ya no se cancela');// Otra pantalla de control: solo canta una, y no repite los números viejos.
 const tele=await jefe.context().newPage();tele.on('pageerror',e=>ok(false,'error de página: '+e.message));await tele.addInitScript(()=>{window.dichos=[];window.SpeechSynthesisUtterance=function(t){this.text=t};Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],addEventListener(){},cancel(){},speak(u){dichos.push(u.text);setTimeout(()=>u.onstart(),1);setTimeout(()=>u.onend(),25)}}})});

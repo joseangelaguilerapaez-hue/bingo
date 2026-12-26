@@ -10,22 +10,22 @@ Las reglas las decidió José ese día.
   hasta que llega a cero. «+1 minuto» la alarga y «Empezar ya» la adelanta. Si nadie ha comprado,
   se queda abierta sin cuenta atrás.
 - **Línea:** el ganador recupera lo que gastó en sus cartones de esa partida. Si cantan varios, se
-  reparten a partes iguales lo que gastó el que más gastó de ellos.
+  reparten a partes iguales lo que gastó el que más gastó de ellos. Nunca pasa de un tercio de lo recaudado.
 - **Acumulado:** del resto, un porcentaje (10 % al empezar el proyecto).
 - **Bingo:** todo lo demás, a partes iguales entre los que canten.
-- **Ganar el acumulado:** bingo en 60 bolas o menos (configurable). Se gana el que había antes de esa partida.
+- **Ganar el acumulado:** cartón completo en 60 bolas o menos (configurable), cantado como mucho una bola
+  después: al cantar casi siempre ha salido ya otra. Si cantan varios, solo entre los que lo completaron a tiempo. Se gana el que había antes de esa partida.
 - **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
   avisa de errores u olvidos. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
   después, mientras nadie se haya adelantado.
+- Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
 - Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
-
-Con pocos jugadores y compras desiguales, la línea puede valer más que el bingo: es consecuencia de la regla.
 
 ## 2. Tablas
 
@@ -34,7 +34,7 @@ Con pocos jugadores y compras desiguales, la línea puede valer más que el bing
 | `partidas` | Código (`PAR-0001`), descripción (fecha, hora y número del día), estado, reglas, hora de comienzo y totales |
 | `bolas_partida` | Detalle: cada bola que sale, con su número de orden y la hora. No se puede repetir ni el orden ni el número |
 | `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su dueño y la compra |
-| `cantes` | Quién cantó qué, con cuántas bolas, si era correcto y cuánto cobró |
+| `cantes` | Quién cantó qué, con cuántas bolas, con qué número lo completó, si era correcto y cuánto cobró |
 | `acumulado` | El saldo del acumulado: una sola fila |
 | `movimientos_acumulado` | Su histórico, que no se puede editar ni borrar |
 

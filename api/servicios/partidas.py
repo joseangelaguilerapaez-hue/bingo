@@ -22,7 +22,7 @@ from db.modelos import (
     Partida, Usuario,
 )
 from servicios import monedero as m
-from servicios.cartones import AZAR, generar_carton, tiene_bingo, tiene_linea
+from servicios.cartones import AZAR, bola_que_completa, generar_carton
 from servicios.errores import ErrorBingo
 
 MADRID = ZoneInfo("Europe/Madrid")
@@ -238,14 +238,14 @@ def cantar(sesion, partida_id, usuario_id: int, tipo: str) -> bool:
     )
     if anterior is not None:
         return anterior.correcto
-    comprobar = tiene_linea if tipo == "LINEA" else tiene_bingo
-    salidas = set(partida.bolas)
     cartones = cartones_de(sesion, partida.id, usuario_id)
     if not cartones:
         raise ErrorBingo("No tienes cartones en esta partida.")
-    correcto = any(comprobar(c, salidas) for c in cartones)
+    completa = bola_que_completa(tipo, cartones, partida.bolas)
+    correcto = completa is not None
     sesion.add(Cante(
-        partida_id=partida.id, usuario_id=usuario_id, tipo=tipo, correcto=correcto, bola=bola
+        partida_id=partida.id, usuario_id=usuario_id, tipo=tipo, correcto=correcto, bola=bola,
+        orden_completa=completa, numero_completa=completa and partida.bolas[completa - 1],
     ))
     if correcto and partida.estado != "ESPERA":
         partida.estado = "ESPERA"
@@ -312,21 +312,28 @@ def _resolver(sesion, partida: Partida) -> None:
     # Los tres a la vez: la base no admite una espera a medias.
     partida.estado, partida.espera_tipo, partida.espera_hasta = "PARADA", None, None
     if tipo == "LINEA":
-        # Lo que gastó el ganador que más gastó, a partes iguales entre los que cantaron.
-        premio = partida.precio_carton * max(
+        # Lo que gastó el ganador que más gastó, sin pasar de un tercio de lo recaudado.
+        gastado = partida.precio_carton * max(
             len(cartones_de(sesion, partida.id, g.usuario_id)) for g in ganadores
         )
+        tope = (partida.recaudado / 3).quantize(CENTIMO, ROUND_DOWN)
+        premio = min(gastado, tope)
         partida.premio_linea = _repartir(sesion, partida, ganadores, premio, "línea")
         return
     resto = por_repartir(partida)
     aportacion = (resto * partida.porcentaje_acumulado / 100).quantize(CENTIMO, ROUND_DOWN)
     # El acumulado que se gana es el que había: lo de esta partida empieza el siguiente.
-    bote = acumulado(sesion) - partida.al_acumulado if len(partida.bolas) <= partida.limite_bolas else CERO
-    parte = (bote / len(ganadores)).quantize(CENTIMO, ROUND_DOWN)
+    # Se da una bola de margen para cantar, pero el cartón tiene que estar completo a tiempo.
+    a_tiempo = [
+        g for g in ganadores
+        if g.orden_completa <= partida.limite_bolas and g.bola <= partida.limite_bolas + 1
+    ]
+    bote = acumulado(sesion) - partida.al_acumulado
+    parte = (bote / len(a_tiempo)).quantize(CENTIMO, ROUND_DOWN) if a_tiempo else CERO
     if parte:
-        partida.premio_acumulado = parte * len(ganadores)
+        partida.premio_acumulado = parte * len(a_tiempo)
         _mover_acumulado(sesion, partida, -partida.premio_acumulado)
-        for g in ganadores:
+        for g in a_tiempo:
             g.premio_acumulado = parte
             _pagar(sesion, partida, g, parte, "acumulado")
     _guardar_en_acumulado(sesion, partida, aportacion)
@@ -438,7 +445,8 @@ def situacion(sesion, usuario: Usuario) -> dict:
         "cantes": [
             {
                 "id": c.id, "nombre": nombre, "mio": c.usuario_id == usuario.id, "tipo": c.tipo,
-                "correcto": c.correcto, "bola": c.bola, "premio": str(c.premio),
+                "correcto": c.correcto, "bola": c.bola, "orden": c.orden_completa,
+                "numero": c.numero_completa, "premio": str(c.premio),
                 "acumulado": str(c.premio_acumulado),
             }
             for c, nombre in cantes

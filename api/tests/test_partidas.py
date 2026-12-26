@@ -22,13 +22,24 @@ from db.modelos import (
 )
 from servicios import monedero as m
 from servicios import partidas as p
-from servicios.cartones import COLUMNAS, generar_carton, tiene_bingo, tiene_linea
+from servicios.cartones import COLUMNAS, bola_que_completa, generar_carton
 from servicios.errores import ErrorBingo
 from servicios.usuarios import crear_usuario
 
 # Cartones con los que se controla quién gana: 1ª fila de A y B comparten números.
 A = [1, 10, 20, 30, 40, 0, 0, 0, 0, 0, 0, 0, 0, 41, 50, 60, 70, 80, 2, 11, 21, 31, 0, 51, 0, 0, 0]
 B = [1, 10, 20, 30, 40, 0, 0, 0, 0, 0, 0, 0, 0, 42, 52, 62, 72, 82, 3, 12, 22, 32, 0, 53, 0, 0, 0]
+
+
+# Comprobación hecha de otra manera que en el servidor, para contrastarlo.
+def tiene_linea(casillas: list[int], bolas: set[int]) -> bool:
+    return any(
+        all(n in bolas for n in casillas[i:i + 9] if n) for i in (0, 9, 18)
+    )
+
+
+def tiene_bingo(casillas: list[int], bolas: set[int]) -> bool:
+    return all(n in bolas for n in casillas if n)
 
 
 def test_cartones_bien_hechos():
@@ -191,8 +202,12 @@ def test_los_centimos_sueltos_van_al_acumulado(mesa):
     assert p.acumulado(s) - antes == D("0.02")
 
 
-@pytest.mark.parametrize("bolas, gana", [(60, True), (61, False)])
-def test_acumulado_hasta_el_limite(mesa, bolas, gana):
+@pytest.mark.parametrize("bolas, ana_gana, luis_gana", [
+    (60, True, True),   # los dos a tiempo
+    (61, True, False),  # Ana lo completó en la 60 y canta con una bola de margen; Luis, en la 61
+    (62, False, False),  # dos bolas tarde
+])
+def test_acumulado_con_una_bola_de_margen(mesa, bolas, ana_gana, luis_gana):
     s, admin, jugador = mesa
     poner_acumulado(s, admin, jugador, "30.01")
     bote = p.acumulado(s)
@@ -201,14 +216,47 @@ def test_acumulado_hasta_el_limite(mesa, bolas, gana):
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, luis, 1, B)
     p.empezar(s, partida.id)
-    suyos = {n for n in A + B if n}
-    salen(s, partida, [*suyos, *[n for n in range(1, 91) if n not in suyos][:bolas - len(suyos)]])
+    de_ana = [n for n in A if n]
+    de_luis = [n for n in B if n and n not in de_ana]
+    otros = [n for n in range(1, 91) if n not in de_ana + de_luis]
+    ultima_luis = 60 if bolas == 60 else 61
+    orden = [*de_ana[1:], *de_luis[1:], *otros]
+    orden = orden[:58] + ([de_ana[0], de_luis[0]] if bolas == 60 else [otros[-1], de_ana[0], de_luis[0]])
+    orden += [n for n in otros if n not in orden][:bolas - len(orden)]
+    assert len(orden) == bolas and orden[ultima_luis - 1] == de_luis[0]
+    salen(s, partida, orden)
     assert p.cantar(s, partida.id, ana, "BINGO") and p.cantar(s, partida.id, luis, "BINGO")
+    con = dict(s.execute(
+        select(Cante.usuario_id, Cante.numero_completa).where(Cante.partida_id == partida.id)
+    ).all())
+    assert con == {ana: de_ana[0], luis: de_luis[0]}
     pasa_la_espera(s, partida)
-    parte = (bote / 2).quantize(D("0.01"), "ROUND_DOWN") if gana else 0
     # 1 € recaudado sin línea: 0,10 al acumulado y 0,45 para cada uno.
-    assert saldo(s, ana) == saldo(s, luis) == D("99.95") + parte
-    assert p.acumulado(s) == bote - 2 * parte + D("0.10")
+    parte = (bote / (ana_gana + luis_gana)).quantize(D("0.01"), "ROUND_DOWN") if ana_gana else D(0)
+    assert saldo(s, ana) == D("99.95") + parte * ana_gana
+    assert saldo(s, luis) == D("99.95") + parte * luis_gana
+    assert p.acumulado(s) == bote - parte * (ana_gana + luis_gana) + D("0.10")
+
+
+def test_la_linea_no_pasa_de_un_tercio(mesa):
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 6, A)
+    comprar(s, partida, luis, 3)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30, 40])
+    p.cantar(s, partida.id, ana, "LINEA")
+    pasa_la_espera(s, partida)
+    assert (partida.recaudado, partida.premio_linea) == (D("4.50"), D("1.50"))
+    assert saldo(s, ana) == D("98.50")
+
+
+def test_bola_que_completa():
+    salidas = [2, 10, 20, 30, 40, 5, 1, 90, 41, 50, 60, 70, 80]
+    assert bola_que_completa("LINEA", [A], salidas) == 7
+    assert bola_que_completa("LINEA", [A], salidas[:6]) is None
+    assert bola_que_completa("BINGO", [A], salidas) is None
 
 
 def test_cante_malo_no_para_y_no_se_repite(mesa):

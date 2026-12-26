@@ -47,8 +47,8 @@ Juego.pintar=d=>{
   if(d.saldo!==saldoVisto){saldoVisto=d.saldo;if($('cuentas').open)verMovimientos()}};
 
 function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=!e;if(!e)return;
-  const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length),yo=g.some(c=>c.mio),otros=g.filter(c=>!c.mio).map(c=>c.nombre);
-  const t=yo?`¡Tu ${NOMBRES[e.tipo]} es ${e.tipo==='LINEA'?'correcta':'correcto'}!${otros.length?` También canta ${lista(otros)}.`:''}`:`¡${lista(otros)} ${otros.length>1?'han':'ha'} cantado ${NOMBRES[e.tipo]}! ¿Alguien más?`;
+  const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length),otros=g.filter(c=>!c.mio),mio=g.find(c=>c.mio);
+  const t=mio?`¡Tu ${NOMBRES[e.tipo]} es ${e.tipo==='LINEA'?'correcta':'correcto'}, con el ${mio.numero}!${otros.length?` También ${lista(otros.map(conNumero))}.`:''}`:`¡${NOMBRES[e.tipo]==='línea'?'Línea':'Bingo'} de ${lista(otros.map(conNumero))}! ¿Alguien más?`;
   if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
 function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);

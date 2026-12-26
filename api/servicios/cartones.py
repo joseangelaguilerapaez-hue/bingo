@@ -20,13 +20,15 @@ def generar_carton() -> list[int]:
     return casillas
 
 
-def tiene_linea(casillas: list[int], bolas: set[int]) -> bool:
-    return any(
-        all(n in bolas for n in casillas[i:i + 9] if n) for i in (0, 9, 18)
-    )
-
-
-def tiene_bingo(casillas: list[int], bolas: set[int]) -> bool:
-    return all(n in bolas for n in casillas if n)
+def bola_que_completa(tipo: str, cartones: list[list[int]], bolas: list[int]) -> int | None:
+    """Con qué bola (su número de orden) se completó la primera línea o el primer bingo."""
+    orden = {numero: i for i, numero in enumerate(bolas, 1)}
+    grupos = []
+    for c in cartones:
+        grupos += [c] if tipo == "BINGO" else [c[0:9], c[9:18], c[18:27]]
+    completos = [
+        max(orden[n] for n in g if n) for g in grupos if all(n in orden for n in g if n)
+    ]
+    return min(completos, default=None)
 
 # ===== FIN DEL ARCHIVO api/servicios/cartones.py =====
