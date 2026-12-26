@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Bingo con los amigos</title>
+<meta name="claude:search" content="Cantador de bingo de 90 bolas en español, inglés, francés, alemán, italiano y portugués. Canta en voz alta los números del 1 al 90 al azar y los marca en un tablero rojo y amarillo, con botones para empezar, parar, cantar línea y cantar bingo. También se conoce como bombo de bingo o tómbola.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light;--rojo:#b3122d;--hondo:#8a0b20;--amarillo:#ffd23f;--tinta:#3a0610;--azul:#17245f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--rojo);color:#fff;font:16px/1.4 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+main{max-width:1240px;margin:0 auto;padding:12px 14px 24px;display:grid;gap:12px}
+h1{font:400 22px/1.1 "Lilita One",Rubik,sans-serif;margin:0}
+.cabeza{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.cuenta{font-weight:600;font-variant-numeric:tabular-nums}
+.salida{display:flex;align-items:center;gap:16px}
+.bola{flex:none;width:clamp(124px,36vw,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff6cf 0 6%,var(--amarillo) 34%,#e2a400 100%);display:grid;place-items:center;box-shadow:0 8px 0 var(--hondo)}
+.bola b{width:66%;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--tinta);display:grid;place-items:center;font:400 clamp(50px,15vw,124px)/1 "Lilita One",Rubik,sans-serif}
+.bola.sale{animation:sale .35s ease-out}
+@keyframes sale{from{transform:scale(.6) rotate(-40deg)}}
+#aviso{margin:0 0 8px;font-weight:700;font-size:19px;line-height:1.2}
+.previas{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
+.previas li{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--tinta);display:grid;place-items:center;font-weight:700}
+.botones,.duda div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{min-height:56px;border:0;border-radius:14px;font:400 21px/1.1 "Lilita One",Rubik,sans-serif;padding:8px;cursor:pointer;color:var(--tinta);background:#fff;box-shadow:0 4px 0 var(--hondo)}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--hondo)}
+button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+#empezar{background:var(--amarillo)}#linea,#bingo{background:var(--azul);color:#fff}
+.duda{background:#fff;color:var(--tinta);border-radius:16px;padding:14px;display:grid;gap:10px}
+.duda p{margin:0;font-weight:700;font-size:19px}.duda button{background:var(--azul);color:#fff}.duda button+button{background:var(--amarillo);color:var(--tinta)}
+[hidden]{display:none!important}
+.tablero{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px;margin:0;padding:8px;list-style:none;background:var(--hondo);border-radius:14px}
+.tablero li{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:clamp(14px,4vw,26px);color:#f6bcc5;font-variant-numeric:tabular-nums}
+.tablero .si{background:var(--amarillo);color:var(--tinta);font-weight:700}
+.tablero .ultima{background:#fff;box-shadow:0 0 0 3px var(--amarillo)}
+.ajustes{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.ajustes label{display:flex;align-items:center;gap:8px;font-weight:600}
+.ancha{flex:1 1 130px}.ancha select{flex:1;width:100%;text-overflow:ellipsis}#nota{margin:0;flex:1 1 100%}
+select{font:600 16px Rubik,sans-serif;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:#fff;color:var(--tinta)}
+.ajustes button{min-height:44px;font:600 16px Rubik,sans-serif;padding:0 14px;box-shadow:none;background:var(--hondo);color:#fff}
+@media(min-width:820px){main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 32px;padding:24px 28px}.cabeza{grid-column:1/-1}h1{font-size:34px}.lado{align-content:start}.salida{flex-direction:column;align-items:flex-start}.bola{width:min(260px,30vh)}.bola b{font-size:min(112px,13vh)}#aviso{font-size:24px}.tablero{max-width:calc(100vh - 110px)}}
+.lado{display:grid;gap:12px}
+@media(prefers-reduced-motion:reduce){.bola.sale{animation:none}}
+</style></head><body>
+<main>
+<div class="cabeza"><h1 id="titulo">Bingo con los amigos</h1><span class="cuenta" id="cuenta">0 de 90</span></div>
+<div class="lado">
+<div class="salida"><div class="bola" id="bola"><b id="numero">–</b></div>
+<div><p id="aviso" role="status">Pulsa Empezar y sube el volumen</p><ul class="previas" id="previas" aria-label="Números anteriores"></ul></div></div>
+<div class="botones" id="botones"><button id="empezar">Empezar</button><button id="parar" disabled>Parar</button><button id="linea" disabled>¡Línea!</button><button id="bingo" disabled>¡Bingo!</button></div>
+<div class="duda" id="duda" hidden><p id="pregunta"></p><div><button id="mal">No vale, seguir</button><button id="bien">Es correcto</button></div></div>
+<div class="ajustes"><label><span id="tidioma">Idioma</span> <select id="idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option></select></label><label class="ancha"><span id="tvoz">Voz</span> <select id="voces"></select></label><p id="nota" role="status" hidden></p><label><span id="tritmo">Ritmo</span> <select id="ritmo"><option value="4500">Lento</option><option value="2500" selected>Normal</option><option value="900">Rápido</option></select></label><button id="repetir" disabled>Repetir número</button><button id="nueva" disabled>Partida nueva</button></div>
+</div>
+<ol class="tablero" id="tablero" aria-label="Tablero del 1 al 90"></ol>
+</main>
+<script>{
+const $=i=>document.getElementById(i),FRASES=__FRASES__,POS=__POS__,VOCES=__VOCES__,CLAVE='bingo-90',LOCAL={es:'es-ES',en:'en-GB',fr:'fr-FR',de:'de-DE',it:'it-IT',pt:'pt-PT'};
+const T={titulo:'Bingo con los amigos',de:'de',empezar:'Empezar',seguir:'Seguir',otra:'Otra partida',parar:'Parar',linea:'¡Línea!',lineaHecha:'Línea cantada',bingo:'¡Bingo!',mal:'No vale, seguir',bien:'Es correcto',repetir:'Repetir número',nueva:'Partida nueva',seguro:'¿Seguro? Pulsa otra vez',tidioma:'Idioma',tvoz:'Voz',tritmo:'Ritmo',ritmos:['Lento','Normal','Rápido'],plinea:'¿La línea es correcta?',pbingo:'¿El bingo es correcto?',aporel:'Línea cantada. ¡A por el bingo!',fin90:'Ya han salido los 90 números',movil:'Voz del móvil',grabadas:'Voces grabadas',nocarga:'No se ha podido cargar esa voz.',noresponde:'La voz del móvil no responde aquí: suena una grabada.',avisos:{nueva:'Pulsa Empezar y sube el volumen',jugando:'Cantando números',parada:'Partida parada',linea:'¡Línea! A comprobar',bingo:'¡Bingo! A comprobar',fin:'Partida terminada'}};
+let lengua='es';const propias=()=>VOCES.filter(v=>v[2]===lengua);
+$('tablero').innerHTML=Array.from({length:90},(_,i)=>`<li id="n${i+1}">${i+1}</li>`).join('');
+let bolas=[],van=0,estado='nueva',lineaHecha=false,turno=0,reloj=0,confirmar=0; // nueva, jugando, parada, linea, bingo, fin
+
+function barajar(){const a=Array.from({length:90},(_,i)=>i+1);
+  for(let i=89;i>0;i--){const m=i+1,tope=Math.floor(2**32/m)*m;let r;do{r=crypto.getRandomValues(new Uint32Array(1))[0]}while(r>=tope);const j=r%m;[a[i],a[j]]=[a[j],a[i]]}return a}
+
+// Voces: las del móvil («m:» y su nombre, o «movil» sin elegir) y las grabadas (la primera va dentro de la página).
+const hayMovil='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window,pistas={};
+let audio=null,sonando=null,fallos=0,frase=null,voz=hayMovil?'movil':VOCES[0][0];
+const delTelefono=()=>{try{return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lengua))}catch(e){return[]}};
+const esGrabada=()=>propias().some(v=>v[0]===voz);
+function nota(t){$('nota').textContent=t;$('nota').hidden=!t}
+function listarVoces(){
+  const s=$('voces');s.textContent='';const grupo=(titulo,lista)=>{const g=document.createElement('optgroup');g.label=titulo;lista.forEach(([v,t])=>g.append(new Option(t,v)));s.append(g)};
+  if(hayMovil)grupo(T.movil,[['movil',T.movil],...delTelefono().map(v=>['m:'+v.voiceURI,`${v.name} (${v.lang})`])]);
+  grupo(T.grabadas,propias());s.value=voz;
+  if(s.selectedIndex<0)s.value=hayMovil?'movil':propias()[0][0]} // la guardada puede tardar en aparecer: no se olvida
+async function cargar(id){
+  const abrir=async()=>{const datos=id===VOCES[0][0]?Uint8Array.from(atob($('voz').textContent.trim()),c=>c.charCodeAt(0)).buffer:await fetch(`voz-${id}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
+    return audio.decodeAudioData(datos)};
+  pistas[id]??=abrir().catch(()=>{delete pistas[id];return null});return pistas[id]}
+function preparar(){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();cargar(esGrabada()?voz:propias()[0][0])}catch(e){}}
+let habla=0;
+function callar(){habla++;try{speechSynthesis.cancel()}catch(e){}try{sonando?.stop()}catch(e){}sonando=null}
+async function grabacion(k,h,id){let p=await cargar(id);
+  if(!p&&id!==VOCES[0][0]){nota(T.nocarga);id=VOCES[0][0];p=await cargar(id)}
+  if(!p||h!==habla)return;
+  await new Promise(fin=>{sonando=audio.createBufferSource();sonando.buffer=p;sonando.connect(audio.destination);sonando.onended=fin;sonando.start(0,...POS[id][k]);setTimeout(fin,POS[id][k][1]*1000+400)})}
+function delMovil(k){return new Promise(fin=>{let listo=false,empezo=false;const acabar=v=>{if(!listo){listo=true;fin(v)}};
+  try{frase=new SpeechSynthesisUtterance(FRASES[lengua][k]);frase.lang=LOCAL[lengua];frase.rate=.95;
+    const v=delTelefono(),una=v.find(x=>'m:'+x.voiceURI===voz)||v.find(x=>x.lang.replace('_','-').startsWith(LOCAL[lengua]))||v[0];if(una){frase.voice=una;frase.lang=una.lang}
+    frase.onstart=()=>{empezo=true};frase.onend=()=>acabar(true);frase.onerror=()=>acabar(empezo);
+    speechSynthesis.speak(frase);setTimeout(()=>empezo||acabar(false),4000);setTimeout(()=>acabar(true),9000)}catch(e){acabar(false)}})}
+async function decir(k){k=String(k);callar();const h=habla;let id=voz;
+  if(!esGrabada()){if(await delMovil(k)){fallos=0;return}if(h!==habla)return;
+    id=propias()[0][0];if(++fallos>1){voz=id;listarVoces();nota(T.noresponde)}
+    try{speechSynthesis.cancel()}catch(e){}}
+  await grabacion(k,h,id)}
+
+let pantalla=null;
+async function despierta(si){try{if(si&&!pantalla){pantalla=await navigator.wakeLock.request('screen');pantalla.addEventListener('release',()=>{pantalla=null})}else if(!si){pantalla?.release();pantalla=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&estado==='jugando')despierta(true)});
+
+function guardar(){try{localStorage.setItem(CLAVE,JSON.stringify({bolas,van,estado,lineaHecha,ritmo:$('ritmo').value,voz,lengua}))}catch(e){}}
+function pintar(){
+  const salidas=bolas.slice(0,van),ultima=salidas.at(-1);
+  for(let n=1;n<=90;n++)$('n'+n).className='';
+  salidas.forEach(n=>$('n'+n).className='si');if(ultima)$('n'+ultima).classList.add('ultima');
+  $('numero').textContent=ultima??'–';$('cuenta').textContent=`${van} ${T.de} 90`;
+  $('previas').innerHTML=salidas.slice(-6,-1).reverse().map(n=>`<li>${n}</li>`).join('');
+  $('aviso').textContent=estado==='jugando'&&lineaHecha?T.aporel:van>=90&&estado==='parada'?T.fin90:T.avisos[estado];
+  const duda=estado==='linea'||estado==='bingo';$('duda').hidden=!duda;$('botones').hidden=duda;
+  $('pregunta').textContent=estado==='linea'?T.plinea:T.pbingo;
+  $('empezar').textContent=estado==='parada'?T.seguir:estado==='fin'?T.otra:T.empezar;$('empezar').disabled=estado==='jugando';
+  $('parar').disabled=estado!=='jugando';
+  const enJuego=van>0&&(estado==='jugando'||estado==='parada');$('linea').disabled=!enJuego||lineaHecha;$('bingo').disabled=!enJuego;
+  $('linea').textContent=lineaHecha?T.lineaHecha:T.linea;
+  $('repetir').disabled=!van||estado==='jugando';$('nueva').disabled=estado==='nueva'||estado==='fin'||duda;
+  guardar()}
+
+async function cantar(t){
+  while(t===turno&&estado==='jugando'){
+    if(van>=90){estado='parada';pintar();decir('fin');return}
+    van++;pintar();const b=$('bola');b.classList.remove('sale');void b.offsetWidth;b.classList.add('sale');
+    await decir(bolas[van-1]);if(t!==turno)return;
+    await new Promise(r=>{reloj=setTimeout(r,+$('ritmo').value)})}}
+async function jugar(saludo){const t=++turno;clearTimeout(reloj);preparar();estado='jugando';pintar();despierta(true);await decir(saludo);if(t===turno)cantar(t)}
+function detener(nuevo,k){++turno;clearTimeout(reloj);callar();estado=nuevo;pintar();despierta(false);if(k){preparar();decir(k)}}
+function reiniciar(){bolas=barajar();van=0;lineaHecha=false}
+
+$('empezar').onclick=()=>{if(estado==='parada')return jugar('seguir');reiniciar();jugar('empezar')};
+$('parar').onclick=()=>detener('parada');
+$('linea').onclick=()=>detener('linea','linea');
+$('bingo').onclick=()=>detener('bingo','bingo');
+$('mal').onclick=()=>jugar('mal');
+$('bien').onclick=()=>{if(estado==='linea'){lineaHecha=true;jugar('lineaok')}else detener('fin','bingook')};
+$('repetir').onclick=()=>{preparar();decir(bolas[van-1])};
+$('ritmo').onchange=guardar;
+$('idioma').onchange=()=>{lengua=$('idioma').value;voz=hayMovil?'movil':propias()[0][0];fallos=0;nota('');listarVoces();preparar();if(estado!=='jugando')decir(van?bolas[van-1]:73)};
+$('voces').onchange=()=>{voz=$('voces').value;fallos=0;nota('');guardar();preparar();if(estado!=='jugando')decir(van?bolas[van-1]:73)};
+try{speechSynthesis.addEventListener('voiceschanged',listarVoces)}catch(e){}
+$('nueva').onclick=()=>{const b=$('nueva');if(!confirmar){b.textContent=T.seguro;confirmar=setTimeout(()=>{confirmar=0;b.textContent=T.nueva},4000);return}
+  clearTimeout(confirmar);confirmar=0;b.textContent=T.nueva;bolas=[];van=0;lineaHecha=false;detener('nueva')};
+
+try{const g=JSON.parse(localStorage.getItem(CLAVE));
+  if(g&&g.bolas?.length===90&&new Set(g.bolas).size===90&&g.bolas.every(n=>Number.isInteger(n)&&n>0&&n<91)&&g.van>=0&&g.van<=90&&g.estado in T.avisos){({bolas,van,estado,lineaHecha}=g);if(estado==='jugando')estado='parada'}
+  if(g?.ritmo&&[...$('ritmo').options].some(o=>o.value===g.ritmo))$('ritmo').value=g.ritmo;
+  if(g&&Object.hasOwn(LOCAL,g.lengua))lengua=g.lengua;voz=hayMovil?'movil':propias()[0][0];if(g?.voz&&(propias().some(v=>v[0]===g.voz)||hayMovil))voz=g.voz}catch(e){}
+$('idioma').value=lengua;listarVoces();
+addEventListener('DOMContentLoaded',pintar);
+}</script>
+<script type="text/plain" id="voz">__AUDIO__</script>
+</body></html>
