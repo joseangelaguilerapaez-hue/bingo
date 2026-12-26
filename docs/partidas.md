@@ -21,6 +21,7 @@ Las reglas las decidió José ese día.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
   después, mientras nadie se haya adelantado.
+- Si cantan varios en la misma ocasión se reparte, aunque uno lo completara una bola antes que otro (José, 26-12-2026).
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
 - Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.
