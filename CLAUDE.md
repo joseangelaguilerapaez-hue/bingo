@@ -1,12 +1,15 @@
 # CLAUDE.md — bingo
 
-Bingo de 90 bolas de José. Hoy es solo una página (`web/`); no hay servidor. Si hace falta uno
-(sala compartida, cartones en el móvil), irá en `api/`, en este mismo repositorio.
+Bingo de 90 bolas de José. `web/` es la pantalla de control (canta los números); los jugadores
+tendrán su propia pantalla. `api/` es el servidor: de momento, la base y el monedero.
+Lee `docs/base_datos.md` antes de tocar la base y `docs/despliegue.md` para el servidor.
 
 - Proyecto independiente: no comparte código, datos ni secretos con Horizonte 4K ni MeteoArchidona.
 - Edita `herramientas/plantilla.html` y ejecuta `python3 herramientas/generar.py`; no toques `web/index.html` a mano.
   Si `generar.py` escribe «SONIDO PERDIDO», esa voz se come un sonido: hay que corregir sus símbolos.
 - Antes de dar algo por bueno: `bash pruebas/probar.sh`.
+- API: `cd api && BINGO_TEST_DATABASE_URL=… pytest` (base acabada en `_test`; sin ella las pruebas se saltan).
+- El dinero va en `Decimal` y solo se mueve con `api/servicios/monedero.py`. No apliques migraciones en producción: los comandos los pega José.
 - Las voces MBROLA no se pueden usar en un producto de pago (ver `README.md`).
 - El repositorio es público: nada de secretos ni datos personales.
 
