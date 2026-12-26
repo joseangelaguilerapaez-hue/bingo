@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from sqlalchemy import text
 
 from db.conexion import crear_motor, url_base
 
@@ -25,6 +26,17 @@ def motor():
     command.upgrade(alembic, "head")
     motor = crear_motor(URL)
     yield motor
+    # Con dinero en el acumulado o una partida sin acabar se niega a volver atrás.
+    with motor.begin() as c:
+        c.execute(text("UPDATE acumulado SET saldo = 1"))
+    with pytest.raises(RuntimeError, match="no se puede volver atrás"):
+        command.downgrade(alembic, "base")
+    with motor.begin() as c:
+        c.execute(text("UPDATE acumulado SET saldo = 0"))
+        c.execute(text(
+            "UPDATE partidas SET estado = 'CANCELADA', espera_tipo = NULL, espera_hasta = NULL"
+            " WHERE estado NOT IN ('TERMINADA', 'CANCELADA')"
+        ))
     motor.dispose()
     command.downgrade(alembic, "base")
 

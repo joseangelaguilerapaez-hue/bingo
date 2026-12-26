@@ -1,18 +1,18 @@
 # bingo
 
-Bingo On Line: una página que canta los números del 1 al 90 y los marca en un tablero.
+Bingo de 90 bolas para jugar entre amigos: cada uno compra cartones y canta desde su móvil, y una pantalla de control canta los números en voz alta.
 
-- Botones de empezar, parar, línea y bingo (con pausa para comprobar) y partida nueva.
+- Partidas con cuenta atrás, cartones, línea, bingo, premios y acumulado (`docs/partidas.md`).
+- También sirve solo para cantar los números, con cartones de papel (`papel.html`).
 - La voz puede ser la del móvil o una grabada, en español, inglés, francés, alemán, italiano y portugués. Los textos de la pantalla están en español.
-- La partida se conserva al recargar.
 
 ## Carpetas
 
-- `web/`: las páginas. `index.html` (pantalla de control) y las voces se generan: no se editan a mano. `admin.*` (usuarios y monederos) sí.
-- `herramientas/`: `plantilla.html` (la página que se edita) y `generar.py` (crea las voces y `web/index.html`).
+- `web/`: las páginas (`jugar`, `control`, `admin` y `papel`). `voz-datos.js` y `voz-*.mp3` se generan: no se editan a mano.
+- `herramientas/`: `generar.py` crea las voces.
 - `api/`: el servidor. Entrada con PIN, usuarios y monedero (`docs/base_datos.md`); las pruebas, con `pytest`.
 - `docs/`: diseño y despliegue.
-- `pruebas/`: `bash pruebas/probar.sh` juega partidas enteras en un navegador.
+- `pruebas/`: `bash pruebas/probar.sh` prueba las voces y la página de papel; `admin.js` y `juego.js`, el resto, contra `servidor_admin.py`.
 - `licencias/`: condiciones de las voces.
 
 ## Voces y licencias

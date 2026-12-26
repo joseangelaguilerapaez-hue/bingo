@@ -1,9 +1,11 @@
 # Despliegue — bingo
 
 Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario y secretos.
-**Hecho el 26-12-2026** (José, desde Termius): código clonado, base `bingo_db` y migración `0001`.
-**Falta**: la clave de los PIN, la migración `0002`, el primer administrador, el servicio y la
-dirección pública.
+**En producción desde el 26-12-2026** (instalado por José desde Termius): base `bingo_db` con las
+migraciones `0001` y `0002`, clave de los PIN, primer administrador, servicio `bingo-api` y
+`https://bingo.meteoarchidona.com` con certificado de renovación automática.
+
+**Pendiente:** migración `0003`, reinicio, nuevo sitio de Nginx para las partidas (`docs/partidas.md`) y copia de cada noche.
 
 | Qué | Dónde |
 |---|---|
@@ -79,7 +81,7 @@ sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHON
 ### 7. Servicio
 
 ```
-sudo cp /srv/bingo/codigo/despliegue/systemd/bingo-api.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bingo-api && sleep 3 && curl -s http://127.0.0.1:8002/salud
+sudo cp /srv/bingo/codigo/despliegue/systemd/bingo-api.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bingo-api && sleep 3 && curl -sS http://127.0.0.1:8002/salud; echo
 ```
 
 Debe responder `{"estado":"bien"}`. Si el puerto 8002 estuviera ocupado, el servicio no arranca.
@@ -92,7 +94,24 @@ Copia, código y migraciones (la copia va siempre antes de migrar):
 sudo bash -c 'umask 077; mkdir -p /var/backups/bingo && cd / && sudo -u postgres pg_dump -Fc bingo_db > /var/backups/bingo/antes-$(date +%Y%m%d-%H%M).dump' && git -C /srv/bingo/codigo pull --ff-only && /srv/bingo/codigo/api/.venv/bin/pip install -q -r /srv/bingo/codigo/api/requirements.txt && sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/alembic upgrade head && .venv/bin/alembic current'
 ```
 
-Con el servicio ya instalado, después: `sudo systemctl restart bingo-api`.
+Después, `sudo systemctl restart bingo-api`. Si ha cambiado `despliegue/nginx/bingo`, repetir también
+`instalar_web.sh` (más abajo).
+
+## Copia de cada noche
+
+`bingo-copia.timer`, a las 5:40 de Madrid. Solo hace copia si desde la anterior se ha movido dinero
+(Bizum, retirada, cartones, premios, acumulado) o se ha jugado. Guarda las 30 últimas en
+`/var/lib/bingo-copias`, sin borrar por antigüedad. Están en el mismo servidor: falta sacarlas fuera.
+
+Instalar y hacer la primera:
+
+```
+sudo cp /srv/bingo/codigo/despliegue/systemd/bingo-copia.service /srv/bingo/codigo/despliegue/systemd/bingo-copia.timer /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bingo-copia.timer && sudo systemctl start bingo-copia; sudo journalctl -u bingo-copia -n 5 --no-pager -o cat; systemctl list-timers bingo-copia.timer --no-pager
+```
+
+Debe decir `COPIA HECHA` o, si aún no se ha movido dinero, `SIN NOVEDADES`.
+
+Para recuperar una se restaura primero en una base aparte y se comprueba; nunca encima de `bingo_db`.
 
 ## Dirección pública
 
@@ -109,7 +128,7 @@ sudo bash /srv/bingo/codigo/despliegue/instalar_web.sh
 
 Debe terminar con `200` y `401`. Si algo falla, deja Nginx como estaba.
 
-- `/` lleva a la administración. `/control` es la pantalla de control: Nginx pregunta a la API y solo
+- `/` lleva a la pantalla del jugador. `/control` es la pantalla de control: Nginx pregunta a la API y solo
   la abre con sesión de administrador.
 - Los intentos de entrar están limitados por dirección.
 

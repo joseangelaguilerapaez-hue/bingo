@@ -1,0 +1,16 @@
+[Unit]
+Description=Copia de seguridad del bingo
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=postgres
+StateDirectory=bingo-copias
+StateDirectoryMode=0700
+ExecStart=/bin/bash /srv/bingo/codigo/despliegue/copia_noche.sh
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+# ===== FIN DEL ARCHIVO despliegue/systemd/bingo-copia.service =====

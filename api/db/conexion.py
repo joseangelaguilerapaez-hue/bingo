@@ -7,6 +7,8 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Session
 
+A_LA_VEZ = 12  # peticiones que atiende la API al mismo tiempo; el resto espera su turno
+
 
 class Base(DeclarativeBase):
     """Base de todos los modelos."""
@@ -23,7 +25,8 @@ def url_base(texto: str | None = None):
 
 
 def crear_motor(texto: str | None = None):
-    return create_engine(url_base(texto), pool_pre_ping=True)
+    # Una conexión por petición a la vez, y sin acaparar el PostgreSQL del servidor.
+    return create_engine(url_base(texto), pool_pre_ping=True, pool_size=A_LA_VEZ, max_overflow=2)
 
 
 @lru_cache(maxsize=1)

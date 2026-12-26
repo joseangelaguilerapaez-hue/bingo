@@ -1,0 +1,11 @@
+[Unit]
+Description=Copia de seguridad del bingo, cada noche
+
+[Timer]
+OnCalendar=*-*-* 05:40:00 Europe/Madrid
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+
+# ===== FIN DEL ARCHIVO despliegue/systemd/bingo-copia.timer =====

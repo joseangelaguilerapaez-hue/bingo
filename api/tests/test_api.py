@@ -50,7 +50,10 @@ def alta(admin, **cambios):
 def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     jugador = entrar(alta(admin)["nombre"])
     publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE")}
-    propias = {("/yo", "GET"), ("/yo/pin", "POST")}
+    propias = {
+        ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
+        ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
+    }
     vistas = 0
     for ruta in _rutas():
         if ruta in publicas:
@@ -60,13 +63,16 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1
-    assert vistas == 11
+    assert vistas == 24
 
 
 def _rutas():
-    from rutas import acceso, administracion
+    from rutas import acceso, administracion, juego
 
-    for r in [*acceso.rutas.routes, *administracion.rutas.routes]:
+    for r in [
+        *acceso.rutas.routes, *administracion.rutas.routes, *administracion.propias.routes,
+        *juego.rutas.routes,
+    ]:
         for metodo in r.methods:
             yield r.path, metodo
 

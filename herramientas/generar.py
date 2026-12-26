@@ -1,9 +1,9 @@
-# Genera las voces grabadas (web/voz-*.mp3) y la página (web/index.html) a partir de plantilla.html.
+# Genera las voces grabadas (web/voz-*.mp3) y sus datos (web/voz-datos.js).
 # Necesita: espeak-ng, ffmpeg, mbrola y los paquetes mbrola-<voz> de cada voz de VOCES.
 import os,pathlib
 RAIZ=pathlib.Path(__file__).resolve().parent.parent; TRABAJO=RAIZ/"herramientas"/"trabajo"
 TRABAJO.mkdir(exist_ok=True); os.chdir(TRABAJO)
-import subprocess,wave,base64,json
+import subprocess,wave,json
 from concurrent.futures import ThreadPoolExecutor
 K="empezar seguir linea lineaok bingo bingook mal fin".split()
 I={ # cifras del 0 al 9 y frases, en el orden de K
@@ -49,9 +49,9 @@ def montar(v):
         w=wave.open(f"v/{v}_{k}.wav"); r=w.getframerate()
         if t==0: o.setnchannels(1); o.setsampwidth(2); o.setframerate(r)
         d=w.readframes(10**9); n=len(d)//2; pos[k]=[round(t,2),round(n/r+.12,2)]; sil=int(r*.25); o.writeframes(d+b"\0\0"*sil); t+=(n+sil)/r
-    o.close(); subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"v/{v}.wav","-af","loudnorm=I=-14:TP=-1","-ar","22050","-ac","1","-b:a","40k",f"voz-{v}.mp3" if v=="es2" else str(RAIZ/"web"/f"voz-{v}.mp3")],check=True); return v,pos
+    o.close(); subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"v/{v}.wav","-af","loudnorm=I=-14:TP=-1","-ar","22050","-ac","1","-b:a","40k",str(RAIZ/"web"/f"voz-{v}.mp3")],check=True); return v,pos
 with ThreadPoolExecutor(8) as x: POS=dict(x.map(montar,VOCES))
-b=base64.b64encode(open("voz-es2.mp3","rb").read()).decode(); j=lambda o:json.dumps(o,ensure_ascii=False,separators=(",",":"))
-h=open(RAIZ/"herramientas"/"plantilla.html").read().replace("__POS__",j(POS)).replace("__FRASES__",j(FS)).replace("__VOCES__",j([[v[0],v[1],v[4]] for v in VOCES])).replace("__AUDIO__",b)
-open(RAIZ/"web"/"index.html","w").write(h); print(len(h)//1024,"KB")
+j=lambda o:json.dumps(o,ensure_ascii=False,separators=(",",":"))
+(RAIZ/"web"/"voz-datos.js").write_text("// Lo genera herramientas/generar.py: no se edita a mano.\n"
+ f"const FRASES={j(FS)},\nPOS={j(POS)},\nVOCES={j([[v[0],v[1],v[4]] for v in VOCES])};\n// ===== FIN DEL ARCHIVO web/voz-datos.js =====\n")
 # ===== FIN DEL ARCHIVO herramientas/generar.py =====

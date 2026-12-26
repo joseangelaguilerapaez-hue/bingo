@@ -3,6 +3,7 @@
 Uso: BINGO_DATABASE_URL=…_test BINGO_CLAVE_PIN=… python pruebas/servidor_admin.py
 """
 
+import os
 import pathlib
 import sys
 
@@ -14,6 +15,7 @@ from alembic import command
 from alembic.config import Config
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app import app as api
@@ -27,8 +29,18 @@ with Session(motor()) as sesion:
     sesion.commit()
 
 todo = FastAPI()
+
+
+@todo.post("/adelantar")
+def adelantar():
+    """Solo para las pruebas: la cuenta atrás se acaba ya."""
+    with Session(motor()) as sesion:
+        sesion.execute(text("UPDATE partidas SET empieza_en = now() WHERE estado = 'ABIERTA'"))
+        sesion.commit()
+
+
 todo.mount("/api", api)
 todo.mount("/", StaticFiles(directory=RAIZ / "web", html=True))
-uvicorn.run(todo, host="127.0.0.1", port=8191, log_level="warning")
+uvicorn.run(todo, host="127.0.0.1", port=int(os.environ.get("PUERTO", 8191)), log_level="warning")
 
 # ===== FIN DEL ARCHIVO pruebas/servidor_admin.py =====

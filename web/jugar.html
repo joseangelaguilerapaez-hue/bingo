@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bingo</title>
+<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="juego.css">
+<script src="comun.js" defer></script>
+<script src="jugar.js" defer></script>
+</head>
+<body class="jugador">
+<header><h1>Bingo</h1><button id="salir" class="suave" hidden>Salir</button></header>
+<p id="sinred" role="status" hidden>Sin conexión: reintentando…</p>
+<p id="aviso" role="status" hidden></p>
+
+<main id="cargando"><p>Cargando…</p></main>
+
+<main id="entrada" hidden>
+  <form id="fentrada" class="tarjeta">
+    <h2>Entrar</h2>
+    <label>Nombre <input name="nombre" autocomplete="username" maxlength="60" required></label>
+    <label>PIN de 6 cifras <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" title="6 cifras" required></label>
+    <p class="error" role="alert" hidden></p>
+    <button class="principal">Entrar</button>
+  </form>
+</main>
+
+<main id="juego" hidden>
+  <div class="dinero"><p>Tu saldo <b id="saldo"></b></p><p>Acumulado <b id="acumulado"></b></p></div>
+
+  <section id="espera" class="tarjeta" hidden><p id="tespera" role="status"></p><b id="cuenta" aria-hidden="true"></b></section>
+
+  <section id="marcha" hidden>
+    <div class="bolas"><b id="ultima" class="bola" aria-live="polite"></b><div><p id="estado"></p><ul id="previas" aria-label="Números anteriores"></ul></div></div>
+    <div class="fila"><button id="linea" class="oscuro">¡Línea!</button><button id="bingo" class="principal">¡Bingo!</button></div>
+  </section>
+
+  <section id="resultado" class="tarjeta" hidden><h2 id="rtitulo"></h2><p id="rtexto"></p></section>
+
+  <section id="venta" class="tarjeta" hidden>
+    <h2 id="vtitulo">Partida nueva</h2>
+    <p id="vdesc" class="gris"></p>
+    <p id="vinfo"></p>
+    <div id="comprar">
+      <div class="cantidad"><button type="button" id="menos" class="suave" aria-label="Un cartón menos">−</button><output id="cantidad">1</output><button type="button" id="mas" class="suave" aria-label="Un cartón más">+</button></div>
+      <button id="bcomprar" class="principal"></button>
+    </div>
+    <p id="vtope" hidden></p>
+  </section>
+  <p id="nada" hidden>No hay ninguna partida abierta. Cuando se abra, aparecerá aquí.</p>
+
+  <div id="cartones" aria-label="Tus cartones"></div>
+  <details id="salidos" hidden><summary>Números que han salido</summary><p></p></details>
+
+  <details id="cuentas">
+    <summary>Mi monedero</summary>
+    <p>Para meter dinero, hazle un Bizum al administrador y pon <b id="codigo"></b> en el concepto.</p>
+    <ul id="movimientos"></ul>
+    <p id="sinmov" hidden>Todavía no hay movimientos.</p>
+    <button id="masmov" class="suave" hidden>Ver anteriores</button>
+  </details>
+  <details>
+    <summary>Cambiar mi PIN</summary>
+    <form id="fpin" class="tarjeta">
+      <label>PIN actual <input name="pin_actual" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" title="6 cifras" required></label>
+      <label>PIN nuevo <input name="pin_nuevo" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" title="6 cifras" required></label>
+      <label>Repite el PIN nuevo <input name="otra" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" title="6 cifras" required></label>
+      <p class="error" role="alert" hidden></p>
+      <button class="principal">Cambiar</button>
+    </form>
+  </details>
+  <a id="iradmin" class="boton suave" href="admin.html" hidden>Administración</a>
+</main>
+</body>
+</html>
+
+<!-- ===== FIN DEL ARCHIVO web/jugar.html ===== -->
