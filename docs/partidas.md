@@ -29,7 +29,8 @@ Con pocos jugadores y compras desiguales, la línea puede valer más que el bing
 
 | Tabla | Qué guarda |
 |---|---|
-| `partidas` | Código (`PAR-0001`), descripción (fecha, hora y número del día), estado, reglas, hora de comienzo, números que han salido y totales |
+| `partidas` | Código (`PAR-0001`), descripción (fecha, hora y número del día), estado, reglas, hora de comienzo y totales |
+| `bolas_partida` | Detalle: cada bola que sale, con su número de orden y la hora. No se puede repetir ni el orden ni el número |
 | `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su dueño y la compra |
 | `cantes` | Quién cantó qué, con cuántas bolas, si era correcto y cuánto cobró |
 | `acumulado` | El saldo del acumulado: una sola fila |

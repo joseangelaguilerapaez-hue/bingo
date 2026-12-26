@@ -12,13 +12,13 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select, text
+from sqlalchemy import delete, func, insert, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app import app
 from db.modelos import (
-    Cante, Monedero, MovimientoAcumulado, MovimientoMonedero, Partida, Usuario,
+    BolaPartida, Cante, Monedero, MovimientoAcumulado, MovimientoMonedero, Partida, Usuario,
 )
 from servicios import monedero as m
 from servicios import partidas as p
@@ -104,7 +104,11 @@ def comprar(s, partida, usuario, cantidad, casillas=None):
 
 
 def salen(s, partida, numeros):
-    partida.bolas = list(numeros)
+    """Deja la partida con esos números ya salidos."""
+    s.execute(delete(BolaPartida).where(BolaPartida.partida_id == partida.id))
+    s.execute(insert(BolaPartida), [
+        {"partida_id": partida.id, "orden": i, "numero": n} for i, n in enumerate(numeros, 1)
+    ])
     s.commit()
 
 
@@ -449,7 +453,8 @@ def test_cien_partidas_al_azar_cuadran(mesa):
         p.empezar(s, partida.id)
         orden = azar.sample(range(1, 91), 90)
         for i in range(1, 91):
-            partida.bolas = orden[:i]
+            partida.detalle.append(BolaPartida(orden=i, numero=orden[i - 1]))
+            s.flush()
             salidas = set(partida.bolas)
             for tipo, prueba in (("LINEA", tiene_linea), ("BINGO", tiene_bingo)):
                 if tipo == "LINEA" and partida.premio_linea is not None or partida.estado == "TERMINADA":
@@ -499,6 +504,13 @@ def test_por_la_api(motor, mesa):
             for _ in range(2):
                 r = jefe.post(f"{ruta}/bola", json={"orden": i} | yo).json()
             assert len(set(r["partida"]["bolas"])) == i
+        detalle = s.execute(
+            select(BolaPartida.orden, BolaPartida.numero, BolaPartida.salio_en)
+            .where(BolaPartida.partida_id == r["partida"]["id"]).order_by(BolaPartida.orden)
+        ).all()
+        s.commit()
+        assert [(b.orden, b.numero) for b in detalle] == list(enumerate(r["partida"]["bolas"], 1))
+        assert [b.salio_en for b in detalle] == sorted(b.salio_en for b in detalle)
         r = ana.post(f"{ruta}/cantes", json={"tipo": "BINGO"}).json()
         assert r["correcto"] and r["partida"]["espera"]["tipo"] == "BINGO" and 8 < r["partida"]["espera"]["quedan"] <= 10
         s.execute(text("UPDATE partidas SET espera_hasta = now() WHERE estado = 'ESPERA'"))

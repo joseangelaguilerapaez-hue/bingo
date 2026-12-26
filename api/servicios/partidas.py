@@ -18,7 +18,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from db.modelos import (
-    Acumulado, Cante, Carton, Monedero, MovimientoAcumulado, MovimientoMonedero, Partida, Usuario,
+    Acumulado, BolaPartida, Cante, Carton, Monedero, MovimientoAcumulado, MovimientoMonedero,
+    Partida, Usuario,
 )
 from servicios import monedero as m
 from servicios.cartones import AZAR, generar_carton, tiene_bingo, tiene_linea
@@ -136,7 +137,8 @@ def sacar_bola(sesion, partida_id, orden: int, control: str | None = None) -> No
     if partida.estado != "EN_JUEGO" or orden != len(partida.bolas) + 1 or orden > 90:
         return
     quedan = sorted(set(range(1, 91)) - set(partida.bolas))
-    partida.bolas = [*partida.bolas, AZAR.choice(quedan)]
+    partida.detalle.append(BolaPartida(orden=orden, numero=AZAR.choice(quedan)))
+    sesion.flush()
 
 
 def cancelar(sesion, partida_id, administrador_id) -> None:

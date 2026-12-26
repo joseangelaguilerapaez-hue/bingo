@@ -8,7 +8,7 @@ from sqlalchemy import (
     SmallInteger, String, UniqueConstraint, func, text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from db.conexion import Base
 
@@ -61,10 +61,6 @@ class Partida(Base):
     segundos_espera: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     # Qué pantalla de control canta. Solo una: si hay varias abiertas, las demás miran.
     control: Mapped[str | None] = mapped_column(String(36))
-    # Los números, en el orden en que han salido.
-    bolas: Mapped[list[int]] = mapped_column(
-        ARRAY(SmallInteger), nullable=False, default=list, server_default=text("'{}'")
-    )
     # Alguien ha cantado bien: hasta esa hora pueden cantar los demás.
     espera_tipo: Mapped[str | None] = mapped_column(String(5))
     espera_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -85,6 +81,34 @@ class Partida(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
     terminada_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    detalle: Mapped[list["BolaPartida"]] = relationship(
+        order_by="BolaPartida.orden", lazy="selectin"
+    )
+
+    @property
+    def bolas(self) -> list[int]:
+        """Los números, en el orden en que han salido."""
+        return [b.numero for b in self.detalle]
+
+
+class BolaPartida(Base):
+    """Detalle de la partida: cada bola que sale, con su número de orden."""
+
+    __tablename__ = "bolas_partida"
+    __table_args__ = (
+        UniqueConstraint("partida_id", "numero", name="uq_bolas_partida_numero"),
+        CheckConstraint("orden BETWEEN 1 AND 90", name="ck_bolas_partida_orden"),
+        CheckConstraint("numero BETWEEN 1 AND 90", name="ck_bolas_partida_numero"),
+    )
+
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), primary_key=True
+    )
+    orden: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    numero: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    salio_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
 
 
 class Carton(Base):

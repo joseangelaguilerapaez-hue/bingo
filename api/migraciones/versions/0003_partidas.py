@@ -36,7 +36,6 @@ def upgrade():
         sa.Column("limite_bolas", sa.SmallInteger, nullable=False),
         sa.Column("segundos_espera", sa.SmallInteger, nullable=False),
         sa.Column("control", sa.String(36)),
-        sa.Column("bolas", ARRAY(sa.SmallInteger), nullable=False, server_default=sa.text("'{}'")),
         sa.Column("espera_tipo", sa.String(5)),
         sa.Column("espera_hasta", FECHA),
         sa.Column("recaudado", EUROS, nullable=False, server_default="0"),
@@ -69,6 +68,20 @@ def upgrade():
     op.create_index(
         "uq_partidas_viva", "partidas", [sa.text("(true)")], unique=True,
         postgresql_where=sa.text("estado NOT IN ('TERMINADA', 'CANCELADA')"),
+    )
+
+    op.create_table(
+        "bolas_partida",
+        sa.Column(
+            "partida_id", sa.Integer, sa.ForeignKey("partidas.id", ondelete="RESTRICT"),
+            primary_key=True,
+        ),
+        sa.Column("orden", sa.SmallInteger, primary_key=True, autoincrement=False),
+        sa.Column("numero", sa.SmallInteger, nullable=False),
+        sa.Column("salio_en", FECHA, nullable=False, server_default=AHORA),
+        sa.UniqueConstraint("partida_id", "numero", name="uq_bolas_partida_numero"),
+        sa.CheckConstraint("orden BETWEEN 1 AND 90", name="ck_bolas_partida_orden"),
+        sa.CheckConstraint("numero BETWEEN 1 AND 90", name="ck_bolas_partida_numero"),
     )
 
     op.add_column("movimientos_monedero", _fk("partida_id", "partidas", nullable=True))
@@ -144,6 +157,7 @@ def downgrade():
     op.drop_table("cantes")
     op.drop_table("cartones")
     op.drop_column("movimientos_monedero", "partida_id")
+    op.drop_table("bolas_partida")
     op.drop_table("partidas")
 
 # ===== FIN DEL ARCHIVO api/migraciones/versions/0003_partidas.py =====
