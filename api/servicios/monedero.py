@@ -12,13 +12,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from db.modelos import Monedero, MovimientoMonedero, TipoMovimiento, Usuario
+from servicios.errores import ErrorBingo
 
 IMPORTE_MAXIMO = Decimal("99999999.99")
 SOLO_ADMINISTRADOR = {"BIZUM", "RETIRADA", "ANULA_ENTRADA", "ANULA_SALIDA"}
 
 
-class ErrorMonedero(ValueError):
-    """Operación no permitida; el mensaje se puede enseñar al usuario."""
+class ErrorMonedero(ErrorBingo):
+    """Operación del monedero no permitida."""
 
 
 def crear_monedero(sesion: Session, usuario_id: int) -> Monedero:
@@ -112,7 +113,7 @@ def _anotar(sesion, monedero_id, tipo, importe, clave: UUID, autor_id, concepto,
             monedero_id, tipo, anula_a_id,
         ) and importe in (None, repetido.importe)
         if not mismo:
-            raise ErrorMonedero("Esa operación ya se usó para otro movimiento.")
+            raise ErrorMonedero(f"Ya se había guardado con {repetido.importe} €. Cancela y revisa los movimientos.")
         return repetido
 
     if tipo == "CARTONES" and not sesion.get(Usuario, monedero.usuario_id).activo:

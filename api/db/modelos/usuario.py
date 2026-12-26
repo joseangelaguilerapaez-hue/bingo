@@ -52,4 +52,20 @@ class CredencialUsuario(Base):
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 
+
+class SesionUsuario(Base):
+    """Sesión iniciada. La cookie lleva el token; aquí solo está su huella."""
+
+    __tablename__ = "sesiones_usuario"
+
+    huella_token: Mapped[str] = mapped_column(String(64), primary_key=True)
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    creada_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    caduca_en: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 # ===== FIN DEL ARCHIVO api/db/modelos/usuario.py =====

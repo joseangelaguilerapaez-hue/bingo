@@ -1,13 +1,17 @@
 # Despliegue — bingo
 
 Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario y secretos.
-**Sin instalar todavía.**
+**Hecho el 26-12-2026** (José, desde Termius): código clonado, base `bingo_db` y migración `0001`.
+**Falta**: la clave de los PIN, la migración `0002`, el primer administrador, el servicio y la
+dirección pública (Nginx y HTTPS; depende del dominio que elija José).
 
 | Qué | Dónde |
 |---|---|
 | Código | `/srv/bingo/codigo` (clon de `bingo`, rama `main`) |
 | Entorno de Python | `/srv/bingo/codigo/api/.venv` |
-| Secretos | `/etc/bingo/bingo.env` (solo root, permisos 600): `BINGO_DATABASE_URL` |
+| Secretos | `/etc/bingo/bingo.env` (solo root, permisos 600): `BINGO_DATABASE_URL` y `BINGO_CLAVE_PIN` (si se pierde o cambia, ningún PIN vuelve a servir) |
+| Servicio de la API | `bingo-api` → `uvicorn` en `127.0.0.1:8002` (copia en `despliegue/systemd/`) |
+| Copias de seguridad | `/var/backups/bingo/` |
 | Base de datos | `bingo_db` en el PostgreSQL local, usuario `bingo` |
 
 ## Instalación inicial
@@ -46,7 +50,7 @@ FIN
 sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/alembic upgrade head && .venv/bin/alembic current'
 ```
 
-Debe terminar en `0001 (head)`.
+Debe terminar en la última migración, por ejemplo `0002 (head)`.
 
 ### 4. Comprobar
 
@@ -55,5 +59,44 @@ cd / && sudo -u postgres psql bingo_db -c "SELECT codigo, descripcion, signo FRO
 ```
 
 Deben salir 6 filas.
+
+### 5. Clave de los PIN
+
+La genera el servidor. Si ya existe, no la toca.
+
+```
+sudo bash -c 'grep -q "^BINGO_CLAVE_PIN=" /etc/bingo/bingo.env && echo "YA EXISTIA" || { echo "BINGO_CLAVE_PIN=$(openssl rand -hex 32)" >> /etc/bingo/bingo.env && echo "CLAVE CREADA"; }'
+```
+
+### 6. Primer administrador
+
+Pregunta el nombre y el PIN (dos veces; no se ve al escribirlo).
+
+```
+sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m scripts.crear_administrador'
+```
+
+### 7. Servicio
+
+```
+sudo cp /srv/bingo/codigo/despliegue/systemd/bingo-api.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable --now bingo-api && sleep 3 && curl -s http://127.0.0.1:8002/salud
+```
+
+Debe responder `{"estado":"bien"}`. Si el puerto 8002 estuviera ocupado, el servicio no arranca.
+
+## Actualizar
+
+Copia, código y migraciones (la copia va siempre antes de migrar):
+
+```
+sudo bash -c 'umask 077; mkdir -p /var/backups/bingo && cd / && sudo -u postgres pg_dump -Fc bingo_db > /var/backups/bingo/antes-$(date +%Y%m%d-%H%M).dump' && git -C /srv/bingo/codigo pull --ff-only && /srv/bingo/codigo/api/.venv/bin/pip install -q -r /srv/bingo/codigo/api/requirements.txt && sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/alembic upgrade head && .venv/bin/alembic current'
+```
+
+Con el servicio ya instalado, después: `sudo systemctl restart bingo-api`.
+
+## Nginx (cuando haya dominio)
+
+Sirve `/srv/bingo/codigo/web` y manda `/api/` a `http://127.0.0.1:8002/`, con
+`proxy_set_header Host $http_host`: la API compara ese nombre con el origen de la petición.
 
 <!-- ===== FIN DEL ARCHIVO docs/despliegue.md ===== -->

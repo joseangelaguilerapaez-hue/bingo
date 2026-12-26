@@ -1,40 +1,19 @@
 """Monedero contra un PostgreSQL de verdad (BINGO_TEST_DATABASE_URL, base acabada en _test)."""
 
-import os
 from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal as D
-from pathlib import Path
 from uuid import uuid4
 
 import pytest
-from alembic import command
 from alembic.autogenerate import compare_metadata
-from alembic.config import Config
 from alembic.migration import MigrationContext
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
-from db.conexion import Base, crear_motor, url_base
+from db.conexion import Base
 from db.modelos import Monedero, MovimientoMonedero, Usuario
 from servicios import monedero as m
-
-URL = os.getenv("BINGO_TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="Falta BINGO_TEST_DATABASE_URL")
-
-
-@pytest.fixture(scope="module")
-def motor():
-    assert url_base(URL).database.endswith("_test"), "Solo se prueba en una base *_test"
-    os.environ["BINGO_DATABASE_URL"] = URL
-    alembic = Config(Path(__file__).resolve().parent.parent / "alembic.ini")
-    command.upgrade(alembic, "head")
-    command.downgrade(alembic, "base")
-    command.upgrade(alembic, "head")
-    motor = crear_motor(URL)
-    yield motor
-    motor.dispose()
-    command.downgrade(alembic, "base")
 
 
 @pytest.fixture
@@ -93,7 +72,7 @@ def test_repetir_la_pulsacion_no_duplica(caso):
     clave, total = uuid4(), uuid4()
     uno = m.ingresar_bizum(s, mon, D("5"), admin, clave)
     assert m.ingresar_bizum(s, mon, D("5"), admin, clave).id == uno.id
-    with pytest.raises(m.ErrorMonedero, match="ya se usó"):
+    with pytest.raises(m.ErrorMonedero, match="Ya se había guardado"):
         m.ingresar_bizum(s, mon, D("6"), admin, clave)
     assert m.retirar(s, mon, admin, total).id == m.retirar(s, mon, admin, total).id
     assert saldo(s, mon) == 0

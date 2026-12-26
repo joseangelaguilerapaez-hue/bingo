@@ -1,0 +1,21 @@
+[Unit]
+Description=API del bingo
+After=network.target postgresql.service
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/srv/bingo/codigo/api
+EnvironmentFile=/etc/bingo/bingo.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/srv/bingo/codigo/api/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8002
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
+
+# ===== FIN DEL ARCHIVO despliegue/systemd/bingo-api.service =====
