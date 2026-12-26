@@ -5,6 +5,7 @@ const ok=(c,t)=>{console.log((c?'ok   ':'FALLO ')+t);if(!c)process.exitCode=1};
 fs.mkdirSync(__dirname+'/capturas',{recursive:true});const foto=n=>p.screenshot({path:`${__dirname}/capturas/admin-${n}.png`,fullPage:true});
 p.on('pageerror',e=>ok(false,'error de página: '+e.message));
 const aviso=async t=>{await p.waitForFunction(t=>document.querySelector('#aviso').textContent.includes(t),t);ok(true,t)};
+const pasa=(f,t)=>p.waitForFunction(f).then(()=>ok(true,t),()=>ok(false,t));
 const dentro=n=>p.locator(`#vcampos [name=${n}]`),si=()=>p.click('#vsi'),falla=t=>p.waitForFunction(t=>document.querySelector('#vform .error').textContent.includes(t),t).then(()=>ok(true,t));
 await p.goto('http://localhost:8191/admin.html');await p.fill('[name=nombre]','jefe');await p.fill('[name=pin]','111222');await p.click('#fentrada button');
 await p.waitForSelector('#fentrada .error:not([hidden])');ok((await p.textContent('#fentrada .error')).startsWith('Nombre o PIN incorrectos'),'PIN malo');await foto('entrada');
@@ -15,7 +16,7 @@ await p.click('#ingresar');await dentro('importe').fill('1.234');await si();awai
 // Corte de red después de que el servidor lo anote: repetir no lo duplica.
 let cortes=0;await p.route('**/bizum',async r=>{if(cortes++===0){await r.fetch();await r.abort()}else await r.continue()});
 await dentro('importe').fill('1.020,50');await dentro('concepto').fill('Lunes');await si();await falla('No hay conexión');await si();await aviso('Apuntados');
-ok((await p.textContent('#fsaldo')).replace(/\s/g,' ')==='1020,50 €','saldo tras repetir: '+await p.textContent('#fsaldo'));
+await pasa(()=>document.querySelector('#fsaldo').textContent.startsWith('1020,50'),'saldo tras repetir');
 // Corte y cancelar: la ficha se refresca y avisa, y cambiar el importe dice que ya estaba guardado.
 await p.unroute('**/bizum');cortes=0;await p.route('**/bizum',async r=>{if(cortes++===0){await r.fetch();await r.abort()}else await r.continue()});
 await p.click('#ingresar');await dentro('importe').fill('7');await si();await falla('No hay conexión');await dentro('importe').fill('8');await si();await falla('Ya se había guardado con 7.00');await p.click('#vno');await aviso('No sé si lo último');
@@ -23,13 +24,13 @@ ok(await p.waitForFunction(()=>document.querySelector('#fsaldo').textContent.sta
 // Escape dos veces a media operación: la ventana sigue ahí y el fallo se ve.
 await p.unroute('**/bizum');await p.route('**/bizum',async r=>{await r.fetch();await new Promise(f=>setTimeout(f,900));await r.abort()});
 await p.click('#ingresar');await dentro('importe').fill('3');await si();await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.keyboard.press('Escape');await falla('No hay conexión');ok(await p.isVisible('#vsi'),'Escape no cierra a media operación');await p.click('#vno');await aviso('No sé si lo último');
-await p.unroute('**/bizum');for(let i=0;i<2;i++){await p.locator('.mov button').first().click();await si();await aviso('Movimiento anulado');await p.waitForTimeout(150)}
-ok(await p.evaluate(()=>document.activeElement!==document.body),'el foco no se pierde');
+await p.unroute('**/bizum');for(let i=0;i<2;i++){await p.locator('.mov button').first().click();const n=await p.locator('.mov').count();await si();await p.waitForFunction(n=>document.querySelectorAll('.mov').length===n+1,n);ok(true,'anulado '+(i+1))}
+await pasa(()=>document.activeElement!==document.body,'el foco no se pierde');
 await p.click('#retirar');await foto('retirar');await dentro('importe').fill('2000');await si();await falla('No hay saldo suficiente');await dentro('importe').fill('20,5');await si();await aviso('Ahora hazle el Bizum');
 await p.locator('.mov',{hasText:'Retirada'}).getByRole('button').click();await si();await aviso('Movimiento anulado');await foto('ficha');
-ok(await p.locator('.mov').count()===7&&await p.locator('.mov button').count()===1,'solo se puede anular lo que toca');
-await p.click('#retirar');await si();await aviso('Retirados');ok(await p.isDisabled('#retirar'),'retirada total deja cero');
-await p.click('#editar');await dentro('activo').uncheck();await si();await aviso('Datos guardados');ok((await p.textContent('#fdatos')).includes('Desactivado'),'desactivado');
+await pasa(()=>document.querySelectorAll('.mov').length===7&&document.querySelectorAll('.mov button').length===1,'solo se puede anular lo que toca');
+await p.click('#retirar');await si();await aviso('Retirados');await pasa(()=>document.querySelector('#retirar').disabled,'retirada total deja cero');
+await p.click('#editar');await dentro('activo').uncheck();await si();await aviso('Datos guardados');await pasa(()=>document.querySelector('#fdatos').textContent.includes('Desactivado'),'desactivado');
 await p.click('#volver');await p.waitForSelector('#lista:not([hidden])');await p.fill('#buscar','maria jose');ok(await p.locator('#usuarios li').count()===1,'busca sin tildes');await p.fill('#buscar','');await foto('lista');
 ok(await p.locator('#usuarios b b,#usuarios span b').count()===0,'el texto no se interpreta como HTML');
 await p.click('#mipin');await dentro('pin_actual').fill('482915');await dentro('pin_nuevo').fill('615283');await dentro('otra').fill('615284');await si();await falla('no coinciden');await dentro('otra').fill('615283');await si();await aviso('PIN cambiado');

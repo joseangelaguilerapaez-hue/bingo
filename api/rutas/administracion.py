@@ -52,6 +52,11 @@ class Retirada(Operacion):
     importe: Decimal | None = Field(description="Vacío: todo el saldo.")
 
 
+@rutas.get("/administrador", status_code=204)
+def es_administrador():
+    """La consulta Nginx antes de servir la pantalla de control."""
+
+
 @rutas.get("/usuarios")
 def listar(base: Base):
     filas = base.execute(

@@ -60,7 +60,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1
-    assert vistas == 10
+    assert vistas == 11
 
 
 def _rutas():
@@ -141,6 +141,10 @@ def test_altas_y_cambios(admin):
         datos = {"nombre": yo["nombre"], "es_administrador": True, "activo": True} | mal
         assert admin.put(f"/usuarios/{yo['id']}", json=datos).status_code == 409
     assert admin.put("/usuarios/999999", json=cambio).status_code == 404
+
+
+def test_puerta_de_la_pantalla_de_control(admin):
+    assert admin.get("/administrador").status_code == 204
 
 
 def test_dinero(admin):

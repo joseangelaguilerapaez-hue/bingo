@@ -67,6 +67,5 @@ Pantalla: `web/admin.html`. Puertas: `api/rutas/`.
 ## 5. Pendiente
 
 - Pantalla del jugador, partidas y cartones.
-- Que la pantalla de control (`web/index.html`) exija ser administrador.
 
 <!-- ===== FIN DEL ARCHIVO docs/base_datos.md ===== -->

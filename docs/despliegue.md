@@ -3,7 +3,7 @@
 Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario y secretos.
 **Hecho el 26-12-2026** (José, desde Termius): código clonado, base `bingo_db` y migración `0001`.
 **Falta**: la clave de los PIN, la migración `0002`, el primer administrador, el servicio y la
-dirección pública (Nginx y HTTPS; depende del dominio que elija José).
+dirección pública.
 
 | Qué | Dónde |
 |---|---|
@@ -94,9 +94,23 @@ sudo bash -c 'umask 077; mkdir -p /var/backups/bingo && cd / && sudo -u postgres
 
 Con el servicio ya instalado, después: `sudo systemctl restart bingo-api`.
 
-## Nginx (cuando haya dominio)
+## Dirección pública
 
-Sirve `/srv/bingo/codigo/web` y manda `/api/` a `http://127.0.0.1:8002/`, con
-`proxy_set_header Host $http_host`: la API compara ese nombre con el origen de la petición.
+`https://bingo.meteoarchidona.com` (decisión de José, 26-12-2026). Es un subdominio en el mismo
+servidor, con su propio sitio de Nginx (`despliegue/nginx/bingo`) y su propio certificado. No
+comparte código, base, configuración ni secretos con MeteoArchidona.
+
+1. DNS de `meteoarchidona.com`: registro **A**, nombre `bingo`, con la IP del servidor.
+2. Con el servicio en marcha:
+
+```
+sudo bash /srv/bingo/codigo/despliegue/instalar_web.sh
+```
+
+Debe terminar con `200` y `401`. Si algo falla, deja Nginx como estaba.
+
+- `/` lleva a la administración. `/control` es la pantalla de control: Nginx pregunta a la API y solo
+  la abre con sesión de administrador.
+- Los intentos de entrar están limitados por dirección.
 
 <!-- ===== FIN DEL ARCHIVO docs/despliegue.md ===== -->

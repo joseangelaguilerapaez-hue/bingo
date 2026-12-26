@@ -6,8 +6,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;ma
 h1{font-size:21px;font-weight:600;margin:0}
 h2{font-size:19px;margin:0 0 10px;overflow-wrap:anywhere}
 main{display:grid;gap:14px}
-button,input{font:inherit;min-height:46px;border-radius:12px}
-button{border:0;padding:8px 16px;font-weight:600;cursor:pointer}
+button,.boton,input{font:inherit;min-height:46px;border-radius:12px}
+.boton{display:grid;place-items:center;text-decoration:none}
+button,.boton{border:0;padding:8px 16px;font-weight:600;cursor:pointer}
 button:disabled{opacity:.55;cursor:default}
 .principal{background:var(--oro);color:var(--tinta)}
 .oscuro{background:var(--noche);color:#fff}
