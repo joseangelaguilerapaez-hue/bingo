@@ -1,0 +1,224 @@
+"""La API entera, con sesiones y permisos."""
+
+import re
+from concurrent.futures import ThreadPoolExecutor
+from uuid import uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.orm import Session
+
+from app import app
+from servicios.monedero import monederos_descuadrados
+from servicios.usuarios import TEXTO_FALLO, crear_usuario
+
+PIN = "482915"
+
+
+def cliente():
+    return TestClient(app, base_url="https://bingo.test")
+
+
+def entrar(nombre, pin=PIN):
+    c = cliente()
+    r = c.post("/sesion", json={"nombre": nombre, "pin": pin})
+    assert r.status_code == 200, r.text
+    return c
+
+
+@pytest.fixture
+def admin(motor):
+    nombre = f"Jefe {uuid4().hex[:8]}"
+    with Session(motor) as s:
+        crear_usuario(s, nombre, PIN, es_administrador=True)
+        s.commit()
+    c = entrar(nombre)
+    c.nombre = nombre
+    yield c
+    with Session(motor) as s:
+        assert monederos_descuadrados(s) == []
+
+
+def alta(admin, **cambios):
+    datos = {"nombre": f"Eva {uuid4().hex[:8]}", "pin": PIN} | cambios
+    r = admin.post("/usuarios", json=datos)
+    assert r.status_code == 201, r.text
+    return r.json()
+
+
+def test_todas_las_puertas_exigen_sesion_y_rol(admin):
+    jugador = entrar(alta(admin)["nombre"])
+    publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE")}
+    propias = {("/yo", "GET"), ("/yo/pin", "POST")}
+    vistas = 0
+    for ruta in _rutas():
+        if ruta in publicas:
+            continue
+        camino, metodo = re.sub(r"{.*?}", "1", ruta[0]), ruta[1]
+        assert cliente().request(metodo, camino, json={}).status_code == 401, ruta
+        if ruta not in propias:
+            assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
+        vistas += 1
+    assert vistas == 11
+
+
+def _rutas():
+    from rutas import acceso, administracion
+
+    for r in [*acceso.rutas.routes, *administracion.rutas.routes]:
+        for metodo in r.methods:
+            yield r.path, metodo
+
+
+def test_entrar_salir_y_cookie(admin):
+    r = cliente().post("/sesion", json={"nombre": f"  {admin.nombre.upper()} ", "pin": PIN})
+    galleta = r.headers["set-cookie"].lower()
+    assert all(x in galleta for x in ("httponly", "secure", "samesite=strict"))
+    assert r.json()["es_administrador"] is True
+    otra = entrar(admin.nombre)
+    ficha = dict(otra.cookies)
+    assert otra.delete("/sesion").status_code == 204
+    assert cliente().get("/yo", cookies=ficha).status_code == 401
+    assert admin.get("/yo").status_code == 200
+
+
+def test_cinco_fallos_bloquean_y_el_administrador_desbloquea(admin):
+    eva = alta(admin)
+    c = cliente()
+    for _ in range(5):
+        r = c.post("/sesion", json={"nombre": eva["nombre"], "pin": "111222"})
+        assert (r.status_code, r.json()["detail"]) == (401, TEXTO_FALLO)
+    r = c.post("/sesion", json={"nombre": eva["nombre"], "pin": PIN})
+    assert (r.status_code, r.json()["detail"]) == (401, TEXTO_FALLO)
+    assert admin.put(f"/usuarios/{eva['id']}/pin", json={"pin": "730164"}).status_code == 204
+    entrar(eva["nombre"], "730164")
+    r = c.post("/sesion", json={"nombre": "Nadie", "pin": PIN})
+    assert r.json()["detail"] == TEXTO_FALLO
+
+
+@pytest.mark.parametrize(
+    "pin", ["12345", "1234567", "abcdef", "١٢٣٤٥٧", "111111", "123456", "987654", "890123", "121212", "123123"]
+)
+def test_pin_no_admitido(admin, pin):
+    assert admin.post("/usuarios", json={"nombre": "Zoe", "pin": pin}).status_code == 409
+
+
+def test_el_pin_no_queda_en_claro(motor, admin):
+    alta(admin)
+    with motor.connect() as c:
+        huellas = c.scalars(text("SELECT huella_pin FROM credenciales_usuario")).all()
+    assert all(h.startswith("scrypt$") and PIN not in h.split("$")[0] for h in huellas)
+    assert len(set(huellas)) == len(huellas)
+
+
+def test_cambiar_mi_pin_cierra_lo_demas(admin):
+    eva = alta(admin)
+    uno, dos = entrar(eva["nombre"]), entrar(eva["nombre"])
+    r = uno.post("/yo/pin", json={"pin_actual": "000111", "pin_nuevo": "730164"})
+    assert r.status_code == 409
+    r = uno.post("/yo/pin", json={"pin_actual": PIN, "pin_nuevo": "730164"})
+    assert r.status_code == 204
+    assert (uno.get("/yo").status_code, dos.get("/yo").status_code) == (200, 401)
+
+
+def test_altas_y_cambios(admin):
+    eva = alta(admin, nombre=f"  Eva   {uuid4().hex[:6]} ", descripcion=" Prima de  José ")
+    assert "  " not in eva["nombre"] and eva["descripcion"] == "Prima de José"
+    r = admin.post("/usuarios", json={"nombre": eva["nombre"].upper(), "pin": PIN})
+    assert (r.status_code, r.json()["detail"]) == (409, "Ya hay un usuario con ese nombre.")
+    assert admin.post("/usuarios", json={"nombre": "a\u0000b", "pin": PIN}).status_code == 409
+
+    jugador = entrar(eva["nombre"])
+    cambio = {"nombre": eva["nombre"], "descripcion": "", "es_administrador": False, "activo": False}
+    assert admin.put(f"/usuarios/{eva['id']}", json=cambio).json()["activo"] is False
+    assert jugador.get("/yo").status_code == 401
+    r = cliente().post("/sesion", json={"nombre": eva["nombre"], "pin": PIN})
+    assert "desactivado" in r.json()["detail"]
+
+    yo = admin.get("/yo").json()
+    for mal in ({"activo": False}, {"es_administrador": False}):
+        datos = {"nombre": yo["nombre"], "es_administrador": True, "activo": True} | mal
+        assert admin.put(f"/usuarios/{yo['id']}", json=datos).status_code == 409
+    assert admin.put("/usuarios/999999", json=cambio).status_code == 404
+
+
+def test_puerta_de_la_pantalla_de_control(admin):
+    assert admin.get("/administrador").status_code == 204
+
+
+def test_dinero(admin):
+    eva = alta(admin)
+    base = f"/usuarios/{eva['id']}"
+    clave = str(uuid4())
+    for _ in range(2):
+        r = admin.post(f"{base}/bizum", json={"importe": "20.50", "clave": clave, "concepto": "Lunes"})
+        assert r.json()["saldo_posterior"] == "20.50"
+    r = admin.post(f"{base}/retirada", json={"importe": "30", "clave": str(uuid4())})
+    assert (r.status_code, r.json()["detail"]) == (409, "No hay saldo suficiente.")
+    assert admin.post(f"{base}/retirada", json={"clave": str(uuid4())}).status_code == 422
+    r = admin.post(f"{base}/retirada", json={"importe": None, "clave": str(uuid4())})
+    assert r.json()["importe"] == "20.50"
+    r = admin.post(f"/movimientos/{r.json()['id']}/anular", json={"clave": str(uuid4())})
+    assert r.json()["saldo_posterior"] == "20.50"
+
+    datos = admin.get(f"{base}/movimientos").json()
+    assert [x["tipo"] for x in datos["movimientos"]] == ["ANULA_SALIDA", "RETIRADA", "BIZUM"]
+    assert [x["anulado"] for x in datos["movimientos"]] == [False, True, False]
+    assert datos["movimientos"][2]["autor"] == admin.nombre
+    assert datos["usuario"]["saldo"] == "20.50" and datos["hay_mas"] is False
+    for malo in ("0", "-5", "1.005", "NaN", "Infinity", "hola", "1e30"):
+        r = admin.post(f"{base}/bizum", json={"importe": malo, "clave": str(uuid4())})
+        assert r.status_code in (409, 422), malo
+
+
+def test_paginas_del_historico(admin):
+    base = f"/usuarios/{alta(admin)['id']}"
+    for _ in range(52):
+        admin.post(f"{base}/bizum", json={"importe": "1", "clave": str(uuid4())})
+    uno = admin.get(f"{base}/movimientos").json()
+    dos = admin.get(f"{base}/movimientos?antes_de={uno['movimientos'][-1]['id']}").json()
+    assert (len(uno["movimientos"]), uno["hay_mas"]) == (50, True)
+    assert (len(dos["movimientos"]), dos["hay_mas"]) == (2, False)
+
+
+def test_desde_otra_web_no(admin):
+    r = admin.post("/usuarios", json={}, headers={"origin": "https://otra.test"})
+    assert r.status_code == 403
+    r = admin.post("/usuarios", json={}, headers={"origin": "https://bingo.test"})
+    assert r.status_code == 422
+
+
+def test_dos_administradores_no_se_quitan_el_rol_a_la_vez(motor, admin):
+    for _ in range(8):
+        with motor.begin() as c:
+            c.execute(text("UPDATE usuarios SET es_administrador = false"))
+        nombres = [f"Dos {uuid4().hex[:8]}" for _ in range(2)]
+        with Session(motor) as s:
+            ids = [crear_usuario(s, n, PIN, es_administrador=True).id for n in nombres]
+            s.commit()
+        clientes = [entrar(n) for n in nombres]
+
+        def quitar(i):
+            datos = {"nombre": nombres[1 - i], "es_administrador": False, "activo": True}
+            return clientes[i].put(f"/usuarios/{ids[1 - i]}", json=datos).status_code
+
+        with ThreadPoolExecutor(2) as hilos:
+            codigos = sorted(hilos.map(quitar, range(2)))
+        assert codigos in ([200, 401], [200, 403])
+        with motor.connect() as c:
+            assert c.scalar(text("SELECT count(*) FROM usuarios WHERE es_administrador")) == 1
+
+
+def test_entradas_raras_no_rompen(admin):
+    r = cliente().post("/sesion", json={"nombre": "a\x00b", "pin": PIN})
+    assert r.status_code == 422
+    r = admin.post("/usuarios", json={}, headers={"origin": "http://[mal"})
+    assert r.status_code == 403
+
+
+def test_un_error_de_datos_no_repite_el_pin(admin):
+    r = cliente().post("/sesion", json={"nombre": "Ana", "pin": 482915})
+    assert r.status_code == 422 and PIN not in r.text
+
+# ===== FIN DEL ARCHIVO api/tests/test_api.py =====

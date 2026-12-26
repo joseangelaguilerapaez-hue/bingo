@@ -8,9 +8,9 @@ Bingo On Line: una página que canta los números del 1 al 90 y los marca en un 
 
 ## Carpetas
 
-- `web/`: la página lista para servir. `index.html` y las voces se generan: no se editan a mano.
+- `web/`: las páginas. `index.html` (pantalla de control) y las voces se generan: no se editan a mano. `admin.*` (usuarios y monederos) sí.
 - `herramientas/`: `plantilla.html` (la página que se edita) y `generar.py` (crea las voces y `web/index.html`).
-- `api/`: el servidor. De momento, la base de datos y el monedero (`docs/base_datos.md`); las pruebas, con `pytest`.
+- `api/`: el servidor. Entrada con PIN, usuarios y monedero (`docs/base_datos.md`); las pruebas, con `pytest`.
 - `docs/`: diseño y despliegue.
 - `pruebas/`: `bash pruebas/probar.sh` juega partidas enteras en un navegador.
 - `licencias/`: condiciones de las voces.

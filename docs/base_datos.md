@@ -1,6 +1,6 @@
 # Base de datos — bingo
 
-Programado y probado (migración `0001`). **Sin crear todavía en el servidor.**
+Migración `0001` aplicada en el servidor el 26-12-2026. `0002` (sesiones), programada y sin aplicar.
 
 ## 1. Decisiones
 
@@ -36,6 +36,7 @@ Modelos en `api/db/modelos/`; migración en `api/migraciones/versions/0001_usuar
 |---|---|
 | `usuarios` | Nombre (único, sin distinguir mayúsculas), descripción, administrador sí/no, activo sí/no |
 | `credenciales_usuario` | Huella del PIN, fallos seguidos y bloqueo |
+| `sesiones_usuario` | Sesiones iniciadas (solo la huella del token) y cuándo caducan |
 | `monederos` | Código (`BIN-0007`, sirve de concepto del Bizum), usuario y saldo |
 | `tipos_movimiento` | Catálogo de tipos con su signo |
 | `movimientos_monedero` | Histórico: tipo, importe, saldo que quedó, concepto, quién lo anotó, fecha y, si anula, a cuál |
@@ -53,9 +54,18 @@ El saldo se mueve solo con `api/servicios/monedero.py`. `monederos_descuadrados(
 que no coincidan con su histórico. La base rechaza por sí misma saldos negativos, editar o borrar
 movimientos y anular dos veces el mismo.
 
-## 4. Pendiente
+## 4. Acceso
 
-- Alta de usuarios, PIN (sellado con clave del servidor) y sesiones.
-- Partidas y cartones.
+- Se entra con nombre (sin distinguir mayúsculas) y PIN. Se rechazan los PIN de cifras iguales, seguidas o repetidas.
+- El PIN se sella con `BINGO_CLAVE_PIN` (del servidor, nunca en la base) y se deriva con scrypt.
+- Cinco fallos seguidos bloquean 15 minutos. El mensaje es siempre el mismo: no revela qué nombres existen.
+- La sesión dura 30 días, en una cookie `HttpOnly`, `Secure` y `SameSite=Strict`. Cambiar el PIN o desactivar a alguien cierra las suyas.
+- No hay registro público: los usuarios los crea un administrador. Siempre queda al menos uno.
+
+Pantalla: `web/admin.html`. Puertas: `api/rutas/`.
+
+## 5. Pendiente
+
+- Pantalla del jugador, partidas y cartones.
 
 <!-- ===== FIN DEL ARCHIVO docs/base_datos.md ===== -->

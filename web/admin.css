@@ -1,0 +1,49 @@
+:root{--rojo:#b3122c;--hondo:#8a0c20;--oro:#ffd23f;--noche:#17235f;--tinta:#2b0a10;--gris:#6b4a50;--papel:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0 auto;max-width:640px;padding:14px;background:var(--rojo);color:#fff;font:16px/1.4 system-ui,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+h1{font-size:21px;font-weight:600;margin:0}
+h2{font-size:19px;margin:0 0 10px;overflow-wrap:anywhere}
+main{display:grid;gap:14px}
+button,.boton,input{font:inherit;min-height:46px;border-radius:12px}
+.boton{display:grid;place-items:center;text-decoration:none}
+button,.boton{border:0;padding:8px 16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.principal{background:var(--oro);color:var(--tinta)}
+.oscuro{background:var(--noche);color:#fff}
+.suave{background:var(--hondo);color:#fff}
+input:not([type=checkbox]){width:100%;border:1px solid #c9a9ae;padding:8px 12px;background:#fff;color:var(--tinta)}
+:focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+.tarjeta :focus-visible,dialog :focus-visible{outline-color:var(--noche)}
+.fila{display:flex;gap:10px;flex-wrap:wrap}
+.fila>*{flex:1 1 140px}
+.tarjeta,dialog{background:var(--papel);color:var(--tinta);border:0;border-radius:16px;padding:18px}
+form{display:grid;gap:14px}
+form h2,form p{margin:0}
+label{display:grid;gap:5px;font-weight:600}
+label.marca{display:flex;align-items:center;gap:10px;min-height:44px}
+.marca input{width:24px;height:24px;min-height:0;accent-color:var(--noche)}
+.error{color:#a3001b;font-weight:600}
+#aviso{position:sticky;top:8px;z-index:1;box-shadow:0 2px 10px rgba(30,0,8,.4);background:#fff;color:var(--tinta);border-radius:12px;padding:12px 14px;margin:0 0 14px;font-weight:600}
+.total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.total strong{font-size:24px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#usuarios button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;background:#fff;color:var(--tinta);padding:10px 14px}
+#usuarios span span,.mov small{display:block;font-size:14px;font-weight:400;color:var(--gris);overflow-wrap:anywhere}
+#usuarios b,.mov b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#usuarios button>span{min-width:0;overflow-wrap:anywhere}
+#usuarios .inactivo{background:#ead9dc}
+#fdatos{margin:0;color:var(--gris);overflow-wrap:anywhere}
+.saldo{font-size:38px;font-weight:700;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+.tarjeta .fila+.fila{margin-top:10px}
+.mov{background:#fff;color:var(--tinta);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start}
+.mov>span{min-width:0}
+.mov.anulado b{text-decoration:line-through;color:var(--gris)}
+.sube{color:#0b6b35}
+.mov button{grid-column:2;justify-self:end;min-height:44px;padding:4px 14px}
+dialog{width:min(440px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(30,0,8,.65)}
+#vcampos{display:grid;gap:14px}
+
+/* ===== FIN DEL ARCHIVO web/admin.css ===== */

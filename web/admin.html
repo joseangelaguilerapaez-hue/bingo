@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Administración del bingo</title>
+<link rel="stylesheet" href="admin.css">
+<script src="admin.js" defer></script>
+</head>
+<body>
+<header><h1>Administración del bingo</h1><button id="salir" class="suave" hidden>Salir</button></header>
+<p id="aviso" role="status" hidden></p>
+
+<main id="cargando"><p>Cargando…</p></main>
+
+<main id="entrada" hidden>
+  <form id="fentrada" class="tarjeta">
+    <h2>Entrar</h2>
+    <label>Nombre <input name="nombre" autocomplete="username" maxlength="60" required></label>
+    <label>PIN de 6 cifras <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" title="6 cifras" required></label>
+    <p class="error" role="alert" hidden></p>
+    <button class="principal">Entrar</button>
+  </form>
+</main>
+
+<main id="lista" hidden>
+  <h2 id="ltitulo" tabindex="-1">Usuarios</h2>
+  <div class="total"><span>Dinero en los monederos</span><strong id="total"></strong></div>
+  <div class="fila"><input id="buscar" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código"><button id="nuevo" class="principal">Nuevo usuario</button></div>
+  <ul id="usuarios"></ul>
+  <p id="vacio" hidden>No hay nadie con ese nombre o código.</p>
+  <a class="boton suave" href="control">Abrir la pantalla de control</a>
+  <button id="mipin" class="suave">Cambiar mi PIN</button>
+</main>
+
+<main id="ficha" hidden>
+  <button id="volver" class="suave">← Todos los usuarios</button>
+  <section class="tarjeta">
+    <h2 id="fnombre" tabindex="-1"></h2>
+    <p id="fdatos"></p>
+    <p class="saldo" id="fsaldo"></p>
+    <div class="fila"><button id="ingresar" class="principal">Apuntar Bizum</button><button id="retirar" class="oscuro">Retirar</button></div>
+    <div class="fila"><button id="editar" class="suave">Cambiar datos</button><button id="nuevopin" class="suave">Poner PIN nuevo</button></div>
+  </section>
+  <h2>Movimientos</h2>
+  <ul id="movimientos"></ul>
+  <p id="sinmov" hidden>Todavía no hay movimientos.</p>
+  <button id="mas" class="suave" hidden>Ver anteriores</button>
+</main>
+
+<dialog id="ventana" aria-labelledby="vtitulo">
+  <form id="vform">
+    <h2 id="vtitulo"></h2>
+    <p id="vtexto" hidden></p>
+    <div id="vcampos"></div>
+    <p class="error" role="alert" hidden></p>
+    <div class="fila"><button type="button" id="vno" class="suave">Cancelar</button><button id="vsi" class="principal"></button></div>
+  </form>
+</dialog>
+</body>
+</html>
+
+<!-- ===== FIN DEL ARCHIVO web/admin.html ===== -->
