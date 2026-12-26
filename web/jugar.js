@@ -1,4 +1,4 @@
-// Pantalla del jugador: comprar cartones, ver cómo se marcan y cantar.
+// Pantalla del jugador: comprar cartones, tacharlos con el dedo y cantar.
 'use strict';
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
@@ -42,7 +42,8 @@ Juego.pintar=d=>{
     $('cantidad').textContent=cantidad;$('menos').disabled=ocupado||cantidad<=1;$('mas').disabled=ocupado||cantidad>=tope;
     const cuesta=Math.round(p.precio*100)*cantidad,llega=cuesta<=Math.round(d.saldo*100);
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
-  pintarCartones(d,viva||e==='TERMINADA'?p.bolas:[],e);
+  pintarCartones(d,e);
+  const salidas=viva||e==='TERMINADA'?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
   if(d.saldo!==saldoVisto){saldoVisto=d.saldo;if($('cuentas').open)verMovimientos()}};
 
 function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=!e;if(!e)return;
@@ -52,14 +53,27 @@ function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=
 function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 
-let dibujo='';
-function pintarCartones(d,bolas,estado){
-  const firma=JSON.stringify([d.cartones,bolas,estado]);if(firma===dibujo)return;dibujo=firma;const salidas=new Set(bolas),ultima=bolas.at(-1);
+// Los cartones los tacha el jugador con el dedo; el sistema no ayuda y solo comprueba al cantar.
+// Lo tachado («cartón-casilla») se guarda en este móvil, para no perderlo al recargar.
+let dibujo='',marcas=new Set(),claveMarcas='';
+const CLAVE_MARCAS='bingo-tachados';
+function pintarCartones(d,estado){
+  const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
+  if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
+  $('cartones').classList.toggle('quietos',!encendida());
+  const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma===dibujo)return;dibujo=firma;
   $('cartones').replaceChildren(...(estado==='CANCELADA'?[]:d.cartones).map((c,i)=>{
     const t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(nodo('caption',`Cartón ${i+1}`),cuerpo);
-    for(let f=0;f<3;f++){const fila=c.slice(f*9,f*9+9),tr=nodo('tr',null,fila.every(n=>!n||salidas.has(n))?'linea':'');
-      tr.append(...fila.map(n=>{const td=nodo('td',n||null,!n?'hueco':salidas.has(n)?'si'+(n===ultima?' ultima':''):'');if(n&&salidas.has(n))td.setAttribute('aria-label',`${n}, marcado`);return td}));cuerpo.append(tr)}
+    for(let f=0;f<3;f++){const tr=nodo('tr');cuerpo.append(tr);
+      for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';continue}
+        const b=nodo('button',c[k]);b.type='button';b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b,`${i}-${k}`);td.append(b)}
+      filaCompleta(tr)}
     return t}))}
+function filaCompleta(tr){tr.className=tr.querySelector('[aria-pressed=false]')?'':'linea'}
+function tachar(b,casilla){if(!encendida())return;
+  const si=!marcas.has(casilla);if(si)marcas.add(casilla);else marcas.delete(casilla);
+  b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'));
+  try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
 
 async function accion(f){if(ocupado)return;ocupado=true;avisar('');Juego.pintar(Juego.datos);
   try{await f()}catch(x){if(yo)avisar(x.message)}finally{ocupado=false;if(yo&&Juego.datos)Juego.pintar(Juego.datos)}}

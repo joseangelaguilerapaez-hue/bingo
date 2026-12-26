@@ -10,7 +10,7 @@
 <script src="comun.js" defer></script>
 <script src="jugar.js" defer></script>
 </head>
-<body>
+<body class="jugador">
 <header><h1>Bingo</h1><button id="salir" class="suave" hidden>Salir</button></header>
 <p id="sinred" role="status" hidden>Sin conexión: reintentando…</p>
 <p id="aviso" role="status" hidden></p>
@@ -52,6 +52,7 @@
   <p id="nada" hidden>No hay ninguna partida abierta. Cuando se abra, aparecerá aquí.</p>
 
   <div id="cartones" aria-label="Tus cartones"></div>
+  <details id="salidos" hidden><summary>Números que han salido</summary><p></p></details>
 
   <details id="cuentas">
     <summary>Mi monedero</summary>

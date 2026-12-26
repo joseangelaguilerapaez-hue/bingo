@@ -14,6 +14,8 @@ Las reglas las decidió José ese día.
 - **Acumulado:** del resto, un porcentaje (10 % al empezar el proyecto).
 - **Bingo:** todo lo demás, a partes iguales entre los que canten.
 - **Ganar el acumulado:** bingo en 60 bolas o menos (configurable). Se gana el que había antes de esa partida.
+- **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
+  avisa de errores u olvidos. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar

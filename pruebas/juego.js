@@ -34,14 +34,18 @@ await jefe.route('**/bola',async r=>{const x=await r.fetch();await new Promise(f
 const cruza=()=>jefe.evaluate(()=>{for(let i=0;i<3;i++)(async()=>{for(;;){if(canta)await Juego.pedir('GET','/partida').catch(()=>{});await new Promise(f=>setTimeout(f,10))}})()});await cruza();
 ok(/^Nueva partida comienza en (2 minutos|1 minuto \d+|\d+ segundos)$/.test(await texto(ana,'#vtitulo')),await texto(ana,'#vtitulo'));ok(/PAR-0001 · .* · Partida 1 del día/.test(await texto(ana,'#vdesc')),await texto(ana,'#vdesc'));
 await jefe.click('#aplazar');await pasa(ana,()=>/en 2 minutos/.test(document.querySelector('#vtitulo').textContent),'un minuto más, para todos');
-await jefe.click('#empezar');await ana.waitForSelector('#marcha:not([hidden])');await pasa(ana,()=>document.querySelectorAll('.si').length>0,'se marcan solos');
-await ana.click('#linea');await pasa(ana,()=>document.querySelector('#aviso').textContent.includes('No tienes línea'),'cante malo: a quien canta');await pasa(luis,()=>document.querySelector('#aviso').textContent.includes('Ana ha cantado línea y no la tiene'),'cante malo: a los demás');
+await jefe.click('#empezar');await ana.waitForSelector('#marcha:not([hidden])');await pasa(ana,()=>Juego.datos.partida.bolas.length>0,'empiezan a salir');
+// Tacha el jugador, no el sistema.
+const tachados=p=>p.locator('.carton [aria-pressed=true]').count();ok(await tachados(ana)===0,'el sistema no tacha nada');
+const casillas=ana.locator('.carton').first().locator('button');await casillas.nth(0).click();await casillas.nth(7).click();ok(await tachados(ana)===2,'tacha con el dedo');await casillas.nth(7).click();ok(await tachados(ana)===1,'y lo quita');
+const alto=()=>ana.evaluate(()=>document.querySelector('.carton').getBoundingClientRect().top+scrollY),antesAviso=await alto();await ana.click('#linea');await pasa(ana,()=>document.querySelector('#aviso').textContent.includes('No tienes línea'),'cante malo: a quien canta');ok(await alto()===antesAviso&&await ana.isVisible('#aviso'),'el aviso no mueve los cartones');await pasa(luis,()=>document.querySelector('#aviso').textContent.includes('Ana ha cantado línea y no la tiene'),'cante malo: a los demás');
 await pasa(jefe,()=>dichos.some(d=>/no es|no vale|incorrect/i.test(d)),'cante malo: en voz alta');
-await jefe.click('#parar');await pasa(ana,()=>document.querySelector('#estado').textContent==='Partida parada','parada');const n=await ana.locator('.si').count();await foto(ana,'juego');await foto(jefe,'control-juego');
-await jefe.waitForTimeout(1300);ok(await ana.locator('.si').count()===n,'parada no saca números');
+await jefe.click('#parar');await pasa(ana,()=>document.querySelector('#estado').textContent==='Partida parada','parada');const n=await jefe.locator('#tablero .si').count();for(let i=1;i<5;i++)await casillas.nth(i).click();ok(await ana.locator('.carton .linea').count()===1,'fila entera tachada');await ana.click('#salidos summary');await foto(ana,'juego');await foto(jefe,'control-juego');
+await jefe.waitForTimeout(1300);ok(await jefe.locator('#tablero .si').count()===n,'parada no saca números');ok(await tachados(ana)===5,'las consultas no borran lo tachado');
+await ana.reload();await ana.waitForSelector('.carton');ok(await tachados(ana)===5,'recargar conserva lo tachado');
 // Recargar el control no pierde nada.
 await jefe.reload();await jefe.waitForSelector('#seguir:not([disabled])');await jefe.evaluate(()=>{const o=document.querySelector('#ritmo').options[2];o.value='60';document.querySelector('#ritmo').value='60'});await cruza();await jefe.click('#seguir');
-const tiene=(p,q)=>p.waitForFunction(q==='linea'?()=>document.querySelector('.carton .linea'):()=>[...document.querySelectorAll('.carton')].some(t=>t.querySelectorAll('.linea').length===3),null,{timeout:60000});
+const tiene=(p,q)=>p.waitForFunction(q=>{const d=Juego.datos;if(!d?.partida)return false;const s=new Set(d.partida.bolas),f=c=>[0,9,18].filter(i=>c.slice(i,i+9).every(n=>!n||s.has(n))).length;return d.cartones.some(c=>f(c)>=(q==='linea'?1:3))},q,{timeout:60000});
 const gana=async q=>{const quien=await Promise.race([ana,luis].map(p=>tiene(p,q).then(()=>p)));await quien.click('#'+q);return quien};
 let g=await gana('linea'),otro=g===ana?luis:ana;await jefe.waitForSelector('#espera:not([hidden])');await Promise.all([g,otro].map(p=>p.waitForSelector('#espera:not([hidden])')));
 ok((await texto(g,'#tespera')).includes('¡Tu línea es correcta!')&&(await texto(otro,'#tespera')).includes('¿Alguien más?'),'espera para los demás');await foto(otro,'espera');await foto(jefe,'control-espera');
@@ -59,7 +63,7 @@ await jefe.goto(U+'admin.html');await jefe.waitForSelector('#lista:not([hidden])
 await ana.click('#cuentas summary');await ana.waitForSelector('.mov');await foto(ana,'monedero');
 // Segunda partida: cancelar devuelve el dinero.
 const antes=await texto(ana,'#saldo');await jefe.goto(U+'control.html');await jefe.waitForSelector('#reglas:not([hidden])');ok(await jefe.inputValue('[name=segundos]')==='3','recuerda las reglas');await jefe.fill('[name=precio]','1');await jefe.fill('[name=minutos]','5');await jefe.click('#reglas button');
-await ana.waitForSelector('#venta:not([hidden])');ok(await ana.locator('.carton').count()===0,'cartones viejos fuera');await ana.click('#bcomprar');await ana.waitForSelector('.carton');
+await ana.waitForSelector('#venta:not([hidden])');ok(await ana.locator('.carton').count()===0,'cartones viejos fuera');await ana.click('#bcomprar');await ana.waitForSelector('.carton');ok(await tachados(ana)===0,'cartón nuevo sin tachar');await ana.locator('.carton button').first().click();ok(await tachados(ana)===0,'antes de empezar no se tacha');
 jefe.on('dialog',d=>d.accept());await jefe.click('#cancelar');await pasa(ana,t=>document.querySelector('#saldo').textContent===t&&document.querySelector('#rtitulo').textContent==='Partida cancelada','dinero devuelto',antes);
 // Tercera partida: empieza sola al acabar la cuenta y la voz arranca sin tocar nada.
 await jefe.waitForSelector('#reglas:not([hidden])');await jefe.fill('[name=minutos]','1');await jefe.click('#reglas button');await ana.waitForSelector('#venta:not([hidden])');await ana.click('#bcomprar');await ana.waitForSelector('.carton');
