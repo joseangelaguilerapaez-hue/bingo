@@ -1,0 +1,59 @@
+# Despliegue — bingo
+
+Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario y secretos.
+**Sin instalar todavía.**
+
+| Qué | Dónde |
+|---|---|
+| Código | `/srv/bingo/codigo` (clon de `bingo`, rama `main`) |
+| Entorno de Python | `/srv/bingo/codigo/api/.venv` |
+| Secretos | `/etc/bingo/bingo.env` (solo root, permisos 600): `BINGO_DATABASE_URL` |
+| Base de datos | `bingo_db` en el PostgreSQL local, usuario `bingo` |
+
+## Instalación inicial
+
+### 1. Código
+
+```
+sudo mkdir -p /srv/bingo && sudo chown "$USER": /srv/bingo && git clone https://github.com/joseangelaguilerapaez-hue/bingo.git /srv/bingo/codigo && python3 -m venv /srv/bingo/codigo/api/.venv && /srv/bingo/codigo/api/.venv/bin/pip install -q -r /srv/bingo/codigo/api/requirements.txt && echo "PASO 1 BIEN"
+```
+
+### 2. Base y usuario
+
+Genera la contraseña en el servidor y no la enseña. Si algo ya existe, se para sin tocarlo.
+
+```
+sudo bash <<'FIN'
+set -eu
+cd /
+[ ! -e /etc/bingo/bingo.env ] || { echo "Ya existe bingo.env: no toco nada"; exit 1; }
+clave=$(openssl rand -hex 24)
+sudo -u postgres psql -v ON_ERROR_STOP=1 -q <<SQL
+CREATE ROLE bingo LOGIN PASSWORD '$clave';
+CREATE DATABASE bingo_db OWNER bingo;
+REVOKE CONNECT ON DATABASE bingo_db FROM PUBLIC;
+SQL
+mkdir -p /etc/bingo
+umask 077
+echo "BINGO_DATABASE_URL=postgresql://bingo:$clave@127.0.0.1:5432/bingo_db" > /etc/bingo/bingo.env
+echo "PASO 2 BIEN"
+FIN
+```
+
+### 3. Tablas
+
+```
+sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/alembic upgrade head && .venv/bin/alembic current'
+```
+
+Debe terminar en `0001 (head)`.
+
+### 4. Comprobar
+
+```
+cd / && sudo -u postgres psql bingo_db -c "SELECT codigo, descripcion, signo FROM tipos_movimiento ORDER BY signo DESC, codigo"
+```
+
+Deben salir 6 filas.
+
+<!-- ===== FIN DEL ARCHIVO docs/despliegue.md ===== -->

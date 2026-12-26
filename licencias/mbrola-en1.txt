@@ -1,0 +1,92 @@
+This package was debianized by Samuel Thibault <samuel.thibault@ens-lyon.org>
+on Mon, 29 Dec 2008 16:06:50 +0100, based on the packageing from the Oralux
+distribution (Igor B. Poretsky <master@goga.energo.ru> and Gilles Casse
+<gcasse@oralux.org>)
+
+It was downloaded from https://github.com/mbrola/mbrola-voices
+
+Upstream Author: Faculte Polytechnique de  Mons  -  mbrola team <mbrola@tcts.fpm
+s.ac.be>
+
+Copyright:
+Copyright (C) 1996-2008  Faculte Polytechnique de  Mons  -  mbrola team <mbrola@tcts.fpms.ac.be>
+
+License:
+
+This  mbrola  database  is  being  provided  to  "You",  the
+licensee,  by  the Faculte Polytechnique de  Mons  -  mbrola
+team,  the  "Author  of  the  Mbrola  Database",  under  the
+following license.
+
+By  obtaining, using and/or copying this database, you agree
+that  you have read, understood, and will comply with  these
+terms and conditions :
+
+Terms and conditions on the use of EN1
+--------------------------------------
+
+Permission  is granted to use the MBROLA en1 encoding of the
+Roger database  for synthesizing speech  with and only  with 
+the Mbrola  program made  available  from the MBROLA project 
+www homepage :
+
+   http://tcts.fpms.ac.be/synthesis/mbrola.html
+
+following the terms and conditions on the use of the  Mbrola
+program.
+
+Terms and conditions for the distribution of EN1
+------------------------------------------------
+
+The  distribution of this database is submitted to the  same
+terms and  conditions as the ones  imposed  by University of
+Edinburgh on the use and distribution of the ROGER  database
+in an encoded form:
+
+"Permission  to use, copy, modify, distribute this  database
+for  any  purpose is hereby granted without fee, subject  to
+the following conditions:
+  1. Redistributions  retain  the  above  copyright  notice,
+     this list of conditions and the following disclaimer.
+  2. Redistributions in an encoded form must  reproduce  the
+     above  copyright  notice, this list of  conditions  and
+     the  following  disclaimer in the documentation  and/or
+     other materials provided with the redistribution.
+  3. Neither  the  name of the University nor the  names  of
+     contributors  to this work may be used  to  endorse  or
+     promote  products  derived from this  software  without
+     specific prior written permission."
+
+In  addition, the distribution of this database is submitted
+to  the  same  terms and conditions as the ones  imposed  by
+Faculte  Polytechnique de Mons on the  distribution  of  the
+Mbrola  program,  in  so far as they do not  contradict  the
+terms and conditions quoted above.
+
+This  database  may  therefore  be  copied  and  distributed
+freely,  provided that this notice is copied and distributed
+with it.
+
+Disclaimer
+----------
+
+THIS  MBROLA  DATABASE  CARRIES NO  WARRANTY,  EXPRESSED  OR
+IMPLIED.   THE  USER  ASSUMES ALL RISKS, KNOWN  OR  UNKNOWN,
+DIRECT OR INDIRECT, WHICH INVOLVE THIS DATABASE IN ANY  WAY.
+IN  PARTICULAR, THE AUTHOR OF THE MBROLA DATABASE  DOES  NOT
+TAKE  ANY  COMMITMENT  IN VIEW OF ANY POSSIBLE  THIRD  PARTY
+RIGHTS.
+
+Additionally :
+
+THE  UNIVERSITY  OF EDINBURGH AND THE CONTRIBUTORS  TO  THIS
+WORK  DISCLAIM ALL WARRANTIES WITH REGARD TO THIS  SOFTWARE,
+INCLUDING  ALL  IMPLIED  WARRANTIES OF  MERCHANTABILITY  AND
+FITNESS,  IN NO EVENT SHALL THE UNIVERSITY OF EDINBURGH  NOR
+THE  CONTRIBUTORS  BE  LIABLE FOR ANY SPECIAL,  INDIRECT  OR
+CONSEQUENTIAL  DAMAGES OR ANY DAMAGES  WHATSOEVER  RESULTING
+FROM  LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION  OF
+CONTRACT,  NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING  OUT
+OF  OR  IN  CONNECTION WITH THE USE OR PERFORMANCE  OF  THIS
+WORK.
+
