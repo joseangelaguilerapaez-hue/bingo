@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from db.conexion import A_LA_VEZ
-from rutas import acceso, administracion, juego, mensajes, motes
+from rutas import acceso, administracion, grabaciones, juego, mensajes, motes
 from servicios.errores import ErrorBingo
 
 app = FastAPI(title="Bingo", docs_url=None, redoc_url=None, openapi_url=None)
@@ -16,13 +16,13 @@ app = FastAPI(title="Bingo", docs_url=None, redoc_url=None, openapi_url=None)
 
 @app.middleware("http")
 async def misma_web(peticion: Request, seguir):
-    """Los cambios solo se aceptan desde la propia web del bingo; nada se guarda en caché."""
+    """Los cambios solo se aceptan desde la propia web del bingo; solo las grabaciones van a caché."""
     origen = peticion.headers.get("origin")
     if peticion.method not in ("GET", "HEAD") and origen is not None:
         if origen.partition("://")[2] != peticion.headers.get("host"):
             return JSONResponse({"detail": "Origen no permitido."}, 403)
     respuesta = await seguir(peticion)
-    respuesta.headers["Cache-Control"] = "no-store"
+    respuesta.headers.setdefault("Cache-Control", "no-store")
     return respuesta
 
 
@@ -77,5 +77,6 @@ app.include_router(administracion.propias)
 app.include_router(juego.rutas)
 app.include_router(mensajes.rutas)
 app.include_router(motes.rutas)
+app.include_router(grabaciones.rutas)
 
 # ===== FIN DEL ARCHIVO api/app.py =====

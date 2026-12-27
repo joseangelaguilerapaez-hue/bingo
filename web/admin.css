@@ -47,11 +47,29 @@ dialog::backdrop{background:rgba(30,0,8,.65)}
 #vcampos{display:grid;gap:14px}
 
 /* Motes */
-#losmotes li{background:#fff;color:var(--tinta);border-radius:12px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:10px}
+#losmotes li,#lasfrases li{background:#fff;color:var(--tinta);border-radius:12px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:10px}
 #losmotes b{flex:none;width:28px;font-variant-numeric:tabular-nums}
 #losmotes div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
 #losmotes div button{background:#f6e9eb;color:var(--tinta);padding:4px 12px;min-height:44px;min-width:0;overflow-wrap:anywhere;text-align:left}
-#losmotes li>button{flex:none;width:44px;min-height:44px;padding:0;font-size:22px}
+#losmotes li>button,#lasfrases li>button{flex:none;width:44px;min-height:44px;padding:0;font-size:22px}
+#lasfrases div{flex:1;min-width:0;font-weight:600}
+.mic{display:grid;place-items:center;position:relative}
+.mic small{position:absolute;top:-5px;right:-5px;min-width:20px;border-radius:10px;background:var(--noche);color:#fff;font-size:13px;line-height:20px;text-align:center}
+#gtoma{display:grid;gap:10px}
+#gguardadas:empty{display:none}
+#gguardadas li{display:flex;align-items:center;gap:8px;padding:0;margin:0 0 8px;font-weight:600}
+#gguardadas button{flex:1;min-width:0;width:auto;padding:4px 10px;min-height:44px}
+.mic svg{width:26px;height:26px}
+.mic.hecho{background:var(--oro);color:var(--tinta)}
+#grabadas{margin:0 0 12px}
+#grabadora[open]{display:grid;gap:14px}
+#grabadora h2,#grabadora p{margin:0}
+#gtitulo{font-size:30px}
+#gestado{font-weight:600;min-height:2.8em}
+#ggrabar{min-height:64px;font-size:20px}
+.grabando{background:#a3001b;color:#fff;animation:late 1s infinite alternate}
+@keyframes late{to{box-shadow:0 0 0 8px rgba(163,0,27,.25)}}
+@media(prefers-reduced-motion:reduce){.grabando{animation:none}}
 
 /* Mensajes */
 textarea{resize:vertical}

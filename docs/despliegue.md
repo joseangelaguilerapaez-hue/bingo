@@ -9,7 +9,8 @@ El mismo día se instalaron las partidas (`docs/partidas.md`): migración `0003`
 Nginx y copia de cada noche. Pendiente de probar con móviles de verdad.
 El 27-12-2026 se instalaron el WhatsApp y el correo de los usuarios y los mensajes (`docs/mensajes.md`):
 migraciones `0004` y `0005`. La copia de cada noche ya ha funcionado sola.
-El mismo día, dirigir la partida desde la pantalla de juego y el altavoz de los jugadores (`481cf1f`).
+El mismo día, dirigir la partida desde la pantalla de juego y el altavoz de los jugadores (`481cf1f`),
+y el gestor del juego y los motes (`docs/motes.md`): migraciones `0006` y `0007` (`596ba83`).
 
 | Qué | Dónde |
 |---|---|
@@ -104,7 +105,7 @@ Después, `sudo systemctl restart bingo-api`. Si ha cambiado `despliegue/nginx/b
 ## Copia de cada noche
 
 `bingo-copia.timer`, a las 5:40 de Madrid. Solo hace copia si desde la anterior se ha movido dinero
-(Bizum, retirada, cartones, premios, acumulado), se ha jugado o ha habido mensajes. Guarda las 30 últimas en
+(Bizum, retirada, cartones, premios, acumulado), se ha jugado, ha habido mensajes o se ha grabado voz. Guarda las 30 últimas en
 `/var/lib/bingo-copias`, sin borrar por antigüedad. Están en el mismo servidor: falta sacarlas fuera.
 
 Instalar y hacer la primera:

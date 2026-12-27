@@ -1,6 +1,8 @@
 """La API entera, con sesiones y permisos."""
 
+import io
 import re
+import wave
 from concurrent.futures import ThreadPoolExecutor
 from uuid import uuid4
 
@@ -53,7 +55,8 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     jugador = entrar(alta(admin)["nombre"])
     gestor = entrar(alta(admin, gestor_juego=True)["nombre"])
     assert gestor.get("/yo").json()["gestor_juego"] is True
-    publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET")}
+    publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET"),
+                ("/voz", "GET"), ("/voz/{grabacion_id}.wav", "GET")}
     propias = {
         ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
@@ -72,7 +75,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1
-    assert vistas == 35
+    assert vistas == 37
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
@@ -105,12 +108,55 @@ def test_motes(admin):
     assert admin.delete(f"/motes/{nuevo}").status_code == 404
 
 
+def _wav(segundos=1.0, canales=1, ritmo=24000):
+    fichero = io.BytesIO()
+    with wave.open(fichero, "wb") as w:
+        w.setnchannels(canales)
+        w.setsampwidth(2)
+        w.setframerate(ritmo)
+        w.writeframes(b"\x01\x02" * int(segundos * ritmo) * canales)
+    return fichero.getvalue()
+
+
+def test_voz_propia(admin):
+    def poner(clave, audio, toma=None):
+        return admin.post(
+            f"/voz/{clave}?toma={toma or uuid4()}", content=audio, headers={"content-type": "audio/wav"}
+        )
+
+    assert cliente().get("/voz").json() == {}
+    buena, otra, toma = _wav(), _wav(2), uuid4()
+    primera = poner("15", buena, toma).json()["15"]
+    assert poner("15", buena, toma).json() == {"15": primera}, "repetir el envío no la duplica"
+    dos = poner("15", otra).json()["15"]
+    assert len(dos) == 2 and dos[0] == primera[0]
+    r = cliente().get(f"/voz/{dos[0]}.wav")
+    assert r.content == buena and r.headers["content-type"] == "audio/wav"
+    assert "immutable" in r.headers["cache-control"]
+    assert cliente().get(f"/voz/{dos[1]}.wav").content == otra
+    assert cliente().get("/voz").headers["cache-control"] == "no-store"
+    for mala in (b"hola", b"", _wav(0.1), _wav(11), _wav(canales=2), buena[:-1000], buena[:30], b"x" * 1_000_001):
+        assert poner("15", mala).status_code in (409, 422), len(mala)
+    for clave in ("0", "91", "015", "hola"):
+        assert poner(clave, buena).status_code == 404
+    for _ in range(8):
+        assert poner("15", buena).status_code == 201
+    assert poner("15", buena).status_code == 409, "tope de 10"
+    todas = poner("bingook", buena).json()
+    assert set(todas) == {"15", "bingook"} and len(todas["15"]) == 10
+    for ident in todas["15"] + todas["bingook"]:
+        assert admin.delete(f"/voz/{ident}").status_code == 200
+    assert admin.delete(f"/voz/{dos[0]}").status_code == 404
+    assert cliente().get("/voz").json() == {} and cliente().get(f"/voz/{dos[0]}.wav").status_code == 404
+
+
 def _rutas():
-    from rutas import acceso, administracion, juego, mensajes, motes
+    from rutas import acceso, administracion, grabaciones, juego, mensajes, motes
 
     for r in [
         *acceso.rutas.routes, *administracion.rutas.routes, *administracion.propias.routes,
         *juego.rutas.routes, *mensajes.rutas.routes, *motes.rutas.routes,
+        *grabaciones.rutas.routes,
     ]:
         for metodo in r.methods:
             yield r.path, metodo

@@ -2,14 +2,15 @@
 'use strict';
 let motes=[];
 const enMotes=()=>!$('motes').hidden;
-async function verMotes(lista){const t=++turno,d=lista??await api('GET','/motes');if(t!==turno)return;
+async function verMotes(lista){const t=++turno,[d]=await Promise.all([lista??api('GET','/motes'),verGrabadas()]);if(t!==turno)return;
   motes=d;ficha=mensaje=null;pintarMotes();if(!enMotes())mostrar('motes')}
 function pintarMotes(){
   const q=llano($('buscarmote').value.trim()),n=/^\d+$/.test(q);
   const filas=Array.from({length:90},(_,i)=>({numero:i+1,suyos:motes.filter(m=>m.numero===i+1)})).filter(f=>!q||(n?String(f.numero)===q:f.suyos.some(m=>llano(m.nombre).includes(q))));
   $('losmotes').replaceChildren(...filas.map(f=>{const li=nodo('li'),d=nodo('div');li.append(nodo('b',f.numero),d);
     for(const m of f.suyos){const b=nodo('button',m.nombre);b.onclick=()=>cambiarMote(m);d.append(b)}
-    const b=nodo('button','+','suave');b.setAttribute('aria-label',`Añadir un mote al ${f.numero}`);b.onclick=()=>nuevoMote(f.numero);li.append(b);return li}));
+    const b=nodo('button','+','suave mas');b.setAttribute('aria-label',`Añadir un mote al ${f.numero}`);b.onclick=()=>nuevoMote(f.numero);li.append(b,microfono(String(f.numero)));return li}));
+  pintarGrabadas();
   $('sinmotes').hidden=filas.length>0}
 const MOTE=v=>['nombre','Mote',{maxlength:40,autocomplete:'off',required:true,placeholder:'la niña bonita'},v];
 const nuevoMote=numero=>ventana({titulo:`Mote nuevo para el ${numero}`,texto:'Lo dirá la voz del móvil. Las voces grabadas solo dicen los que venían puestos; los demás se ven escritos.',boton:'Añadir',campos:[MOTE()],

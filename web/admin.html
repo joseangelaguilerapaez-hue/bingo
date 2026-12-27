@@ -10,6 +10,7 @@
 <script src="admin.js" defer></script>
 <script src="mensajes.js" defer></script>
 <script src="motes.js" defer></script>
+<script src="grabar.js" defer></script>
 </head>
 <body>
 <header><h1>Administración del bingo</h1><button id="salir" class="suave" hidden>Salir</button></header>
@@ -105,10 +106,31 @@
   <button class="suave alista">← Usuarios</button>
   <h2 id="titulomotes" tabindex="-1">Motes de las bolas</h2>
   <p>Toca un mote para cambiarlo o quitarlo. Si un número tiene varios, en cada partida sale uno.</p>
+  <section class="tarjeta">
+    <h2>Con tu voz</h2>
+    <p id="grabadas"></p>
+    <button id="grabarfaltan" class="principal">Grabar los que faltan</button>
+  </section>
   <input id="buscarmote" type="search" placeholder="Buscar por número o mote" aria-label="Buscar por número o mote">
   <ul id="losmotes"></ul>
   <p id="sinmotes" hidden>No hay ninguno así.</p>
+  <h2>Frases</h2>
+  <ul id="lasfrases"></ul>
 </main>
+
+<dialog id="grabadora" aria-labelledby="gtitulo">
+  <h2 id="gtitulo"></h2>
+  <p id="gtexto"></p>
+  <p id="gestado" role="status"></p>
+  <button id="ggrabar" class="oscuro"></button>
+  <div id="gtoma" hidden>
+    <button id="goir" class="suave">Escuchar</button>
+    <button id="gguardar" class="principal">Guardar y pasar al siguiente</button>
+    <button id="gotra" class="oscuro">Guardar y grabar otra igual</button>
+  </div>
+  <ul id="gguardadas"></ul>
+  <div class="fila"><button id="gsaltar" class="suave">Saltar</button><button id="gcerrar" class="suave">Cerrar</button></div>
+</dialog>
 
 <dialog id="ventana" aria-labelledby="vtitulo">
   <form id="vform">
