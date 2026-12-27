@@ -45,9 +45,9 @@ async function decir(k){k=String(k);callar();const h=habla,mote=moteDe(k);let id
     try{speechSynthesis.cancel()}catch(e){}}
   return grabacion(k,h,id,mote)}
 
-// El mote de ese número en esta partida. Solo se dice en español.
-const moteDe=k=>lengua==='es'&&typeof Juego!=='undefined'&&Juego.datos?.partida?.motes?.[k]||'';
-const conMotes=()=>lengua==='es'&&typeof Juego!=='undefined'&&!!Juego.datos?.partida?.motes;
+// Los motes de esta partida, por número (cada página puede cambiarlo). Solo se dicen en español.
+let losMotes=()=>Juego.datos?.partida?.motes;
+const conMotes=()=>lengua==='es'&&!!losMotes(),moteDe=k=>conMotes()&&losMotes()[k]||'';
 
 // Selectores
 function guardarVoz(){try{localStorage.setItem(CLAVE_VOZ,JSON.stringify({voz,lengua,ritmo:$('ritmo').value}))}catch(e){}}

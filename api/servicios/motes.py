@@ -12,6 +12,13 @@ def lista(sesion) -> list[dict]:
     return [{"id": m.id, "numero": m.numero, "nombre": m.nombre} for m in motes]
 
 
+def por_numero(sesion) -> dict[str, list[str]]:
+    todos: dict[str, list[str]] = {}
+    for mote in lista(sesion):
+        todos.setdefault(str(mote["numero"]), []).append(mote["nombre"])
+    return todos
+
+
 def _nombre(sesion, numero: int, texto: str, salvo_id: int | None = None) -> str:
     nombre = _limpiar(texto, 40, "El mote")
     if not nombre:

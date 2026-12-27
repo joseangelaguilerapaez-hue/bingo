@@ -1,4 +1,4 @@
-"""Motes de las bolas: los gestiona el administrador. A los demás les llegan con la partida."""
+"""Motes de las bolas: los gestiona el administrador. A los jugadores les llegan con la partida."""
 
 from typing import Annotated
 
@@ -25,6 +25,12 @@ class MoteNuevo(Nombre):
 @rutas.get("/motes")
 def listar(_: Admin, base: Base):
     return m.lista(base)
+
+
+@rutas.get("/motes/papel")
+def papel(base: Base):
+    """Para la pantalla de cartones de papel, que no pide entrar: solo números y motes."""
+    return m.por_numero(base)
 
 
 @rutas.post("/motes", status_code=201)

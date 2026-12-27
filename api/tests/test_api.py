@@ -53,7 +53,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     jugador = entrar(alta(admin)["nombre"])
     gestor = entrar(alta(admin, gestor_juego=True)["nombre"])
     assert gestor.get("/yo").json()["gestor_juego"] is True
-    publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE")}
+    publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET")}
     propias = {
         ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
@@ -89,6 +89,9 @@ def test_motes(admin):
     de = lambda n, lista: [m["nombre"] for m in lista if m["numero"] == n]
     assert de(15, motes) == ["la niña bonita"] and de(22, motes) == ["los dos patitos"]
     assert de(90, motes) == ["el abuelo", "el más viejo del saco"]
+    # Sin entrar se leen para los cartones de papel: nada más que números y motes.
+    sueltos = cliente().get("/motes/papel").json()
+    assert len(sueltos) == 90 and sueltos["15"] == ["la niña bonita"] and sueltos["4"] == de(4, motes)
     r = admin.post("/motes", json={"numero": 15, "nombre": "  la   guapa "})
     assert r.status_code == 201 and de(15, r.json()) == ["la niña bonita", "la guapa"]
     nuevo = r.json()[[m["nombre"] for m in r.json()].index("la guapa")]["id"]

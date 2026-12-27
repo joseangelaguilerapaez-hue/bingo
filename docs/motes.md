@@ -7,7 +7,9 @@
 - Tabla `motes`: número y nombre. La migración la deja rellena: los 90 números, 93 motes. Un número puede tener varios.
 - Con varios, en cada partida toca uno, el mismo en todas las pantallas (`servicios/motes.py`).
 - Al abrir la partida se elige si se canta con motes (`partidas.con_motes`); se recuerda para la siguiente.
-- Se ve escrito junto a la bola y lo dice la voz, solo en español. `papel.html` no los usa: no se conecta a la base.
+- Se ve escrito junto a la bola y lo dice la voz, solo en español.
+- `papel.html` también los usa, con su propia casilla. No pide entrar: los lee de `GET /motes/papel`, que es pública y solo
+  devuelve números y motes. Si el servidor no contesta, canta los números solos.
 - El administrador los añade, cambia y quita en Administración → Motes de las bolas.
 - La voz del móvil dice cualquiera. Las grabadas, solo los de la migración: están en `web/voz-motes-*.mp3`, que genera
   `herramientas/generar.py` leyendo `0007_motes.py`. Los demás se ven escritos, pero esas voces no los dicen.
