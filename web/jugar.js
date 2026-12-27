@@ -3,7 +3,7 @@
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo}
-function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=true;ponerAltavoz(false);Canto.detener();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
+function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=$('altavoz').hidden=true;ponerAltavoz(false);Canto.detener();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
 const enMarcha=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
 encendida=()=>enMarcha()||mando&&Canto.encendida();
 alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
@@ -11,7 +11,7 @@ alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
 $('fentrada').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;error(f,'');
   try{const u=await api('POST','/sesion',{nombre:f.nombre.value,pin:f.pin.value});await dentro(u)}
   catch(x){error(f,x.message)}finally{f.pin.value='';b.disabled=false}};
-async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('iradmin').hidden=!u.es_administrador;if(u.es_administrador)await dirigir();else if(recordado())ponerAltavoz(await conVoz());$('altavoz').hidden=mando;partidaVista=visto=0;saldoVisto=null;$('cuentas').open=false;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
+async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('iradmin').hidden=!u.es_administrador;if(u.es_administrador||u.gestor_juego)await dirigir();if(!u.es_administrador&&recordado())ponerAltavoz(await conVoz());partidaVista=visto=0;saldoVisto=null;$('cuentas').open=false;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
 $('salir').onclick=async()=>{
   if(mando&&Canto.encendida()&&!confirm('Este móvil canta la partida. Si sales, se quedará sin cantar hasta que alguien pulse Seguir.'))return;
   try{if(Canto.canta)await Canto.parar();await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
@@ -47,7 +47,7 @@ Juego.pintar=d=>{
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
   pintarCartones(d,e);
   const salidas=viva||e==='TERMINADA'?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
-  if(mando)pintarMando(p,e);else escuchar(p,e);
+  if(mando)pintarMando(p,e);if(!yo.es_administrador)escuchar(p,e);
   verMensajes(d);
   if(d.saldo!==saldoVisto){saldoVisto=d.saldo;if($('cuentas').open)verMovimientos()}};
 
@@ -98,12 +98,12 @@ const cantar=tipo=>accion(async()=>{const d=await Juego.hacer('cantes',{tipo},40
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
 
-// El administrador dirige la partida desde aquí, sin dejar de jugar. La voz solo se carga para él.
+// El administrador dirige la partida desde aquí, sin dejar de jugar. El gestor del juego solo la para y la sigue.
 let mando=false,bajando=null;
 const cargarGuion=src=>new Promise((si,no)=>{const s=document.createElement('script');s.src=src;s.onload=si;s.onerror=()=>{s.remove();no(new Fallo('No se ha podido cargar la voz. Recarga la página y vuelve a probar.'))};document.head.append(s)});
 async function dirigir(){
   if(!await conVoz())return;
-  mando=Juego.siempre=true;$('mando').hidden=$('lavoz').hidden=$('elritmo').hidden=false}
+  mando=Juego.siempre=true;$('mando').hidden=$('lavoz').hidden=$('elritmo').hidden=false;$('ircontrol').hidden=!yo.es_administrador}
 async function conVoz(){
   try{await(bajando??=cargarGuion('voz-datos.js').then(()=>cargarGuion('voz.js')))}catch(x){bajando=null;avisar(x.message);return false}
   cantando=()=>Canto.canta||hablando;muestra=()=>Juego.datos?.partida?.bolas.at(-1)??73;return true}
@@ -116,12 +116,13 @@ function pintarMando(p,e){
   $('seguir').disabled=ocupado||canta||e==='ESPERA'||todas&&!Canto.aMedias;$('seguir').textContent=otra?quieta?'Seguir aquí':'Cantar aquí':'Seguir';
   $('alli').hidden=!(e==='PARADA'&&otra)||todas;$('alli').disabled=ocupado;
   // El de arriba, junto a la bola, está siempre a la vista: para o sigue, lo que toque.
-  const sigue=quieta&&!otra,b=$('arriba');b.hidden=!viva||quieta&&otra;b.textContent=sigue?'Seguir':'Parar';b.className=sigue?'principal':'oscuro';b.disabled=$(sigue?'seguir':'parar').disabled;
+    // Si canta otra pantalla y está parada, sigue ella.
+  const b=$('arriba');hace=!quieta?'parar':e==='PARADA'&&otra?'alli':'seguir';b.hidden=!viva;b.textContent=quieta?'Seguir':'Parar';b.className=quieta?'principal':'oscuro';b.disabled=$(hace).disabled||hace==='alli'&&todas;
   $('parada').hidden=!quieta;if(!quieta)return;
-  $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
+  $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada||!yo.es_administrador;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas||!yo.es_administrador;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
 $('parar').onclick=()=>{Canto.detener();accion(Canto.parar)};
 $('seguir').onclick=()=>{preparar();accion(Canto.seguir)};
-$('arriba').onclick=()=>$($('arriba').textContent==='Seguir'?'seguir':'parar').click();
+let hace='parar';$('arriba').onclick=()=>$(hace).click();
 $('alli').onclick=()=>accion(()=>Juego.hacer('seguir',{control:Juego.datos.partida.control}));
 $('repetir').onclick=()=>{preparar();decir(muestra())};
 $('cancelar').onclick=()=>{if(confirm(PREGUNTA_CANCELAR))accion(()=>Juego.hacer('cancelar'))};
@@ -131,14 +132,16 @@ $('cerrar').onclick=()=>{if(confirm(PREGUNTA_CERRAR))accion(()=>Juego.hacer('cer
 // Empieza apagado: si están en la misma habitación, sonarían varios a destiempo.
 let altavoz=false,hablando=false,cola=[],oidas=0,oido='',anterior=null,quejas=0;
 const CLAVE_ALTAVOZ='bingo-altavoz',recordado=()=>{try{return localStorage.getItem(CLAVE_ALTAVOZ)==='si'}catch{return false}};
-function ponerAltavoz(si){altavoz=si;cola=[];$('altavoz').setAttribute('aria-pressed',si);$('lavoz').hidden=!si;$('elritmo').hidden=true;
+function ponerAltavoz(si){altavoz=si;cola=[];$('altavoz').setAttribute('aria-pressed',si);$('lavoz').hidden=!si&&!mando;$('elritmo').hidden=!mando;
   if(!si){$('nota').hidden=true;if(typeof callar==='function')callar()}}
 $('altavoz').onclick=async()=>{const si=!altavoz;
   if(si&&(!await conVoz()||!yo))return;ponerAltavoz(si);try{localStorage.setItem(CLAVE_ALTAVOZ,si?'si':'no')}catch{}
   if(si){preparar();const u=Juego.datos?.partida?.bolas.at(-1);if(u)hablar(u)}};
 function escuchar(p,e){
   const n=p?.bolas.length??0,nueva=p&&oido!==String(p.id),de=anterior,mal=p?.cantes.filter(c=>!c.correcto).length??0;anterior=e;
-  if(!p||nueva||!altavoz){oido=String(p?.id??'');oidas=n;quejas=mal;return}
+  $('altavoz').hidden=Canto.mia(); // si canta este móvil, ya se oye
+  if(Canto.mia())cola=[];
+  if(!p||nueva||!altavoz||Canto.mia()){oido=String(p?.id??'');oidas=n;quejas=mal;return}
   if(e!==de){
     if(de==='ABIERTA'&&e==='EN_JUEGO')hablar('empezar');
     if(e==='ESPERA'){cola=[];hablar(p.espera.tipo==='LINEA'?'linea':'bingo')}

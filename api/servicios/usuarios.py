@@ -77,7 +77,8 @@ def obtener_usuario(sesion: Session, usuario_id: int) -> Usuario:
 
 
 def crear_usuario(
-    sesion, nombre, pin, whatsapp, email=None, descripcion=None, es_administrador=False
+    sesion, nombre, pin, whatsapp, email=None, descripcion=None, es_administrador=False,
+    gestor_juego=False,
 ) -> Usuario:
     comprobar_pin_admisible(pin)
     usuario = Usuario(
@@ -86,6 +87,7 @@ def crear_usuario(
         email=_email(email),
         descripcion=_limpiar(descripcion, 150, "La descripción") or None,
         es_administrador=es_administrador,
+        gestor_juego=gestor_juego,
     )
     sesion.add(usuario)
     sesion.flush()
@@ -95,7 +97,8 @@ def crear_usuario(
 
 
 def cambiar_usuario(
-    sesion, usuario_id, autor_id, nombre, whatsapp, email, descripcion, es_administrador, activo
+    sesion, usuario_id, autor_id, nombre, whatsapp, email, descripcion, es_administrador, activo,
+    gestor_juego=False,
 ) -> Usuario:
     # Bloqueados en orden: dos administradores no pueden quitarse el rol a la vez
     # y dejar el bingo sin ninguno.
@@ -118,6 +121,7 @@ def cambiar_usuario(
     usuario.email = _email(email)
     usuario.descripcion = _limpiar(descripcion, 150, "La descripción") or None
     usuario.es_administrador = es_administrador
+    usuario.gestor_juego = gestor_juego
     usuario.activo = activo
     if not activo:
         cerrar_sesiones(sesion, usuario_id)

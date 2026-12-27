@@ -24,7 +24,7 @@ function pintarLista(){const q=llano($('buscar').value.trim());
   $('usuarios').replaceChildren(...v.map(u=>{const li=nodo('li'),b=nodo('button',null,u.activo?'':'inactivo'),s=nodo('span',u.nombre);
     s.append(nodo('span',datos(u)));b.append(s,nodo('b',euros(u.saldo)));b.onclick=()=>abrir(u.id);li.append(b);return li}));
   $('vacio').hidden=v.length>0}
-const datos=u=>[u.codigo,!u.whatsapp&&'Falta el WhatsApp',u.descripcion,u.es_administrador&&'Administrador',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
+const datos=u=>[u.codigo,!u.whatsapp&&'Falta el WhatsApp',u.descripcion,u.es_administrador?'Administrador':u.gestor_juego&&'Gestor del juego',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
 $('buscar').oninput=pintarLista;
 $('volver').onclick=()=>verLista().then(()=>$('ltitulo').focus({preventScroll:true})).catch(x=>avisar(x.message));
 const abrir=id=>verFicha(id).then(()=>$('fnombre').focus({preventScroll:true})).catch(x=>avisar(x.message));
@@ -93,10 +93,11 @@ function anular(m){const u=ficha,clave=crypto.randomUUID();ventana({titulo:'Anul
 // Usuarios
 const NOMBRE=v=>['nombre','Nombre (con él entra)',{maxlength:60,autocomplete:'off',required:true},v],DESCRIPCION=v=>['descripcion','Descripción (opcional)',{maxlength:150,autocomplete:'off'},v],
   WHATSAPP=v=>['whatsapp','WhatsApp (obligatorio)',{type:'tel',maxlength:30,autocomplete:'off',required:v!==null,placeholder:'600 000 000'},v],EMAIL=v=>['email','Correo (opcional)',{type:'email',maxlength:254,autocomplete:'off'},v],
+  GESTOR=v=>['gestor_juego','Gestor del juego: puede parar y seguir la partida',{type:'checkbox'},v],
   ADMIN=v=>['es_administrador','Es administrador',{type:'checkbox'},v];
-$('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),WHATSAPP(),EMAIL(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],ADMIN(false)],
+$('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),WHATSAPP(),EMAIL(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],GESTOR(false),ADMIN(false)],
   accion:async v=>{const u=await api('POST','/usuarios',v);return refrescar(u.id,`Creado ${u.nombre}. Su código para el Bizum es ${u.codigo}.`)}});
-$('editar').onclick=()=>{const u=ficha;ventana({titulo:'Cambiar datos',boton:'Guardar',campos:[NOMBRE(u.nombre),WHATSAPP(u.whatsapp),EMAIL(u.email),DESCRIPCION(u.descripcion),ADMIN(u.es_administrador),['activo','Activo (puede entrar y jugar)',{type:'checkbox'},u.activo]],
+$('editar').onclick=()=>{const u=ficha;ventana({titulo:'Cambiar datos',boton:'Guardar',campos:[NOMBRE(u.nombre),WHATSAPP(u.whatsapp),EMAIL(u.email),DESCRIPCION(u.descripcion),GESTOR(u.gestor_juego),ADMIN(u.es_administrador),['activo','Activo (puede entrar y jugar)',{type:'checkbox'},u.activo]],
   accion:async v=>{await api('PUT',`/usuarios/${u.id}`,v);return refrescar(u.id,'Datos guardados.')}})};
 $('nuevopin').onclick=()=>{const u=ficha;if(u.id===yo.id)return cambiarMiPin();ventana({titulo:`PIN nuevo para ${u.nombre}`,texto:'Se cerrarán sus sesiones y tendrá que entrar con el PIN nuevo.',boton:'Poner PIN',campos:[['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}]],
   accion:async v=>{await api('PUT',`/usuarios/${u.id}/pin`,v);return refrescar(u.id,`PIN cambiado. Díselo a ${u.nombre}.`)}})};

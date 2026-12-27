@@ -24,6 +24,10 @@ class Usuario(Base):
     es_administrador: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    # Para y sigue la partida desde su pantalla de juego. No administra nada.
+    gestor_juego: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     activo: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )

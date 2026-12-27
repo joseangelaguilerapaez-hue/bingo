@@ -455,8 +455,9 @@ def situacion(sesion, usuario: Usuario) -> dict:
             for c, nombre in cantes
         ],
     }
-    if usuario.es_administrador:
+    if usuario.es_administrador or usuario.gestor_juego:
         datos["partida"]["control"] = partida.control
+    if usuario.es_administrador:
         datos["partida"]["ventas"] = [{"nombre": n, "cartones": c} for n, c in ventas]
     return datos
 

@@ -33,6 +33,13 @@ def administrador(usuario: Annotated[Usuario, Depends(usuario_actual)]) -> Usuar
     return usuario
 
 
+def dirige(usuario: Annotated[Usuario, Depends(usuario_actual)]) -> Usuario:
+    """El administrador o un gestor del juego."""
+    if not (usuario.es_administrador or usuario.gestor_juego):
+        raise HTTPException(403, "Solo para quien dirige el juego.")
+    return usuario
+
+
 Actual = Annotated[Usuario, Depends(usuario_actual)]
 
 
@@ -101,6 +108,7 @@ def _yo(base: Session, usuario: Usuario) -> dict:
         "id": usuario.id,
         "nombre": usuario.nombre,
         "es_administrador": usuario.es_administrador,
+        "gestor_juego": usuario.gestor_juego,
         "codigo": monedero.codigo,
         "saldo": str(monedero.saldo),
     }

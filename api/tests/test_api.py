@@ -51,6 +51,8 @@ def alta(admin, **cambios):
 
 def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     jugador = entrar(alta(admin)["nombre"])
+    gestor = entrar(alta(admin, gestor_juego=True)["nombre"])
+    assert gestor.get("/yo").json()["gestor_juego"] is True
     publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE")}
     propias = {
         ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
@@ -63,6 +65,10 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
             continue
         camino, metodo = re.sub(r"{.*?}", "1", ruta[0]), ruta[1]
         assert cliente().request(metodo, camino, json={}).status_code == 401, ruta
+        if ruta not in propias:
+            # El gestor solo para, sigue y saca números. Nada de administración.
+            suyas = ruta[0].rpartition("/")[2] in ("parar", "seguir", "bola")
+            assert (gestor.request(metodo, camino, json={}).status_code == 403) is not suyas, ruta
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1

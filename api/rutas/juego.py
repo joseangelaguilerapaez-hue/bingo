@@ -1,4 +1,4 @@
-"""La partida: mirar, comprar y cantar (jugadores) y dirigirla (administrador)."""
+"""La partida: mirar, comprar y cantar (jugadores), pararla y seguir (gestor) y dirigirla (administrador)."""
 
 from decimal import Decimal
 from typing import Annotated, Literal
@@ -8,11 +8,12 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 
 from db.modelos import Usuario
-from rutas.acceso import Actual, Base, administrador
+from rutas.acceso import Actual, Base, administrador, dirige
 from servicios import partidas as p
 
 rutas = APIRouter()
 Admin = Annotated[Usuario, Depends(administrador)]
+Dirige = Annotated[Usuario, Depends(dirige)]
 IdPartida = Annotated[int, Field(gt=0, lt=2**31)]
 
 
@@ -94,21 +95,21 @@ def control(partida_id: IdPartida, datos: Pantalla, admin: Admin, base: Base):
 
 
 @rutas.post("/partidas/{partida_id}/bola")
-def bola(partida_id: IdPartida, datos: Bola, admin: Admin, base: Base):
+def bola(partida_id: IdPartida, datos: Bola, quien: Dirige, base: Base):
     p.sacar_bola(base, partida_id, datos.orden, str(datos.control))
-    return _guardar(base, admin)
+    return _guardar(base, quien)
 
 
 @rutas.post("/partidas/{partida_id}/parar")
-def parar(partida_id: IdPartida, admin: Admin, base: Base, datos: Pantalla | None = None):
+def parar(partida_id: IdPartida, quien: Dirige, base: Base, datos: Pantalla | None = None):
     p.parar(base, partida_id, datos and str(datos.control))
-    return _guardar(base, admin)
+    return _guardar(base, quien)
 
 
 @rutas.post("/partidas/{partida_id}/seguir")
-def seguir(partida_id: IdPartida, datos: Pantalla, admin: Admin, base: Base):
+def seguir(partida_id: IdPartida, datos: Pantalla, quien: Dirige, base: Base):
     p.seguir(base, partida_id, str(datos.control))
-    return _guardar(base, admin)
+    return _guardar(base, quien)
 
 
 @rutas.post("/partidas/{partida_id}/cancelar")
