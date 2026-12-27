@@ -9,6 +9,7 @@ El mismo día se instalaron las partidas (`docs/partidas.md`): migración `0003`
 Nginx y copia de cada noche. Pendiente de probar con móviles de verdad.
 El 27-12-2026 se instalaron el WhatsApp y el correo de los usuarios y los mensajes (`docs/mensajes.md`):
 migraciones `0004` y `0005`. La copia de cada noche ya ha funcionado sola.
+El mismo día, dirigir la partida desde la pantalla de juego y el altavoz de los jugadores (`481cf1f`).
 
 | Qué | Dónde |
 |---|---|
