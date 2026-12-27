@@ -62,6 +62,8 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 - El administrador puede jugar y dirigir con un solo móvil: en su pantalla de juego, debajo de «Administración»,
   tiene Parar y Seguir (y un botón junto a la bola, siempre a la vista), y la voz suena ahí. Al parar salen repetir, cancelar y el tablero; al seguir se quitan.
   Si canta otra pantalla (la tele), puede pararla y que siga ella, o cantar aquí.
+- Los demás tienen ahí un altavoz: su móvil dice los números y los cantes según salen. Empieza apagado (en la misma
+  habitación sonarían varios a destiempo) y se recuerda en ese móvil.
 - Pasar del juego al control en la misma pestaña conserva quién canta. Si estaba cantando, la partida se para y hay que pulsar Seguir.
   Al salir de la sesión también se para. Si la pantalla que cantaba se cierra, el mando avisa a los 12 segundos.
   Lo de cantar está en `web/canto.js`, común a las dos.

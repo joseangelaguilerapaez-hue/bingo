@@ -54,7 +54,12 @@ summary::before{content:"▸";margin-right:8px}
 
 .bolas>div{flex:1;min-width:0}
 #marcha #arriba{flex:none;width:88px;min-height:52px;padding:4px;font-size:16px}
-.bolas:has(#arriba:not([hidden])) #previas{max-height:32px;overflow:hidden}
+#marcha #altavoz{flex:none;width:60px;min-height:52px;padding:0;display:grid;place-items:center;background:var(--hondo);color:#fff}
+#marcha #altavoz[aria-pressed=true]{background:var(--oro);color:var(--tinta)}
+#altavoz svg{width:32px;height:32px}
+#altavoz .ondas,#altavoz .mudo{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#altavoz[aria-pressed=true] .mudo,#altavoz[aria-pressed=false] .ondas{display:none}
+.bolas:has(#arriba:not([hidden]),#altavoz:not([hidden])) #previas{max-height:32px;overflow:hidden}
 #mando,#parada{display:grid;gap:14px}
 #mando p{margin:0;font-weight:600}
 #cestado:empty{display:none}
