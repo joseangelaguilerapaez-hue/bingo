@@ -42,7 +42,7 @@ def test_informativo(admin, gente):  # noqa: F811
     d = admin.get(f"/mensajes/{m['id']}").json()
     assert (d["destinatarios"], d["faltan"], d["propuesta"]) == (2, 1, None)
     assert admin.post(f"/mensajes/{m['id']}/resultado",
-                      json={"clave": str(uuid4()), "texto": "x"}).status_code == 409
+                      json={"clave": str(uuid4()), "texto": "x", "contestados": 1}).status_code == 409
     admin.post(f"/mensajes/{m['id']}/retirar")
     assert pendientes(luis) == []
 
@@ -69,8 +69,11 @@ def test_pregunta_y_resultado(admin, gente):  # noqa: F811
     assert {p["nombre"]: p["respuesta"] for p in d["personas"]} == {
         gente[0][1]: ["Sí"], gente[1][1]: ["No"], gente[2][1]: ["Sí"],
     }
-    envio = {"clave": str(uuid4()), "texto": d["propuesta"]}
+    envio = {"clave": str(uuid4()), "texto": d["propuesta"], "contestados": 3}
     camino = f"/mensajes/{m['id']}/resultado"
+    # Escrito antes de que contestara la última: el recuento ya no vale.
+    r = admin.post(camino, json=envio | {"contestados": 2})
+    assert r.status_code == 409 and "alguien más" in r.json()["detail"]
     r = [admin.post(camino, json=envio) for _ in range(2)]
     assert [x.status_code for x in r] == [201, 201] and r[0].json()["id"] == r[1].json()["id"]
     assert "ya se había comunicado" in admin.post(
@@ -103,7 +106,7 @@ def test_encuesta(admin, gente, motor):  # noqa: F811
         ("Viernes", 0), ("Sábado", 2), ("Domingo", 0)]
     assert "Hemos decidido: Sábado." in d["propuesta"] and d["faltan"] == 1
     # Comunicarlo antes de que contesten todos la cierra.
-    admin.post(f"/mensajes/{m['id']}/resultado", json={"clave": str(uuid4()), "texto": "Sábado"})
+    admin.post(f"/mensajes/{m['id']}/resultado", json={"clave": str(uuid4()), "texto": "Sábado", "contestados": 2})
     assert "cerrado" in eva.post(ruta, json={"opciones": [una[0]]}).json()["detail"]
     assert m["id"] not in pendientes(eva)
     # La base no admite una opción de otra encuesta.
@@ -122,6 +125,12 @@ def test_a_quien_y_repetidos(admin, gente, motor):  # noqa: F811
         assert len(s.scalars(select(Mensaje).where(Mensaje.clave == clave)).all()) == 1
     assert "antes de cambiarlo" in enviar(
         admin, gente, "PREGUNTA", "Otra cosa", clave=clave).json()["detail"]
+    assert "antes de cambiarlo" in enviar(
+        admin, gente[:2], "PREGUNTA", clave=clave).json()["detail"]
+    clave = str(uuid4())
+    for opciones, codigo in ((["a", "b"], 201), (["a", "b"], 201), (["a", "c"], 409)):
+        r = enviar(admin, gente, "ENCUESTA", clave=clave, opciones=opciones)
+        assert r.status_code == codigo
     assert enviar(admin, [], "PREGUNTA").status_code == 409
     for mal in ("", " \n ", "x" * 501, "a\x00b", "a\x07b"):
         assert enviar(admin, gente, "PREGUNTA", mal).status_code == 409, mal
@@ -136,9 +145,21 @@ def test_a_quien_y_repetidos(admin, gente, motor):  # noqa: F811
     admin.put(f"/usuarios/{ida}", json=baja)
     assert admin.get(f"/mensajes/{m['id']}").json()["faltan"] == activos - 1
     en_lista = next(x for x in admin.get("/mensajes").json()["mensajes"] if x["id"] == m["id"])
-    assert en_lista["faltan"] == activos - 1
+    assert en_lista["faltan"] == activos - 1 and en_lista["hechos"] == 0
     assert "ya no está activa" in enviar(admin, gente, "PREGUNTA").json()["detail"]
     admin.post(f"/mensajes/{m['id']}/retirar")
+
+
+def test_enviar_mientras_se_cambian_usuarios(admin, motor):  # noqa: F811
+    """Dos administradores a la vez no se bloquean entre sí."""
+    # «admin» tiene el id menor; envía el otro, que lo incluye.
+    otro = alta(admin, es_administrador=True)
+    yo, sesion = admin.get("/yo").json()["id"], entrar(otro["nombre"])
+    datos = {"nombre": admin.nombre, "whatsapp": "600000000", "es_administrador": True, "activo": True}
+    with ThreadPoolExecutor(2) as hilos:
+        a = hilos.submit(lambda: {enviar(sesion, [(yo,)], "INFORMATIVO").status_code for _ in range(60)})
+        b = hilos.submit(lambda: {admin.put(f"/usuarios/{yo}", json=datos).status_code for _ in range(60)})
+        assert (a.result(), b.result()) == ({201}, {200})
 
 
 def test_paginas(admin, gente):  # noqa: F811

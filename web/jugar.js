@@ -3,7 +3,7 @@
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo}
-function fuera(texto=''){yo=null;aplazados.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
+function fuera(texto=''){yo=null;aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
 encendida=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
 alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
 
@@ -95,13 +95,14 @@ $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
 
 // Mensajes: salen solos, de uno en uno, salvo mientras se juegan cartones. «Más tarde» los deja en un botón.
-const aplazados=new Set();let abierto=0,enviando=false;
+const aplazados=new Set(),hechos=new Set();let abierto=0,enviando=false;
 function cerrarMensaje(){abierto=0;if($('mensaje').open)$('mensaje').close()}
 function verMensajes(d){
-  const jugando=encendida()&&d.cartones.length>0,m=jugando?null:d.mensajes.find(m=>!aplazados.has(m.id));
-  $('porleer').hidden=jugando||!d.mensajes.length;$('porleer').textContent=cuantos(d.mensajes.length,'mensaje pendiente','mensajes pendientes');
+  // «hechos»: una respuesta que venía de antes no los hace salir otra vez.
+  const lista=d.mensajes.filter(m=>!hechos.has(m.id)),jugando=encendida()&&d.cartones.length>0,m=jugando?null:lista.find(m=>!aplazados.has(m.id));
+  $('porleer').hidden=jugando||!lista.length;$('porleer').textContent=cuantos(lista.length,'mensaje pendiente','mensajes pendientes');
   if(enviando)return;
-  if(abierto&&(jugando||!d.mensajes.some(m=>m.id===abierto)))cerrarMensaje();
+  if(abierto&&(jugando||!lista.some(m=>m.id===abierto)))cerrarMensaje();
   if(m&&!abierto)abrirMensaje(m)}
 function abrirMensaje(m){
   abierto=m.id;const info=m.tipo==='INFORMATIVO',ops=m.tipo==='PREGUNTA'?[{id:'si',texto:'Sí'},{id:'no',texto:'No'}]:m.opciones;
@@ -113,8 +114,8 @@ $('mensaje').oncancel=e=>{if(enviando)e.preventDefault()};
 // Se ha cerrado con el botón de atrás o con Escape: queda para más tarde.
 $('mensaje').onclose=()=>{if(!abierto||$('mensaje').open)return;aplazados.add(abierto);abierto=0;if(yo&&Juego.datos)Juego.pintar(Juego.datos)};
 async function mandar(camino,datos){
-  if(enviando||!abierto)return;enviando=true;$('msi').disabled=$('mluego').disabled=true;error($('fmensaje'),'');const id=abierto;let mal='';
-  try{await Juego.pedir('POST',`/mensajes/${id}/${camino}`,datos)}
+  if(enviando||!abierto)return;enviando=true;$('msi').disabled=$('mluego').disabled=true;error($('fmensaje'),'');const id=abierto,envia=()=>Juego.pedir('POST',`/mensajes/${id}/${camino}`,datos);let mal='';
+  try{try{await envia()}catch(x){if(x.codigo&&x.codigo<500)throw x;await envia()}hechos.add(id)} // repetir lo mismo no cuenta dos veces
   catch(x){mal=x.message;if(x.codigo&&x.codigo<500&&yo)await Juego.pedir('GET','/partida').catch(()=>{})}
   finally{enviando=false;$('msi').disabled=$('mluego').disabled=false}
   if(!yo)return;

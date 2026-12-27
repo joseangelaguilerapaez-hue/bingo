@@ -1,8 +1,8 @@
 // Administración: escribir mensajes, preguntas y encuestas, y ver qué ha contestado cada uno.
 'use strict';
 const TIPOS={INFORMATIVO:'Informativo',PREGUNTA:'Pregunta',ENCUESTA:'Encuesta'};
-const estado=m=>{const info=m.tipo==='INFORMATIVO',van=m.destinatarios-m.faltan;
-  return(m.faltan?`${info?'Lo han leído':'Han contestado'} ${van} de ${m.destinatarios}`:info?'Lo han leído todos':'Han contestado todos')+(m.cerrado?' · Cerrado':'')};
+const estado=m=>{const info=m.tipo==='INFORMATIVO';
+  return(m.faltan||!m.hechos?`${info?'Lo han leído':'Han contestado'} ${m.hechos} de ${m.hechos+m.faltan||m.destinatarios}`:info?'Lo han leído todos':'Han contestado todos')+(m.cerrado?' · Cerrado':'')};
 const conAviso=f=>f.catch(x=>avisar(x.message));
 
 async function verMensajeria(antes){const t=++turno,d=await api('GET','/mensajes'+(antes?`?antes_de=${antes}`:''));if(t!==turno)return;
@@ -50,7 +50,7 @@ $('comunicar').onclick=()=>conAviso((async()=>{
   const t=turno,m=await api('GET',`/mensajes/${mensaje.id}`);if(t!==turno||$('ventana').open)return;pintarMensaje(m);if(m.comunicado)return;const clave=crypto.randomUUID();ventana({titulo:'Comunicar el resultado',boton:'Enviar',
   texto:(m.faltan?`Todavía ${m.faltan===1?'falta 1 persona':`faltan ${m.faltan} personas`} por contestar, y ya no ${m.faltan===1?'podrá':'podrán'} hacerlo. `:'')+'Les llegará a todos los que lo recibieron. Puedes cambiar el texto.',
   campos:[['texto','Mensaje',{rows:7,maxlength:2000,required:true},m.propuesta]],
-  accion:async v=>{const r=await api('POST',`/mensajes/${m.id}/resultado`,{clave,texto:v.texto});return{texto:'Resultado enviado.',ver:()=>verMensaje(r.id)}}})})());
+  accion:async v=>{const r=await api('POST',`/mensajes/${m.id}/resultado`,{clave,texto:v.texto,contestados:m.hechos});return{texto:'Resultado enviado.',ver:()=>verMensaje(r.id)}}})})());
 $('retirarlo').onclick=()=>{const m=mensaje;ventana({titulo:'Retirar mensaje',texto:'Dejará de aparecerles a los que faltan. Lo ya contestado se conserva.',boton:'Retirar',
   accion:async()=>{await api('POST',`/mensajes/${m.id}/retirar`);return{texto:'Mensaje retirado.',ver:()=>verMensaje(m.id)}}})};
 

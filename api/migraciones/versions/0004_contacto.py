@@ -15,7 +15,8 @@ def upgrade():
     # NOT VALID: se exige en lo que se guarde desde ahora, sin inventar el de quien ya estaba.
     op.execute(
         r"ALTER TABLE usuarios ADD CONSTRAINT ck_usuarios_whatsapp"
-        r" CHECK (whatsapp IS NOT NULL AND whatsapp ~ '^\+[1-9][0-9]{7,14}$') NOT VALID"
+        r" CHECK ((whatsapp IS NOT NULL OR NOT activo)"
+        r" AND (whatsapp IS NULL OR whatsapp ~ '^\+[1-9][0-9]{7,14}$')) NOT VALID"
     )
 
 

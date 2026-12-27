@@ -28,6 +28,7 @@ class MensajeNuevo(BaseModel):
 class Resultado(BaseModel):
     clave: UUID
     texto: str = Field(max_length=5000)
+    contestados: int = Field(ge=0)
 
 
 class Respuesta(BaseModel):
@@ -54,7 +55,7 @@ def enviar(datos: MensajeNuevo, admin: Admin, base: Base):
 
 @rutas.post("/mensajes/{mensaje_id}/resultado", status_code=201)
 def comunicar(mensaje_id: Id, datos: Resultado, admin: Admin, base: Base):
-    mensaje = m.comunicar_resultado(base, mensaje_id, admin.id, datos.clave, datos.texto)
+    mensaje = m.comunicar_resultado(base, mensaje_id, admin.id, **datos.model_dump())
     base.commit()
     return m.detalle(base, mensaje.id)
 

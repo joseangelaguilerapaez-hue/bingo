@@ -34,9 +34,11 @@ class Usuario(Base):
     __table_args__ = (
         CheckConstraint("nombre = btrim(nombre) AND nombre <> ''", name="ck_usuarios_nombre"),
         # Obligatorio en todo lo que se guarde desde la migración 0004. NOT VALID: los usuarios
-        # de antes pueden no tenerlo hasta que se les apunte.
+        # de antes pueden no tenerlo hasta que se les apunte,
+        # y se les puede desactivar sin él.
         CheckConstraint(
-            r"whatsapp IS NOT NULL AND whatsapp ~ '^\+[1-9][0-9]{7,14}$'",
+            r"(whatsapp IS NOT NULL OR NOT activo)"
+            r" AND (whatsapp IS NULL OR whatsapp ~ '^\+[1-9][0-9]{7,14}$')",
             name="ck_usuarios_whatsapp", postgresql_not_valid=True,
         ),
         # «Ana» y «ana» son la misma persona al entrar.

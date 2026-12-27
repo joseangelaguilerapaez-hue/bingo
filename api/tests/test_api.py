@@ -69,6 +69,14 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     assert vistas == 31
 
 
+def test_otra_persona_en_el_mismo_navegador(admin):
+    """La pestaña de Ana no compra ni vota en nombre de Luis si ha entrado él en otra."""
+    eva = alta(admin)
+    sesion = entrar(eva["nombre"])
+    assert sesion.get("/partida", headers={"x-usuario": str(eva["id"])}).status_code == 200
+    assert sesion.get("/partida", headers={"x-usuario": str(eva["id"] + 1)}).status_code == 401
+
+
 def _rutas():
     from rutas import acceso, administracion, juego, mensajes
 

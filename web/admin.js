@@ -92,7 +92,7 @@ function anular(m){const u=ficha,clave=crypto.randomUUID();ventana({titulo:'Anul
 
 // Usuarios
 const NOMBRE=v=>['nombre','Nombre (con él entra)',{maxlength:60,autocomplete:'off',required:true},v],DESCRIPCION=v=>['descripcion','Descripción (opcional)',{maxlength:150,autocomplete:'off'},v],
-  WHATSAPP=v=>['whatsapp','WhatsApp (obligatorio)',{type:'tel',maxlength:30,autocomplete:'off',required:true,placeholder:'600 000 000'},v],EMAIL=v=>['email','Correo (opcional)',{type:'email',maxlength:254,autocomplete:'off'},v],
+  WHATSAPP=v=>['whatsapp','WhatsApp (obligatorio)',{type:'tel',maxlength:30,autocomplete:'off',required:v!==null,placeholder:'600 000 000'},v],EMAIL=v=>['email','Correo (opcional)',{type:'email',maxlength:254,autocomplete:'off'},v],
   ADMIN=v=>['es_administrador','Es administrador',{type:'checkbox'},v];
 $('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),WHATSAPP(),EMAIL(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],ADMIN(false)],
   accion:async v=>{const u=await api('POST','/usuarios',v);return refrescar(u.id,`Creado ${u.nombre}. Su código para el Bizum es ${u.codigo}.`)}});

@@ -3,7 +3,7 @@
 import unicodedata
 from datetime import datetime, timezone
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import and_, func, not_, or_, select
 from sqlalchemy.orm import Session
 
 from db.modelos import Mensaje, MensajeElegida, MensajeOpcion, MensajeUsuario, Usuario
@@ -15,6 +15,7 @@ MAXIMO_RESULTADO = 2000  # cabe la pregunta con el recuento de todas las respues
 MAXIMO_OPCION = 60
 MAXIMO_OPCIONES = 10
 POR_PAGINA = 20
+YA_ENVIADO = "Ya se había enviado antes de cambiarlo. Míralo en la lista de mensajes."
 
 # Lo que a una persona le falta por ver o contestar.
 PENDIENTE = or_(
@@ -37,9 +38,9 @@ def enviar(
             raise ErrorBingo("Hay dos respuestas iguales.")
     elif opciones or varias:
         raise ErrorBingo("Solo las encuestas llevan respuestas posibles.")
-    repetido = _ya_enviado(sesion, clave, tipo, texto)
+    repetido = sesion.scalar(select(Mensaje).where(Mensaje.clave == clave))
     if repetido:
-        return repetido
+        return _el_mismo(sesion, repetido, tipo, texto, opciones, varias, usuarios)
     consulta = select(Usuario.id).where(Usuario.activo)
     if usuarios is not None:
         consulta = consulta.where(Usuario.id.in_(usuarios))
@@ -54,17 +55,35 @@ def enviar(
     )
 
 
-def comunicar_resultado(sesion: Session, mensaje_id: int, autor_id: int, clave, texto) -> Mensaje:
-    """Cierra la pregunta o la encuesta y cuenta lo decidido a los mismos que la recibieron."""
+def comunicar_resultado(
+    sesion: Session, mensaje_id: int, autor_id: int, clave, texto: str, contestados: int
+) -> Mensaje:
+    """
+    Cierra la pregunta o la encuesta y cuenta lo decidido a los mismos que la recibieron.
+
+    «contestados» son las respuestas que había al redactarlo: si ha llegado otra, el texto ya no vale.
+    """
     texto = _limpiar(texto, MAXIMO_RESULTADO, "El mensaje")
     mensaje = _mensaje(sesion, mensaje_id, bloquear=True)
-    repetido = _ya_enviado(sesion, clave, INFORMATIVO, texto)
+    repetido = sesion.scalar(select(Mensaje).where(Mensaje.clave == clave))
     if repetido:
+        if (repetido.resultado_de_id, repetido.texto) != (mensaje_id, texto):
+            raise ErrorBingo(YA_ENVIADO)
         return repetido
     if mensaje.tipo == INFORMATIVO:
         raise ErrorBingo("Un mensaje informativo no tiene resultado.")
     if sesion.scalar(select(Mensaje.id).where(Mensaje.resultado_de_id == mensaje_id)):
         raise ErrorBingo("El resultado ya se había comunicado.")
+    ahora = sesion.scalar(
+        select(func.count()).where(
+            MensajeUsuario.mensaje_id == mensaje_id, MensajeUsuario.respondido_en.is_not(None)
+        )
+    )
+    if ahora != contestados:
+        raise ErrorBingo(
+            "Ha contestado alguien más mientras lo escribías. Cancela y vuelve a abrirlo"
+            " para ver el recuento nuevo."
+        )
     destinatarios = sesion.scalars(
         select(Usuario.id)
         .join(MensajeUsuario, MensajeUsuario.usuario_id == Usuario.id)
@@ -154,6 +173,7 @@ def lista(sesion: Session, antes_de: int | None = None) -> dict:
             Mensaje,
             func.count(),
             func.count().filter(PENDIENTE, Usuario.activo),
+            func.count().filter(not_(PENDIENTE)),
         )
         .join(MensajeUsuario, MensajeUsuario.mensaje_id == Mensaje.id)
         .join(Usuario, Usuario.id == MensajeUsuario.usuario_id)
@@ -166,8 +186,8 @@ def lista(sesion: Session, antes_de: int | None = None) -> dict:
     filas = sesion.execute(consulta).all()
     return {
         "mensajes": [
-            _resumen(m) | {"destinatarios": total, "faltan": faltan}
-            for m, total, faltan in filas[:POR_PAGINA]
+            _resumen(m) | {"destinatarios": total, "faltan": faltan, "hechos": hechos}
+            for m, total, faltan, hechos in filas[:POR_PAGINA]
         ],
         "hay_mas": len(filas) > POR_PAGINA,
     }
@@ -202,14 +222,18 @@ def detalle(sesion: Session, mensaje_id: int) -> dict:
         ]
     informativo = mensaje.tipo == INFORMATIVO
 
+    def hecho(fila):
+        return bool(fila.leido_en if informativo else fila.respondido_en)
+
     def falta(fila, usuario):
-        return usuario.activo and not (fila.leido_en if informativo else fila.respondido_en)
+        return usuario.activo and not hecho(fila)
 
     return _resumen(mensaje) | {
         "autor": sesion.get(Usuario, mensaje.autor_id).nombre,
         "varias": mensaje.varias,
         "destinatarios": len(filas),
         "faltan": sum(falta(*fila) for fila in filas),
+        "hechos": sum(hecho(fila) for fila, _ in filas),
         "comunicado": sesion.scalar(
             select(Mensaje.id).where(Mensaje.resultado_de_id == mensaje_id)
         ) is not None,
@@ -242,6 +266,13 @@ def _propuesta(texto: str, recuento: list[tuple[str, list[str]]]) -> str:
 
 
 def _guardar(sesion, destinatarios, opciones, **campos) -> Mensaje:
+    # En orden, como al cambiar los datos de un usuario: así no se bloquean entre sí.
+    sesion.execute(
+        select(Usuario.id)
+        .where(Usuario.id.in_([campos["autor_id"], *destinatarios]))
+        .order_by(Usuario.id)
+        .with_for_update(read=True, key_share=True)
+    )
     mensaje = Mensaje(**campos)
     sesion.add(mensaje)
     sesion.flush()
@@ -253,10 +284,19 @@ def _guardar(sesion, destinatarios, opciones, **campos) -> Mensaje:
     return mensaje
 
 
-def _ya_enviado(sesion, clave, tipo: str, texto: str) -> Mensaje | None:
-    mensaje = sesion.scalar(select(Mensaje).where(Mensaje.clave == clave))
-    if mensaje and (mensaje.tipo, mensaje.texto) != (tipo, texto):
-        raise ErrorBingo("Ya se había enviado antes de cambiarlo. Míralo en la lista de mensajes.")
+def _el_mismo(sesion, mensaje, tipo, texto, opciones, varias, usuarios) -> Mensaje:
+    """El que ya se envió con esa clave, si no se ha cambiado nada antes de repetir."""
+    if usuarios is None:
+        usuarios = sesion.scalars(select(Usuario.id).where(Usuario.activo))
+    recibido = set(
+        sesion.scalars(
+            select(MensajeUsuario.usuario_id).where(MensajeUsuario.mensaje_id == mensaje.id)
+        )
+    )
+    antes = (mensaje.tipo, mensaje.texto, mensaje.varias, recibido,
+             [o.texto for o in _opciones(sesion, mensaje)])
+    if antes != (tipo, texto, varias, set(usuarios), opciones):
+        raise ErrorBingo(YA_ENVIADO)
     return mensaje
 
 

@@ -33,8 +33,9 @@ let n=0;await ana.route('**/respuesta',async r=>{if(n++===0){await r.fetch();awa
 await pasa(ana,()=>!document.querySelector('#mensaje').open||document.querySelector('#fmensaje .error').textContent.includes('No hay conexión'),'corte al contestar');if(await ana.isVisible('#mensaje'))await ana.click('#msi').catch(()=>{});await pasa(ana,()=>!document.querySelector('#mensaje').open&&document.querySelector('#porleer').hidden,'contestada una vez');
 await luis.reload();await sale(luis,'¿Jugamos el sábado?');
 // Resultado antes de tiempo avisa de los que faltan; al contestar todos, propone lo decidido.
-await jefe.click('#comunicar');await pasa(jefe,()=>document.querySelector('#ventana').open&&document.querySelector('#vtexto').textContent.startsWith('Todavía falta 1 persona'),'avisa de que falta uno');await jefe.click('#vno');
+await jefe.click('#comunicar');await pasa(jefe,()=>document.querySelector('#ventana').open&&document.querySelector('#vtexto').textContent.startsWith('Todavía falta 1 persona'),'avisa de que falta uno');
 await luis.locator('#mopciones label').first().click();await luis.click('#msi');await pasa(luis,()=>!document.querySelector('#mensaje').open,'Luis contesta');
+await jefe.click('#vsi');await pasa(jefe,()=>document.querySelector('#vform .error').textContent.includes('alguien más'),'no envía un recuento viejo');await jefe.click('#vno');
 await pasa(jefe,()=>document.querySelector('#mestado').textContent==='Han contestado todos','han contestado todos, sin recargar');await foto(jefe,'contestada');
 await jefe.click('#comunicar');await jefe.waitForSelector('#vcampos textarea');ok(await jefe.inputValue('#vcampos textarea')==='¿Jugamos el sábado?\nHemos decidido: Sí.\nSí: 2 · No: 0','propone el resultado');await foto(jefe,'resultado',false);await jefe.click('#vsi');await pasa(jefe,()=>document.querySelector('#mtipo').textContent==='Informativo','resultado enviado');
 await Promise.all([ana,luis].map(async p=>{await sale(p,'¿Jugamos el sábado?\nHemos decidido: Sí.\nSí: 2 · No: 0');await p.click('#msi');await pasa(p,()=>!document.querySelector('#mensaje').open,'visto')}));
@@ -48,6 +49,8 @@ await ana.locator('.carton button').first().click();ok(await ana.locator('.carto
 await post(`/partidas/${d.partida.id}/cancelar`);await sale(ana,'¿Qué días os vienen bien?');await ana.locator('#mopciones label').nth(1).click();await ana.locator('#mopciones label').nth(2).click();await ana.click('#msi');await pasa(ana,()=>document.querySelector('#aviso').textContent.startsWith('Respuesta enviada'),'encuesta contestada');
 await jefe.locator('#enviado .amensajes').click();await foto(jefe,'lista');await jefe.locator('#mensajes button').first().click();await pasa(jefe,()=>/Han contestado 1 de 2/.test(document.querySelector('#mestado').textContent)&&document.querySelectorAll('#recuento li')[1].textContent.includes('por la tarde</i>: 1Ana'),'recuento con nombres');await foto(jefe,'encuesta-admin');
 await jefe.click('#retirarlo');await jefe.click('#vsi');await pasa(luis,()=>!document.querySelector('#mensaje').open,'retirada: desaparece');ok(await jefe.isVisible('#comunicar'),'aún se puede comunicar');
+// Si en otra pestaña entra otra persona, esta se cierra en vez de actuar en su nombre.
+const pestana=await ana.context().newPage();await pestana.goto(U+'jugar.html');await pestana.click('#salir');await entra(pestana,'Luis <b>','730164');await pestana.waitForSelector('#juego:not([hidden])');await pasa(ana,()=>!document.querySelector('#entrada').hidden,'la pestaña de Ana pide entrar');await pestana.close();
 for(const [p,x]of[[ana,320],[jefe,320],[jefe,1280]]){await p.setViewportSize({width:x,height:740});ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'cabe a '+x)}
 await b.close()})().catch(e=>{console.log('ROTO',e.message);process.exit(1)});
 // ===== FIN DEL ARCHIVO pruebas/mensajes.js =====

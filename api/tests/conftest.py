@@ -33,6 +33,7 @@ def motor():
     with pytest.raises(IntegrityError), motor.begin() as c:
         c.execute(text("UPDATE usuarios SET descripcion = 'x' WHERE nombre = 'De antes'"))
     with motor.begin() as c:
+        c.execute(text("UPDATE usuarios SET activo = false WHERE nombre = 'De antes'"))
         c.execute(text("UPDATE usuarios SET whatsapp = '+34600000000' WHERE nombre = 'De antes'"))
         c.execute(text("DELETE FROM usuarios WHERE nombre = 'De antes'"))
     yield motor

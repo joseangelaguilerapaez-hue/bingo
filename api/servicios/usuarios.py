@@ -112,7 +112,9 @@ def cambiar_usuario(
     if usuario_id == autor_id and not (es_administrador and activo):
         raise ErrorBingo("No puedes quitarte a ti mismo la administración ni desactivarte.")
     usuario.nombre = _nombre_libre(sesion, nombre, salvo_id=usuario_id)
-    usuario.whatsapp = _whatsapp(whatsapp)
+    # A quien nunca lo tuvo se le puede desactivar sin inventarse uno.
+    if activo or usuario.whatsapp or whatsapp.strip():
+        usuario.whatsapp = _whatsapp(whatsapp)
     usuario.email = _email(email)
     usuario.descripcion = _limpiar(descripcion, 150, "La descripción") or None
     usuario.es_administrador = es_administrador

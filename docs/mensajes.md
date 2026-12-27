@@ -17,6 +17,7 @@ Diseño de José (27-12-2026). Los escribe el administrador y aparecen en una ve
 - El administrador ve quién ha contestado qué. Cada jugador ve solo lo suyo.
 - Cuando han contestado todos, el administrador comunica el resultado: un informativo a los mismos, con
   el recuento ya escrito, que puede cambiar (por ejemplo, si hay empate). Eso cierra la pregunta. Puede hacerlo sin esperar a todos.
+  Si alguien contesta mientras lo escribe, tiene que volver a abrirlo: el recuento ha cambiado.
 - «Retirar» hace que deje de aparecer a los que faltan.
 - El bingo no envía WhatsApp: «Avisar» abre el del administrador con el aviso escrito, persona a persona.
 
