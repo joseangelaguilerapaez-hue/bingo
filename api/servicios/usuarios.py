@@ -18,7 +18,7 @@ FALLOS_MAXIMOS = 5
 BLOQUEO = timedelta(minutes=15)
 DURACION_SESION = timedelta(days=30)
 # El mismo texto falle lo que falle: no revela qué nombres existen.
-TEXTO_FALLO = "Nombre o PIN incorrectos. Tras 5 fallos hay que esperar 15 minutos."
+TEXTO_FALLO = "Usuario o PIN incorrectos. Tras 5 fallos hay que esperar 15 minutos."
 
 
 class AccesoDenegado(ErrorBingo):
@@ -35,13 +35,17 @@ def _limpiar(texto: str | None, maximo: int, campo: str) -> str:
 
 
 def _nombre_libre(sesion: Session, nombre: str, salvo_id: int | None = None) -> str:
-    nombre = _limpiar(nombre, 60, "El nombre")
+    nombre = _limpiar(nombre, 60, "El usuario")
     if not nombre:
-        raise ErrorBingo("Falta el nombre.")
+        raise ErrorBingo("Falta el usuario.")
     otro = sesion.scalar(select(Usuario.id).where(func.lower(Usuario.nombre) == func.lower(nombre)))
     if otro not in (None, salvo_id):
-        raise ErrorBingo("Ya hay un usuario con ese nombre.")
+        raise ErrorBingo("Ese usuario ya existe.")
     return nombre
+
+
+def _nombre_completo(texto: str | None) -> str | None:
+    return _limpiar(texto, 120, "El nombre completo") or None
 
 
 def _whatsapp(texto: str | None) -> str:
@@ -78,11 +82,12 @@ def obtener_usuario(sesion: Session, usuario_id: int) -> Usuario:
 
 def crear_usuario(
     sesion, nombre, pin, whatsapp, email=None, descripcion=None, es_administrador=False,
-    gestor_juego=False,
+    gestor_juego=False, nombre_completo=None,
 ) -> Usuario:
     comprobar_pin_admisible(pin)
     usuario = Usuario(
         nombre=_nombre_libre(sesion, nombre),
+        nombre_completo=_nombre_completo(nombre_completo),
         whatsapp=_whatsapp(whatsapp),
         email=_email(email),
         descripcion=_limpiar(descripcion, 150, "La descripción") or None,
@@ -98,7 +103,7 @@ def crear_usuario(
 
 def cambiar_usuario(
     sesion, usuario_id, autor_id, nombre, whatsapp, email, descripcion, es_administrador, activo,
-    gestor_juego=False,
+    gestor_juego=False, nombre_completo=None,
 ) -> Usuario:
     # Bloqueados en orden: dos administradores no pueden quitarse el rol a la vez
     # y dejar el bingo sin ninguno.
@@ -115,6 +120,7 @@ def cambiar_usuario(
     if usuario_id == autor_id and not (es_administrador and activo):
         raise ErrorBingo("No puedes quitarte a ti mismo la administración ni desactivarte.")
     usuario.nombre = _nombre_libre(sesion, nombre, salvo_id=usuario_id)
+    usuario.nombre_completo = _nombre_completo(nombre_completo)
     # A quien nunca lo tuvo se le puede desactivar sin inventarse uno.
     if activo or usuario.whatsapp or whatsapp.strip():
         usuario.whatsapp = _whatsapp(whatsapp)
@@ -127,6 +133,14 @@ def cambiar_usuario(
         cerrar_sesiones(sesion, usuario_id)
     sesion.flush()
     return usuario
+
+
+def cambiar_mis_datos(sesion: Session, usuario: Usuario, nombre_completo, whatsapp, email) -> None:
+    """Lo que cada uno puede cambiar de sí mismo. El usuario, solo el administrador."""
+    usuario.nombre_completo = _nombre_completo(nombre_completo)
+    usuario.whatsapp = _whatsapp(whatsapp)
+    usuario.email = _email(email)
+    sesion.flush()
 
 
 def poner_pin(sesion: Session, usuario_id: int, pin: str) -> None:

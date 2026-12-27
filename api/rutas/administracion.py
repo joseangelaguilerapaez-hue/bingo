@@ -25,6 +25,7 @@ POR_PAGINA = 50
 
 class UsuarioNuevo(BaseModel):
     nombre: str = Field(max_length=200)
+    nombre_completo: str | None = Field(None, max_length=500)
     whatsapp: str = Field("", max_length=50)
     email: str | None = Field(None, max_length=500)
     descripcion: str | None = Field(None, max_length=500)
@@ -35,6 +36,7 @@ class UsuarioNuevo(BaseModel):
 
 class UsuarioCambiado(BaseModel):
     nombre: str = Field(max_length=200)
+    nombre_completo: str | None = Field(None, max_length=500)
     whatsapp: str = Field("", max_length=50)
     email: str | None = Field(None, max_length=500)
     descripcion: str | None = Field(None, max_length=500)
@@ -91,7 +93,7 @@ def listar(base: Base):
 def crear(datos: UsuarioNuevo, base: Base):
     usuario = u.crear_usuario(
         base, datos.nombre, datos.pin, datos.whatsapp, datos.email, datos.descripcion,
-        datos.es_administrador, datos.gestor_juego,
+        datos.es_administrador, datos.gestor_juego, datos.nombre_completo,
     )
     base.commit()
     return _usuario(usuario, _monedero(base, usuario.id))
@@ -195,6 +197,7 @@ def _usuario(usuario: Usuario, monedero: Monedero) -> dict:
     return {
         "id": usuario.id,
         "nombre": usuario.nombre,
+        "nombre_completo": usuario.nombre_completo,
         "whatsapp": usuario.whatsapp,
         "email": usuario.email,
         "descripcion": usuario.descripcion,

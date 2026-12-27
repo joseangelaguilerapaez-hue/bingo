@@ -88,7 +88,7 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 
 | Dirección | Qué es |
 |---|---|
-| `/` (`jugar.html`) | Jugador: comprar, seguir la partida, cantar, su monedero y su PIN. El administrador juega aquí y además la dirige |
+| `/` (`jugar.html`) | Jugador: comprar, seguir la partida y cantar. En «Mi cuenta», su monedero, sus datos y su PIN; la partida sigue por detrás. El administrador juega aquí y además la dirige |
 | `/control` | Control: abrir la partida, cantar los números, premios. Solo administradores |
 | `/admin.html` | Usuarios, monederos, mensajes y motes |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |

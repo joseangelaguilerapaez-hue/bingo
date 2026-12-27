@@ -12,7 +12,7 @@
 <script src="jugar.js" defer></script>
 </head>
 <body class="jugador">
-<header><h1>Bingo</h1><button id="salir" class="suave" hidden>Salir</button></header>
+<header><h1>Bingo</h1><div id="arribaderecha"><button id="irmicuenta" class="suave" hidden>Mi cuenta</button><button id="salir" class="suave" hidden>Salir</button></div></header>
 <p id="sinred" role="status" hidden>Sin conexión: reintentando…</p>
 <p id="aviso" role="status" hidden></p>
 
@@ -21,7 +21,7 @@
 <main id="entrada" hidden>
   <form id="fentrada" class="tarjeta">
     <h2>Entrar</h2>
-    <label>Nombre <input name="nombre" autocomplete="username" maxlength="60" required></label>
+    <label>Usuario <input name="nombre" autocomplete="username" maxlength="60" required></label>
     <label>PIN de 6 cifras <input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" title="6 cifras" required></label>
     <p class="error" role="alert" hidden></p>
     <button class="principal">Entrar</button>
@@ -62,23 +62,6 @@
   <div id="cartones" aria-label="Tus cartones"></div>
   <details id="salidos" hidden><summary>Números que han salido</summary><p></p></details>
 
-  <details id="cuentas">
-    <summary>Mi monedero</summary>
-    <p>Para meter dinero, hazle un Bizum al administrador y pon <b id="codigo"></b> en el concepto.</p>
-    <ul id="movimientos"></ul>
-    <p id="sinmov" hidden>Todavía no hay movimientos.</p>
-    <button id="masmov" class="suave" hidden>Ver anteriores</button>
-  </details>
-  <details>
-    <summary>Cambiar mi PIN</summary>
-    <form id="fpin" class="tarjeta">
-      <label>PIN actual <input name="pin_actual" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" title="6 cifras" required></label>
-      <label>PIN nuevo <input name="pin_nuevo" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" title="6 cifras" required></label>
-      <label>Repite el PIN nuevo <input name="otra" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" title="6 cifras" required></label>
-      <p class="error" role="alert" hidden></p>
-      <button class="principal">Cambiar</button>
-    </form>
-  </details>
   <a id="iradmin" class="boton suave" href="admin.html" hidden>Administración</a>
 
   <section id="mando" aria-label="Dirigir la partida" hidden>
@@ -101,6 +84,36 @@
       <label>Voz <select id="voces"></select></label>
     </div>
   </details>
+</main>
+
+<main id="micuenta" hidden>
+  <button id="aljuego" class="principal"></button>
+  <h2 id="mctitulo" tabindex="-1">Mi cuenta</h2>
+  <section class="tarjeta">
+    <h2>Mi monedero</h2>
+    <p id="mcsaldo" class="saldo"></p>
+    <p>Para meter dinero, hazle un Bizum al administrador y pon <b id="codigo"></b> en el concepto.</p>
+  </section>
+  <details><summary>Mis datos</summary><form id="fmisdatos" class="tarjeta">
+    <p>Usuario: <b id="miusuario"></b><small>Con él entras y es el que ven los demás. Solo lo cambia el administrador.</small></p>
+    <label>Nombre completo <input name="nombre_completo" maxlength="120" autocomplete="name"></label>
+    <label>WhatsApp <input name="whatsapp" type="tel" maxlength="30" autocomplete="tel" placeholder="600 000 000" required></label>
+    <label>Correo (opcional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>
+    <p><small>Estos datos solo los veis tú y el administrador.</small></p>
+    <p class="error" role="alert" hidden></p>
+    <button class="principal">Guardar</button>
+  </form></details>
+  <details><summary>Cambiar mi PIN</summary><form id="fpin" class="tarjeta">
+    <label>PIN actual <input name="pin_actual" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="current-password" title="6 cifras" required></label>
+    <label>PIN nuevo <input name="pin_nuevo" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" title="6 cifras" required></label>
+    <label>Repite el PIN nuevo <input name="otra" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" title="6 cifras" required></label>
+    <p class="error" role="alert" hidden></p>
+    <button class="principal">Cambiar</button>
+  </form></details>
+  <h2>Movimientos</h2>
+  <ul id="movimientos"></ul>
+  <p id="sinmov" hidden>Todavía no hay movimientos.</p>
+  <button id="masmov" class="suave" hidden>Ver anteriores</button>
 </main>
 
 <dialog id="mensaje" aria-labelledby="mtitulo">

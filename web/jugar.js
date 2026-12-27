@@ -2,7 +2,7 @@
 'use strict';
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
-function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo}
+function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo;$('irmicuenta').hidden=id!=='juego'}
 function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=$('altavoz').hidden=true;ponerAltavoz(false);Canto.detener();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
 const enMarcha=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
 encendida=()=>enMarcha()||mando&&Canto.encendida();
@@ -11,7 +11,7 @@ alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
 $('fentrada').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;error(f,'');
   try{const u=await api('POST','/sesion',{nombre:f.nombre.value,pin:f.pin.value});await dentro(u)}
   catch(x){error(f,x.message)}finally{f.pin.value='';b.disabled=false}};
-async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('iradmin').hidden=!u.es_administrador;if(u.es_administrador||u.gestor_juego)await dirigir();if(!u.es_administrador&&recordado())ponerAltavoz(await conVoz());partidaVista=visto=0;saldoVisto=null;$('cuentas').open=false;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
+async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('miusuario').textContent=u.nombre;$('iradmin').hidden=!u.es_administrador;if(u.es_administrador||u.gestor_juego)await dirigir();if(!u.es_administrador&&recordado())ponerAltavoz(await conVoz());partidaVista=visto=0;saldoVisto=null;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
 $('salir').onclick=async()=>{
   if(mando&&Canto.encendida()&&!confirm('Este móvil canta la partida. Si sales, se quedará sin cantar hasta que alguien pulse Seguir.'))return;
   try{if(Canto.canta)await Canto.parar();await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
@@ -56,7 +56,9 @@ Juego.pintar=d=>{
   const salidas=viva||e==='TERMINADA'?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
   if(mando)pintarMando(p,e);if(!yo.es_administrador)escuchar(p,e);
   verMensajes(d);
-  if(d.saldo!==saldoVisto){saldoVisto=d.saldo;if($('cuentas').open)verMovimientos()}};
+  // Mirando la cuenta, la partida sigue por detrás.
+  $('aljuego').textContent=viva&&mios?'← Volver: la partida está en marcha':'← Volver al juego';$('mcsaldo').textContent=euros(d.saldo);
+  if(d.saldo!==saldoVisto){saldoVisto=d.saldo;if(enCuenta())verMovimientos()}};
 
 function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=!e;if(!e)return;
   const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length),otros=g.filter(c=>!c.mio),mio=g.find(c=>c.mio);
@@ -223,7 +225,15 @@ $('fmensaje').onsubmit=e=>{e.preventDefault();const m=Juego.datos?.mensajes.find
   const v=[...$('mopciones').querySelectorAll('input:checked')].map(i=>i.value);if(!v.length)return error(e.target,'Elige una respuesta.');
   mandar('respuesta',m.tipo==='PREGUNTA'?{respuesta:v[0]==='si'}:{opciones:v.map(Number)})};
 
-// Monedero
+// Mi cuenta: monedero, datos propios y PIN. Es otra vista de esta misma página, para que la partida no se corte.
+const enCuenta=()=>!$('micuenta').hidden;let altura=0;
+function ponerDatos(){const f=$('fmisdatos');for(const c of['nombre_completo','whatsapp','email'])f[c].value=yo[c]??'';error(f,'')}
+$('irmicuenta').onclick=()=>{altura=scrollY;ponerDatos();for(const d of $('micuenta').querySelectorAll('details'))d.open=false;$('fpin').reset();error($('fpin'),'');mostrar('micuenta');scrollTo(0,0);$('mctitulo').focus({preventScroll:true});verMovimientos();
+  api('GET','/yo').then(u=>{if(!yo||!enCuenta())return;const tocado=['nombre_completo','whatsapp','email'].some(c=>$('fmisdatos')[c].value!==(yo[c]??''));Object.assign(yo,u);if(!tocado)ponerDatos()}).catch(()=>{})};
+$('aljuego').onclick=()=>{mostrar('juego');scrollTo(0,altura)};
+$('fmisdatos').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');error(f,'');b.disabled=true;
+  try{const u=await api('PUT','/yo',{nombre_completo:f.nombre_completo.value,whatsapp:f.whatsapp.value,email:f.email.value});if(!yo)return;Object.assign(yo,u);ponerDatos();avisarUnRato('Datos guardados.')}
+  catch(x){error(f,x.message)}finally{b.disabled=false}};
 let tanda=0;
 async function verMovimientos(antes){const t=++tanda;
   try{const d=await api('GET','/yo/movimientos'+(antes?`?antes_de=${antes}`:''));if(t!==tanda)return;if(!antes)$('movimientos').replaceChildren();
@@ -232,7 +242,6 @@ async function verMovimientos(antes){const t=++tanda;
       li.append(s,nodo('b',(m.signo>0?'+':'−')+euros(m.importe),m.signo>0?'sube':''));return li}));
     $('sinmov').hidden=$('movimientos').childElementCount>0;$('masmov').hidden=!d.hay_mas;$('masmov').dataset.antes=d.movimientos.at(-1)?.id??''}
   catch(x){if(yo)avisar(x.message)}}
-$('cuentas').ontoggle=()=>{if($('cuentas').open)verMovimientos()};
 $('masmov').onclick=()=>verMovimientos($('masmov').dataset.antes);
 $('fpin').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');error(f,'');
   if(f.pin_nuevo.value!==f.otra.value)return error(f,'Los dos PIN nuevos no coinciden.');b.disabled=true;
