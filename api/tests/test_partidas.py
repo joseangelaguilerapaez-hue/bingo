@@ -53,7 +53,11 @@ def test_cartones_bien_hechos():
             assert columna and columna == sorted(set(columna)) and set(columna) <= set(posibles)
         vistos.update(n for n in c if n)
     assert set(vistos) == set(range(1, 91))
-    assert max(vistos.values()) < 1.5 * min(vistos.values())
+    # Azar equilibrado: cada columna pone 5/3 números por cartón, a repartir entre los suyos.
+    # El margen del 25 % son más de 5 desviaciones típicas: no salta por casualidad.
+    for posibles in COLUMNAS:
+        esperado = 3000 * 5 / 3 / len(posibles)
+        assert all(abs(vistos[n] / esperado - 1) < 0.25 for n in posibles)
 
 
 def test_linea_y_bingo():

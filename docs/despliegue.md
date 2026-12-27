@@ -5,7 +5,8 @@ Mismo VPS que otros proyectos de José, pero todo aparte: carpeta, base, usuario
 migraciones `0001` y `0002`, clave de los PIN, primer administrador, servicio `bingo-api` y
 `https://bingo.meteoarchidona.com` con certificado de renovación automática.
 
-**Pendiente:** migración `0003`, reinicio, nuevo sitio de Nginx para las partidas (`docs/partidas.md`) y copia de cada noche.
+El mismo día se instalaron las partidas (`docs/partidas.md`): migración `0003`, reinicio, sitio de
+Nginx y copia de cada noche. Pendiente de probar con móviles de verdad.
 
 | Qué | Dónde |
 |---|---|
