@@ -21,9 +21,11 @@ Las reglas las decidió José ese día.
   Solo toca lo tachado en ese móvil: no canta. Cada jugador tiene un número por partida (3 si no se cambia al abrirla; con 0 no hay botón).
   Los cuenta el servidor (tabla `despistes`, migración `0009`). Si estaba todo bien, no gasta.
 - **Automático:** casilla de cada jugador en su pantalla. Los números se tachan solos y canta el servidor, aunque el móvil
-  esté apagado (`usuarios.automatico`, migración `0009`; en administración no se ve). Se pone y se quita cuando se quiera, y se
+  esté apagado (`usuarios.automatico`, migración `0009`; en administración no se ve). Se
   recuerda para las siguientes partidas. Canta justo antes de sacar el número siguiente, para que se oiga entero el último, o en cuanto otro
   canta lo mismo. A partir de ahí, las reglas de siempre: gana la bola más temprana.
+  Antes de empezar se pone y se quita gratis. Con la partida en marcha, quitarlo gasta siempre un despiste, porque deja los cartones
+  bien tachados; sin despistes, sigue en automático hasta que acabe (José, 27-12-2026).
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar

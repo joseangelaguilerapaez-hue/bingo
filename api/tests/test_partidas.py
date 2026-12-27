@@ -639,6 +639,36 @@ def test_despistes(mesa):
         p.despistarse(s, partida.id, ana, 1)
 
 
+def test_quitar_el_automatico_gasta_un_despiste(mesa):
+    s, admin, jugador = mesa
+    ana, mirona = jugador(), jugador()
+    pone = lambda u, si: (p.poner_automatico(s, s.get(Usuario, u), si), s.commit())
+    usados = lambda u: p.situacion(s, s.get(Usuario, u))["partida"]["despistes"]["usados"]
+    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, despistes=2)
+    comprar(s, partida, ana, 1)
+    pone(ana, True)
+    pone(ana, False)
+    assert usados(ana) == 0, "antes de empezar es gratis"
+    p.empezar(s, partida.id)
+    for u in (ana, mirona):
+        pone(u, True)
+        assert usados(u) == 0, "ponerlo no gasta"
+        pone(u, False)
+        pone(u, False)
+    assert usados(ana) == 1, "quitarlo gasta uno; repetirlo, no"
+    assert usados(mirona) == 0, "sin cartones no gasta"
+    p.despistarse(s, partida.id, ana, 2)
+    pone(ana, True)
+    with pytest.raises(ErrorBingo, match="no te quedan"):
+        pone(ana, False)
+    s.rollback()
+    assert s.get(Usuario, ana).automatico, "sigue en automático"
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+    pone(ana, False)
+    assert not s.get(Usuario, ana).automatico, "al acabar, se quita"
+
+
 def test_avalancha_no_congela(motor, mesa):
     """150 peticiones a la vez: antes se bloqueaban entre sí hasta 30 segundos."""
     s, admin, _ = mesa

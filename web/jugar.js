@@ -34,7 +34,7 @@ Juego.pintar=d=>{
     $('bingo').disabled=ocupado||!mios||!b.length||canta('BINGO')||p.espera?.tipo==='LINEA'}
   // En automático canta el servidor, aunque este móvil esté apagado.
   $('cantes').hidden=d.automatico;$('ayudas').hidden=!mios||!(viva||e==='ABIERTA')||d.automatico===undefined;
-  if(!ocupado)$('automatico').checked=d.automatico;$('automatico').disabled=ocupado;const x=p?.despistes,q=x?Math.max(0,x.limite-x.usados):0;$('despiste').hidden=!viva||d.automatico||!x?.limite;$('despiste').disabled=ocupado||!q;$('despiste').textContent=q?`Me he despistado (${q})`:'Sin más despistes';
+  if(!ocupado)$('automatico').checked=d.automatico;const x=p?.despistes,q=quedanDespistes();$('automatico').disabled=ocupado||viva&&d.automatico&&!q;$('tauto').textContent=!viva||!d.automatico?'Se tacha y se canta solo':q?`Quitarlo gasta un despiste. Te ${q>1?'quedan':'queda'} ${q}.`:'Ya no se puede quitar hasta que acabe la partida.';$('despiste').hidden=!viva||d.automatico||!x?.limite;$('despiste').disabled=ocupado||!q;$('despiste').textContent=q?`Me he despistado (${q})`:'Sin más despistes';
   pintarEspera();
   // Lo que ha pasado
   const linea=p?.linea_cantada?premios(p,'LINEA'):'',bingo=e==='TERMINADA'?premios(p,'BINGO'):'';
@@ -87,7 +87,11 @@ function filaCompleta(tr){tr.className=tr.querySelector('[aria-pressed=false]')?
 function tachar(b){if(!enMarcha()||Juego.datos.automatico)return;marcar(b,!marcas.has(b.dataset.casilla));guardarMarcas()}
 function marcar(b,si){marcas[si?'add':'delete'](b.dataset.casilla);b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'))}
 function guardarMarcas(){try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
-$('automatico').onchange=e=>{const activo=e.target.checked;accion(()=>Juego.pedir('POST','/yo/automatico',{activo}))};
+const quedanDespistes=()=>{const x=Juego.datos?.partida?.despistes;return x?Math.max(0,x.limite-x.usados):0};
+// Quitarlo en plena partida gasta un despiste: si no, ponerlo y quitarlo corregiría los cartones gratis.
+$('automatico').onchange=e=>{const activo=e.target.checked,q=quedanDespistes();
+  if(enMarcha()&&!confirm(!activo?`¿Quitar el automático? Gasta un despiste. Te ${q>1?'quedan':'queda'} ${q}.`:q?'¿Poner el automático? Quitarlo antes de que acabe la partida gasta un despiste.':'¿Poner el automático? No te quedan despistes: no podrás quitarlo hasta que acabe la partida.')){e.target.checked=!activo;return}
+  accion(()=>Juego.pedir('POST','/yo/automatico',{activo}))};
 // Solo gasta si hay algo que corregir. La cuenta la lleva el servidor; repetir tras un corte no gasta otro.
 let despiste=null;
 $('despiste').onclick=()=>{if(!enMarcha()||Juego.datos.automatico)return;

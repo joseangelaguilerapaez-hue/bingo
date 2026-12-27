@@ -29,6 +29,7 @@ from servicios.motes import de_estas_bolas
 
 MADRID = ZoneInfo("Europe/Madrid")
 MAXIMO_CARTONES = 6
+EN_MARCHA = ("EN_JUEGO", "PARADA", "ESPERA")
 ACABADAS = ("TERMINADA", "CANCELADA")
 CENTIMO = Decimal("0.01")
 CERO = Decimal("0.00")
@@ -260,7 +261,7 @@ def cantar(sesion, partida_id, usuario_id: int, tipo: str) -> bool:
 def despistarse(sesion, partida_id, usuario_id: int, orden: int) -> None:
     """Gasta el despiste número «orden» del jugador. Repetirlo tras un corte no gasta otro."""
     partida = _bloquear(sesion, partida_id)
-    if partida.estado not in ("EN_JUEGO", "PARADA", "ESPERA"):
+    if partida.estado not in EN_MARCHA:
         raise ErrorBingo("Ahora no se está jugando.")
     if not cartones_de(sesion, partida.id, usuario_id):
         raise ErrorBingo("No tienes cartones en esta partida.")
@@ -268,6 +269,12 @@ def despistarse(sesion, partida_id, usuario_id: int, orden: int) -> None:
     usados = fila.usados if fila else 0
     if orden <= usados:
         return
+    _gastar_despiste(sesion, partida, usuario_id)
+
+
+def _gastar_despiste(sesion, partida: Partida, usuario_id: int) -> None:
+    fila = sesion.get(Despiste, (partida.id, usuario_id), populate_existing=True)
+    usados = fila.usados if fila else 0
     if usados >= partida.limite_despistes:
         raise ErrorBingo("Ya no te quedan despistes en esta partida.")
     if fila:
@@ -278,10 +285,21 @@ def despistarse(sesion, partida_id, usuario_id: int, orden: int) -> None:
 
 
 def poner_automatico(sesion, usuario: Usuario, activo: bool) -> None:
-    """Desde ahora el servidor canta (o deja de cantar) por ese jugador."""
+    """
+    Desde ahora el servidor canta (o deja de cantar) por ese jugador.
+
+    Quitarlo durante la partida gasta un despiste, porque deja los cartones bien tachados. Si no le
+    quedan, sigue en automático hasta que acabe.
+    """
     partida = partida_actual(sesion)
     if partida is not None:
         partida = _bloquear(sesion, partida.id)
+    sesion.refresh(usuario)  # dos pulsaciones a la vez: la segunda ya no cambia nada ni gasta
+    if (
+        usuario.automatico and not activo and partida is not None
+        and partida.estado in EN_MARCHA and cartones_de(sesion, partida.id, usuario.id)
+    ):
+        _gastar_despiste(sesion, partida, usuario.id)
     usuario.automatico = activo
     sesion.flush()
     if activo and partida is not None and partida.estado == "ESPERA":
