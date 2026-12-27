@@ -9,16 +9,22 @@ const propias=()=>VOCES.filter(v=>v[2]===lengua);
 const hayMovil='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window,pistas={};
 let audio=null,sonando=null,fallos=0,frase=null,voz=hayMovil?'movil':VOCES[0][0],lengua='es';
 const delTelefono=()=>{try{return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lengua))}catch(e){return[]}};
-// Voz propia: la que graba el administrador, un audio por número y frase (con el mote dentro). Lo que falte lo dice la del móvil.
+// Voz propia: la que graba el administrador, con el mote dentro. Lo que falte lo dice la del móvil.
+// Con varias grabaciones de un número se sortea una en cada partida, la misma en todos los móviles: así solo se bajan las que tocan.
 const PROPIA='propia',audios={};let mias={},pidiendoMias=null,bajandoMias=false;
+let semilla=()=>Juego.datos?.partida?.id??0;
+function sorteada(k){const l=mias[k];if(!/^\d/.test(k))return l[Math.floor(Math.random()*l.length)]; // las frases, al azar cada vez
+  let x=Math.imul(semilla()+1,73856093)^Math.imul(+k,19349663);x=Math.imul(x^x>>>15,0x5bd1e995);x=Math.imul(x^x>>>13,0x5bd1e995);return l[((x^x>>>16)>>>0)%l.length]}
 const traerMias=()=>pidiendoMias??=api('GET','/voz',null,8000).then(m=>{mias=m;listarVoces();if(voz===PROPIA&&audio)bajarMias()}).catch(()=>{pidiendoMias=null});
-const bajarMia=k=>audios[k]??=fetch(`api/voz/${k}.wav?v=${mias[k]}`,{signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{delete audios[k];return null});
+const bajarMia=n=>audios[n]??=fetch(`api/voz/${n}.wav`,{signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{delete audios[n];return null});
 // Se bajan poco a poco antes de que hagan falta; el móvil las guarda para otro día.
-async function bajarMias(){if(bajandoMias)return;bajandoMias=true;
-  for(const k of Object.keys(mias)){if(voz!==PROPIA||lengua!=='es')break;if(audios[k])continue;await bajarMia(k);await new Promise(f=>setTimeout(f,120))}bajandoMias=false}
+async function bajarMias(){if(bajandoMias)return;bajandoMias=true;const de=semilla(),tocan=Object.keys(mias).flatMap(k=>/^\d/.test(k)?sorteada(k):mias[k]);
+  for(const n in audios)if(!tocan.includes(+n))delete audios[n];
+  for(const n of tocan){if(voz!==PROPIA||lengua!=='es'||semilla()!==de)break;if(audios[n])continue;await bajarMia(n);await new Promise(f=>setTimeout(f,120))}
+  bajandoMias=false}
 // null: no se ha podido, que lo diga otra voz.
 async function conMiVoz(k,h){if(!audio)preparar();if(!audio)return null;
-  const d=await Promise.race([bajarMia(k),new Promise(f=>setTimeout(()=>f(null),3000))]);if(h!==habla)return;if(!d)return null;
+  const d=await Promise.race([bajarMia(sorteada(k)),new Promise(f=>setTimeout(()=>f(null),3000))]);if(h!==habla)return;if(!d)return null;
   const p=await audio.decodeAudioData(d.slice(0)).catch(()=>null);if(h!==habla)return;if(!p)return null;
   if(!await suenaYa())return h===habla?false:undefined;if(h===habla)await sonar(p,[0,p.duration])}
 const esGrabada=()=>propias().some(v=>v[0]===voz);
@@ -54,7 +60,7 @@ function delMovil(k,mote){return new Promise(fin=>{let listo=false,empezo=false;
     speechSynthesis.speak(frase);setTimeout(()=>empezo||acabar(false),4000);setTimeout(()=>acabar(true),9000)}catch(e){acabar(false)}})}
 // Devuelve false si no ha podido sonar.
 async function decir(k){k=String(k);callar();const h=habla,mote=moteDe(k);let id=voz;
-  if(voz===PROPIA&&lengua==='es'&&mias[k]){const r=await conMiVoz(k,h);if(r!==null)return r;if(h!==habla)return}
+  if(voz===PROPIA&&lengua==='es'&&mias[k]){const r=await conMiVoz(k,h);bajarMias();if(r!==null)return r;if(h!==habla)return}
   if(!esGrabada()){if(await delMovil(k,mote)){fallos=0;return}if(h!==habla)return;
     id=propias()[0][0];if(++fallos>1&&voz!==PROPIA){voz=id;listarVoces();nota('La voz del móvil no responde aquí: suena una grabada.')}
     try{speechSynthesis.cancel()}catch(e){}}

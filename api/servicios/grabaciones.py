@@ -2,9 +2,9 @@
 
 import io
 import wave
-from datetime import datetime, timezone
+from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from db.modelos import Grabacion
 from servicios.errores import ErrorBingo, NoExiste
@@ -12,25 +12,22 @@ from servicios.errores import ErrorBingo, NoExiste
 FRASES = ("empezar", "seguir", "linea", "lineaok", "bingo", "bingook", "mal", "fin")
 CLAVES = {*map(str, range(1, 91)), *FRASES}
 TAMANO_MAXIMO = 1_000_000
+MAXIMO = 10  # por número o frase
 
 
-def _version(fecha: datetime) -> str:
-    return str(int(fecha.timestamp() * 1000))
+def lista(sesion) -> dict[str, list[int]]:
+    """Qué hay grabado: las grabaciones de cada número y frase."""
+    todas: dict[str, list[int]] = {}
+    for clave, ident in sesion.execute(select(Grabacion.clave, Grabacion.id).order_by(Grabacion.id)):
+        todas.setdefault(clave, []).append(ident)
+    return todas
 
 
-def versiones(sesion) -> dict[str, str]:
-    """Qué hay grabado. La versión cambia al volver a grabar: así nadie oye la antigua."""
-    filas = sesion.execute(select(Grabacion.clave, Grabacion.grabada_en))
-    return {clave: _version(fecha) for clave, fecha in filas}
-
-
-def escuchar(sesion, clave: str) -> tuple[bytes, str]:
-    fila = sesion.execute(
-        select(Grabacion.audio, Grabacion.grabada_en).where(Grabacion.clave == clave)
-    ).first()
-    if fila is None:
-        raise NoExiste("Eso no está grabado.")
-    return fila.audio, _version(fila.grabada_en)
+def escuchar(sesion, grabacion_id: int) -> bytes:
+    audio = sesion.scalar(select(Grabacion.audio).where(Grabacion.id == grabacion_id))
+    if audio is None:
+        raise NoExiste("Esa grabación ya no existe.")
+    return audio
 
 
 def _comprobar(audio: bytes) -> None:
@@ -47,19 +44,21 @@ def _comprobar(audio: bytes) -> None:
         raise ErrorBingo("La grabación no es válida. Repítela.")
 
 
-def guardar(sesion, clave: str, audio: bytes, autor_id: int) -> None:
+def guardar(sesion, clave: str, audio: bytes, toma: UUID, autor_id: int) -> None:
     if clave not in CLAVES:
         raise NoExiste("Ese número o frase no existe.")
+    if sesion.scalar(select(Grabacion.id).where(Grabacion.toma == toma)):
+        return  # se guardó, pero la respuesta no llegó
+    if sesion.scalar(select(func.count()).where(Grabacion.clave == clave)) >= MAXIMO:
+        raise ErrorBingo(f"Ya tiene {MAXIMO} grabaciones. Borra alguna para añadir otra.")
     _comprobar(audio)
-    sesion.merge(Grabacion(
-        clave=clave, audio=audio, autor_id=autor_id, grabada_en=datetime.now(timezone.utc)
-    ))
+    sesion.add(Grabacion(clave=clave, audio=audio, toma=toma, autor_id=autor_id))
 
 
-def borrar(sesion, clave: str) -> None:
-    grabacion = sesion.get(Grabacion, clave)
+def borrar(sesion, grabacion_id: int) -> None:
+    grabacion = sesion.get(Grabacion, grabacion_id)
     if grabacion is None:
-        raise NoExiste("Eso no está grabado.")
+        raise NoExiste("Esa grabación ya no existe.")
     sesion.delete(grabacion)
 
 # ===== FIN DEL ARCHIVO api/servicios/grabaciones.py =====

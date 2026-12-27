@@ -17,12 +17,13 @@
 ## Voz propia
 
 - El administrador graba con el micrófono del móvil, en la misma pantalla, los 90 números y las 8 frases (José, 27-12-2026).
-  Migración `0008`, tabla `grabaciones`: clave (`1`…`90`, `empezar`, `linea`…), audio y versión (la fecha).
-- Una grabación por número, con el mote dicho dentro. Por eso dice siempre ese mote, aunque haya varios o la partida vaya sin motes.
+  Migración `0008`, tabla `grabaciones`: clave (`1`…`90`, `empezar`, `linea`…) y audio.
+- Cada número o frase puede tener hasta 10. De los números se sortea una por partida, la misma en todos los móviles; de las frases, al azar cada vez.
+- La grabación lleva el mote dicho dentro: puede no coincidir con el escrito, y suena aunque la partida vaya sin motes.
 - El navegador recorta el silencio, iguala el volumen y manda un WAV mono de 24 kHz (`web/grabar.js`).
-- Va en la base, y no en una carpeta, para entrar en la copia de cada noche. Los 90 ocupan unos 12 MB.
+- Va en la base, y no en una carpeta, para entrar en la copia de cada noche. Cada 90 grabaciones ocupan unos 12 MB.
 - En el selector sale «Voz de José» cuando hay algo grabado. Lo que falte lo dice la voz del móvil. Solo en español.
-- Oírla es público (`GET /voz`, `GET /voz/15.wav`), porque los cartones de papel no piden entrar. Grabar y borrar, solo administradores.
+- Oírla es público (`GET /voz`, `GET /voz/7.wav`, con el número de grabación), porque los cartones de papel no piden entrar. Grabar y borrar, solo administradores.
 - `/api/voz/` tiene su propio cupo y tamaño en Nginx, para que bajar audios no frene la partida.
 
 ## De dónde salen los motes

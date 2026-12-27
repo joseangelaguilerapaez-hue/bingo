@@ -56,7 +56,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     gestor = entrar(alta(admin, gestor_juego=True)["nombre"])
     assert gestor.get("/yo").json()["gestor_juego"] is True
     publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET"),
-                ("/voz", "GET"), ("/voz/{clave}.wav", "GET")}
+                ("/voz", "GET"), ("/voz/{grabacion_id}.wav", "GET")}
     propias = {
         ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
@@ -119,26 +119,35 @@ def _wav(segundos=1.0, canales=1, ritmo=24000):
 
 
 def test_voz_propia(admin):
-    poner = lambda clave, audio: admin.put(f"/voz/{clave}", content=audio, headers={"content-type": "audio/wav"})
+    def poner(clave, audio, toma=None):
+        return admin.post(
+            f"/voz/{clave}?toma={toma or uuid4()}", content=audio, headers={"content-type": "audio/wav"}
+        )
+
     assert cliente().get("/voz").json() == {}
-    buena = _wav()
-    version = poner("15", buena).json()["15"]
-    r = cliente().get(f"/voz/15.wav?v={version}")
+    buena, otra, toma = _wav(), _wav(2), uuid4()
+    primera = poner("15", buena, toma).json()["15"]
+    assert poner("15", buena, toma).json() == {"15": primera}, "repetir el envío no la duplica"
+    dos = poner("15", otra).json()["15"]
+    assert len(dos) == 2 and dos[0] == primera[0]
+    r = cliente().get(f"/voz/{dos[0]}.wav")
     assert r.content == buena and r.headers["content-type"] == "audio/wav"
     assert "immutable" in r.headers["cache-control"]
-    assert cliente().get("/voz/15.wav").headers["cache-control"] == "no-store"
+    assert cliente().get(f"/voz/{dos[1]}.wav").content == otra
     assert cliente().get("/voz").headers["cache-control"] == "no-store"
-    otra = _wav(2)
-    nueva = poner("15", otra).json()["15"]
-    assert nueva != version and cliente().get(f"/voz/15.wav?v={version}").headers["cache-control"] == "no-store"
-    assert cliente().get("/voz/15.wav").content == otra
     for mala in (b"hola", b"", _wav(0.1), _wav(11), _wav(canales=2), buena[:-1000], buena[:30], b"x" * 1_000_001):
         assert poner("15", mala).status_code in (409, 422), len(mala)
     for clave in ("0", "91", "015", "hola"):
         assert poner(clave, buena).status_code == 404
-    assert set(poner("bingook", buena).json()) == {"15", "bingook"}
-    assert admin.delete("/voz/bingook").status_code == 200 and admin.delete("/voz/bingook").status_code == 404
-    assert admin.delete("/voz/15").json() == {} and cliente().get("/voz/15.wav").status_code == 404
+    for _ in range(8):
+        assert poner("15", buena).status_code == 201
+    assert poner("15", buena).status_code == 409, "tope de 10"
+    todas = poner("bingook", buena).json()
+    assert set(todas) == {"15", "bingook"} and len(todas["15"]) == 10
+    for ident in todas["15"] + todas["bingook"]:
+        assert admin.delete(f"/voz/{ident}").status_code == 200
+    assert admin.delete(f"/voz/{dos[0]}").status_code == 404
+    assert cliente().get("/voz").json() == {} and cliente().get(f"/voz/{dos[0]}.wav").status_code == 404
 
 
 def _rutas():

@@ -1,4 +1,4 @@
-"""Grabaciones con voz propia: una por número y por frase."""
+"""Grabaciones con voz propia: las que se quieran por número y por frase."""
 
 import sqlalchemy as sa
 from alembic import op
@@ -12,8 +12,10 @@ depends_on = None
 def upgrade():
     op.create_table(
         "grabaciones",
-        sa.Column("clave", sa.String(8), primary_key=True),
+        sa.Column("id", sa.Integer, primary_key=True),
+        sa.Column("clave", sa.String(8), nullable=False, index=True),
         sa.Column("audio", sa.LargeBinary, nullable=False),
+        sa.Column("toma", sa.Uuid, nullable=False, unique=True),
         sa.Column(
             "autor_id", sa.Integer, sa.ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
         ),

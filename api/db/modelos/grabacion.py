@@ -1,21 +1,28 @@
-"""Grabaciones con voz propia: «1.wav», «2.wav»… y las frases de la partida."""
+"""Grabaciones con voz propia de los números y de las frases de la partida."""
 
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, LargeBinary, String, func
+from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Integer, LargeBinary, String, Uuid, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from db.conexion import Base
 
 
 class Grabacion(Base):
-    """El audio va en la base, y no en una carpeta, para que entre en la copia de cada noche."""
+    """Una frase puede tener varias: se elige al azar. No se cambian, se añaden o se borran.
+
+    El audio va en la base, y no en una carpeta, para que entre en la copia de cada noche.
+    """
 
     __tablename__ = "grabaciones"
 
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Del «1» al «90», o una de las frases (empezar, linea, bingook…).
-    clave: Mapped[str] = mapped_column(String(8), primary_key=True)
+    clave: Mapped[str] = mapped_column(String(8), nullable=False, index=True)
     audio: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    # La pone la pantalla: repetir el envío tras un corte no la guarda dos veces.
+    toma: Mapped[UUID] = mapped_column(Uuid, nullable=False, unique=True)
     autor_id: Mapped[int] = mapped_column(
         ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
     )

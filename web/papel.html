@@ -69,6 +69,7 @@ let bolas=[],van=0,estado='nueva',lineaHecha=false,turno=0,reloj=0,confirmar=0; 
 
 // Motes: los de la base, sin entrar. Si el servidor no contesta, se cantan los números solos.
 // Con varios para un número, el primero que salió en la partida decide cuál: no cambia al recargar.
+semilla=()=>bolas.slice(0,4).reduce((t,b)=>t*90+b,0);
 const CLAVE_MOTES='bingo-papel-motes';let traidos=null,pidiendo=false;
 losMotes=()=>traidos&&$('conmotes').checked?Object.fromEntries(Object.entries(traidos).map(([n,m])=>[n,m[(bolas[0]??0)%m.length]])):null;
 async function traerMotes(){if(traidos||pidiendo)return;pidiendo=true;try{traidos=await api('GET','/motes/papel',null,5000);pintarElMote()}catch(e){}pidiendo=false}
