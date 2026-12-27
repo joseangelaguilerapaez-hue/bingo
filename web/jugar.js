@@ -3,7 +3,7 @@
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo}
-function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=true;Canto.detener();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
+function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=true;Canto.detener();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
 const enMarcha=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
 encendida=()=>enMarcha()||mando&&Canto.encendida();
 alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
@@ -112,10 +112,13 @@ function pintarMando(p,e){
   $('cbotones').hidden=!viva;$('parar').disabled=ocupado||e!=='EN_JUEGO'||quieta;
   $('seguir').disabled=ocupado||canta||e==='ESPERA'||todas&&!Canto.aMedias;$('seguir').textContent=otra?quieta?'Seguir aquí':'Cantar aquí':'Seguir';
   $('alli').hidden=!(e==='PARADA'&&otra)||todas;$('alli').disabled=ocupado;
+  // El de arriba, junto a la bola, está siempre a la vista: para o sigue, lo que toque.
+  const sigue=quieta&&!otra,b=$('arriba');b.hidden=!viva||quieta&&otra;b.textContent=sigue?'Seguir':'Parar';b.className=sigue?'principal':'oscuro';b.disabled=$(sigue?'seguir':'parar').disabled;
   $('parada').hidden=!quieta;if(!quieta)return;
   $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
 $('parar').onclick=()=>{Canto.detener();accion(Canto.parar)};
 $('seguir').onclick=()=>{preparar();accion(Canto.seguir)};
+$('arriba').onclick=()=>$($('arriba').textContent==='Seguir'?'seguir':'parar').click();
 $('alli').onclick=()=>accion(()=>Juego.hacer('seguir',{control:Juego.datos.partida.control}));
 $('repetir').onclick=()=>{preparar();decir(muestra())};
 $('cancelar').onclick=()=>{if(confirm(PREGUNTA_CANCELAR))accion(()=>Juego.hacer('cancelar'))};

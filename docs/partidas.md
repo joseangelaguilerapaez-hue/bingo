@@ -60,7 +60,7 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 - Si hay varias pantallas de control abiertas, canta solo la última en la que se ha pulsado
   (`partidas.control`); las demás miran.
 - El administrador puede jugar y dirigir con un solo móvil: en su pantalla de juego, debajo de «Administración»,
-  tiene Parar y Seguir, y la voz suena ahí. Al parar salen repetir, cancelar y el tablero; al seguir se quitan.
+  tiene Parar y Seguir (y un botón junto a la bola, siempre a la vista), y la voz suena ahí. Al parar salen repetir, cancelar y el tablero; al seguir se quitan.
   Si canta otra pantalla (la tele), puede pararla y que siga ella, o cantar aquí.
 - Pasar del juego al control en la misma pestaña conserva quién canta. Si estaba cantando, la partida se para y hay que pulsar Seguir.
   Al salir de la sesión también se para. Si la pantalla que cantaba se cierra, el mando avisa a los 12 segundos.
