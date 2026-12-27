@@ -24,7 +24,7 @@ function pintarGrabadora(estado){
   $('ggrabar').textContent=grabando?'Parar':toma?'Repetir':suyas.length?'Grabar otra':'Grabar';$('ggrabar').className=grabando?'grabando':toma?'oscuro':'principal';
   $('gtoma').hidden=!toma||!!grabando;$('gotra').hidden=suyas.length>=9;
   $('ggrabar').disabled=guardando||lleno;for(const b of ['goir','gguardar','gotra','gsaltar','gcerrar'])$(b).disabled=guardando;
-  $('gguardadas').replaceChildren(...(grabando||toma?[]:suyas).map((n,i)=>{const li=nodo('li',`Grabación ${i+1}`),o=nodo('button','Escuchar','suave'),b=nodo('button','Borrar','suave');
+  $('gguardadas').replaceChildren(...(grabando||toma?[]:suyas).map((n,i)=>{const li=nodo('li',`${i+1}.`),o=nodo('button','Escuchar','suave'),b=nodo('button','Borrar','suave');
     o.setAttribute('aria-label',`Escuchar la grabación ${i+1}`);b.setAttribute('aria-label',`Borrar la grabación ${i+1}`);o.disabled=b.disabled=guardando;o.onclick=()=>oir(n);b.onclick=()=>borrarGrabada(n);li.append(o,b);return li}))}
 function preparada(k,aviso=''){++vez;soltar();callarToma();cual=k;toma=null;const van=grabadas[k]?.length??0;
   $('gtitulo').textContent=esNumero(k)?`El ${k}`:'Frase';
