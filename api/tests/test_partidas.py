@@ -73,11 +73,11 @@ def mesa(motor):
         viva = p.partida_actual(s)
         if viva and viva.estado not in p.ACABADAS:
             s.execute(text("UPDATE partidas SET estado='CANCELADA', espera_tipo=NULL, espera_hasta=NULL"))
-        admin = crear_usuario(s, f"Mesa {uuid4().hex[:8]}", "482915", es_administrador=True).id
+        admin = crear_usuario(s, f"Mesa {uuid4().hex[:8]}", "482915", "600000000", es_administrador=True).id
         s.commit()
 
         def jugador(saldo="100"):
-            u = Usuario(nombre=f"J {uuid4().hex[:10]}")
+            u = Usuario(nombre=f"J {uuid4().hex[:10]}", whatsapp="+34600000000")
             s.add(u)
             s.flush()
             m.ingresar_bizum(s, m.crear_monedero(s, u.id).id, D(saldo), admin, uuid4())
@@ -566,7 +566,7 @@ def test_por_la_api(motor, mesa):
     nombres = dict(s.execute(select(Usuario.id, Usuario.nombre)).all())
     with TestClient(app, base_url="https://bingo.test") as jefe, TestClient(app, base_url="https://bingo.test") as ana:
         assert jefe.post("/sesion", json={"nombre": nombres[admin], "pin": "482915"}).status_code == 200
-        eva = jefe.post("/usuarios", json={"nombre": f"Eva {uuid4().hex[:6]}", "pin": "482915"}).json()
+        eva = jefe.post("/usuarios", json={"nombre": f"Eva {uuid4().hex[:6]}", "whatsapp": "600000000", "pin": "482915"}).json()
         jefe.post(f"/usuarios/{eva['id']}/bizum", json={"importe": "5", "clave": str(uuid4())})
         ana.post("/sesion", json={"nombre": eva["nombre"], "pin": "482915"})
         reglas = {"precio": "0.50", "porcentaje": 10, "limite": 60, "segundos": 10, "control": str(uuid4())}

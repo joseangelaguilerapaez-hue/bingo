@@ -10,7 +10,7 @@ const dentro=n=>p.locator(`#vcampos [name=${n}]`),si=()=>p.click('#vsi'),falla=t
 await p.goto('http://localhost:8191/admin.html');await p.fill('[name=nombre]','jefe');await p.fill('[name=pin]','111222');await p.click('#fentrada button');
 await p.waitForSelector('#fentrada .error:not([hidden])');ok((await p.textContent('#fentrada .error')).startsWith('Nombre o PIN incorrectos'),'PIN malo');await foto('entrada');
 await p.fill('[name=pin]','482915');await p.click('#fentrada button');await p.waitForSelector('#lista:not([hidden])');ok(true,'entra');
-await p.click('#nuevo');await dentro('nombre').fill('María José de la Santísima Trinidad');await dentro('descripcion').fill('Compañera <b>de la</b> oficina');await dentro('pin').fill('123456');await si();await falla('muy fácil');
+await p.click('#nuevo');await dentro('nombre').fill('María José de la Santísima Trinidad');await dentro('descripcion').fill('Compañera <b>de la</b> oficina');await dentro('pin').fill('123456');await dentro('whatsapp').fill('912345678');await si();ok(await p.isVisible('#vsi'),'ventana');await dentro('whatsapp').fill('600 000 000');await si();await falla('muy fácil');
 ok(await dentro('nombre').inputValue()!=='','el fallo no borra lo escrito');await dentro('pin').fill('730164');await si();await aviso('Su código para el Bizum es BIN-');
 await p.click('#ingresar');await dentro('importe').fill('1.234');await si();await falla('Escribe un importe');
 // Corte de red después de que el servidor lo anote: repetir no lo duplica.
@@ -30,7 +30,7 @@ await p.click('#retirar');await foto('retirar');await dentro('importe').fill('20
 await p.locator('.mov',{hasText:'Retirada'}).getByRole('button').click();await si();await aviso('Movimiento anulado');await foto('ficha');
 await pasa(()=>document.querySelectorAll('.mov').length===7&&document.querySelectorAll('.mov button').length===1,'solo se puede anular lo que toca');
 await p.click('#retirar');await si();await aviso('Retirados');await pasa(()=>document.querySelector('#retirar').disabled,'retirada total deja cero');
-await p.click('#editar');await dentro('activo').uncheck();await si();await aviso('Datos guardados');await pasa(()=>document.querySelector('#fdatos').textContent.includes('Desactivado'),'desactivado');
+ok((await p.textContent('#fcontacto')).includes('+34600000000'),'WhatsApp en la ficha');await p.click('#editar');await foto('editar');await dentro('email').fill('maria@example.com');await dentro('activo').uncheck();await si();await aviso('Datos guardados');await pasa(()=>document.querySelector('#fdatos').textContent.includes('Desactivado'),'desactivado');
 await p.click('#volver');await p.waitForSelector('#lista:not([hidden])');await p.fill('#buscar','maria jose');ok(await p.locator('#usuarios li').count()===1,'busca sin tildes');await p.fill('#buscar','');await foto('lista');
 ok(await p.locator('#usuarios b b,#usuarios span b').count()===0,'el texto no se interpreta como HTML');
 await p.click('#mipin');await dentro('pin_actual').fill('482915');await dentro('pin_nuevo').fill('615283');await dentro('otra').fill('615284');await si();await falla('no coinciden');await dentro('otra').fill('615283');await si();await aviso('PIN cambiado');

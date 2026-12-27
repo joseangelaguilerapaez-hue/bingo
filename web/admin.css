@@ -34,7 +34,7 @@ ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 #usuarios b,.mov b{white-space:nowrap;font-variant-numeric:tabular-nums}
 #usuarios button>span{min-width:0;overflow-wrap:anywhere}
 #usuarios .inactivo{background:#ead9dc}
-#fdatos{margin:0;color:var(--gris);overflow-wrap:anywhere}
+#fdatos,#fcontacto{margin:0;color:var(--gris);overflow-wrap:anywhere}
 .saldo{font-size:38px;font-weight:700;margin:8px 0 14px;font-variant-numeric:tabular-nums}
 .tarjeta .fila+.fila{margin-top:10px}
 .mov{background:#fff;color:var(--tinta);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:start}

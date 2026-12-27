@@ -7,6 +7,7 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app import app
@@ -14,6 +15,7 @@ from servicios.monedero import monederos_descuadrados
 from servicios.usuarios import TEXTO_FALLO, crear_usuario
 
 PIN = "482915"
+MOVIL = "600000000"
 
 
 def cliente():
@@ -31,7 +33,7 @@ def entrar(nombre, pin=PIN):
 def admin(motor):
     nombre = f"Jefe {uuid4().hex[:8]}"
     with Session(motor) as s:
-        crear_usuario(s, nombre, PIN, es_administrador=True)
+        crear_usuario(s, nombre, PIN, "600000000", es_administrador=True)
         s.commit()
     c = entrar(nombre)
     c.nombre = nombre
@@ -41,7 +43,7 @@ def admin(motor):
 
 
 def alta(admin, **cambios):
-    datos = {"nombre": f"Eva {uuid4().hex[:8]}", "pin": PIN} | cambios
+    datos = {"nombre": f"Eva {uuid4().hex[:8]}", "whatsapp": MOVIL, "pin": PIN} | cambios
     r = admin.post("/usuarios", json=datos)
     assert r.status_code == 201, r.text
     return r.json()
@@ -107,7 +109,7 @@ def test_cinco_fallos_bloquean_y_el_administrador_desbloquea(admin):
     "pin", ["12345", "1234567", "abcdef", "١٢٣٤٥٧", "111111", "123456", "987654", "890123", "121212", "123123"]
 )
 def test_pin_no_admitido(admin, pin):
-    assert admin.post("/usuarios", json={"nombre": "Zoe", "pin": pin}).status_code == 409
+    assert admin.post("/usuarios", json={"nombre": "Zoe", "whatsapp": MOVIL, "pin": pin}).status_code == 409
 
 
 def test_el_pin_no_queda_en_claro(motor, admin):
@@ -131,12 +133,13 @@ def test_cambiar_mi_pin_cierra_lo_demas(admin):
 def test_altas_y_cambios(admin):
     eva = alta(admin, nombre=f"  Eva   {uuid4().hex[:6]} ", descripcion=" Prima de  José ")
     assert "  " not in eva["nombre"] and eva["descripcion"] == "Prima de José"
-    r = admin.post("/usuarios", json={"nombre": eva["nombre"].upper(), "pin": PIN})
+    r = admin.post("/usuarios", json={"nombre": eva["nombre"].upper(), "whatsapp": MOVIL, "pin": PIN})
     assert (r.status_code, r.json()["detail"]) == (409, "Ya hay un usuario con ese nombre.")
-    assert admin.post("/usuarios", json={"nombre": "a\u0000b", "pin": PIN}).status_code == 409
+    assert admin.post("/usuarios", json={"nombre": "a\u0000b", "whatsapp": MOVIL, "pin": PIN}).status_code == 409
 
     jugador = entrar(eva["nombre"])
-    cambio = {"nombre": eva["nombre"], "descripcion": "", "es_administrador": False, "activo": False}
+    cambio = {"nombre": eva["nombre"], "whatsapp": MOVIL, "descripcion": "",
+              "es_administrador": False, "activo": False}
     assert admin.put(f"/usuarios/{eva['id']}", json=cambio).json()["activo"] is False
     assert jugador.get("/yo").status_code == 401
     r = cliente().post("/sesion", json={"nombre": eva["nombre"], "pin": PIN})
@@ -144,7 +147,7 @@ def test_altas_y_cambios(admin):
 
     yo = admin.get("/yo").json()
     for mal in ({"activo": False}, {"es_administrador": False}):
-        datos = {"nombre": yo["nombre"], "es_administrador": True, "activo": True} | mal
+        datos = {"nombre": yo["nombre"], "whatsapp": MOVIL, "es_administrador": True, "activo": True} | mal
         assert admin.put(f"/usuarios/{yo['id']}", json=datos).status_code == 409
     assert admin.put("/usuarios/999999", json=cambio).status_code == 404
 
@@ -201,12 +204,12 @@ def test_dos_administradores_no_se_quitan_el_rol_a_la_vez(motor, admin):
             c.execute(text("UPDATE usuarios SET es_administrador = false"))
         nombres = [f"Dos {uuid4().hex[:8]}" for _ in range(2)]
         with Session(motor) as s:
-            ids = [crear_usuario(s, n, PIN, es_administrador=True).id for n in nombres]
+            ids = [crear_usuario(s, n, PIN, "600000000", es_administrador=True).id for n in nombres]
             s.commit()
         clientes = [entrar(n) for n in nombres]
 
         def quitar(i):
-            datos = {"nombre": nombres[1 - i], "es_administrador": False, "activo": True}
+            datos = {"nombre": nombres[1 - i], "whatsapp": MOVIL, "es_administrador": False, "activo": True}
             return clientes[i].put(f"/usuarios/{ids[1 - i]}", json=datos).status_code
 
         with ThreadPoolExecutor(2) as hilos:
@@ -226,5 +229,34 @@ def test_entradas_raras_no_rompen(admin):
 def test_un_error_de_datos_no_repite_el_pin(admin):
     r = cliente().post("/sesion", json={"nombre": "Ana", "pin": 482915})
     assert r.status_code == 422 and PIN not in r.text
+
+
+def test_whatsapp_obligatorio_y_email_opcional(admin, motor):
+    datos = {"nombre": f"Nora {uuid4().hex[:6]}", "pin": PIN}
+    for mal in ("", "  ", "12345", "912345678", "+34 912 345 678", "seis", "+0123456789", "+1"):
+        r = admin.post("/usuarios", json=datos | {"whatsapp": mal})
+        assert r.status_code == 409 and "WhatsApp" in r.json()["detail"], mal
+    assert "WhatsApp" in admin.post("/usuarios", json=datos).json()["detail"]
+    for mal in ("nora", "nora@", "a@b", "a b@c.es", "a@b..es", "<a@b.es>"):
+        r = admin.post("/usuarios", json=datos | {"whatsapp": MOVIL, "email": mal})
+        assert r.status_code == 409 and "correo" in r.json()["detail"], mal
+
+    nora = admin.post("/usuarios", json=datos | {"whatsapp": "600 00-00 00"}).json()
+    assert (nora["whatsapp"], nora["email"]) == ("+34600000000", None)
+    cambio = {"nombre": nora["nombre"], "es_administrador": False, "activo": True}
+    ruta = f"/usuarios/{nora['id']}"
+    for escrito, guardado in (
+        ("0034 700 000 000", "+34700000000"), ("+44 7700 900000", "+447700900000"),
+    ):
+        r = admin.put(ruta, json=cambio | {"whatsapp": escrito, "email": " nora@example.com "}).json()
+        assert (r["whatsapp"], r["email"]) == (guardado, "nora@example.com")
+    assert admin.put(ruta, json=cambio).status_code == 409
+    # Son datos personales: un jugador no ve ni los de otros ni la lista.
+    jugadora = entrar(nora["nombre"])
+    assert jugadora.get("/usuarios").status_code == 403
+    assert "whatsapp" not in jugadora.get("/yo").text + jugadora.get("/partida").text
+    # La base también lo exige.
+    with Session(motor) as s, pytest.raises(IntegrityError):
+        s.execute(text("INSERT INTO usuarios (nombre) VALUES ('Sin número')"))
 
 # ===== FIN DEL ARCHIVO api/tests/test_api.py =====

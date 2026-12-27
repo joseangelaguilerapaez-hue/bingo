@@ -20,8 +20,8 @@ from servicios import monedero as m
 def caso(motor):
     """(sesión, id del administrador, id del monedero de un jugador)"""
     with Session(motor) as s:
-        admin = Usuario(nombre=f"Admin {uuid4().hex[:8]}", es_administrador=True)
-        jugador = Usuario(nombre=f"Ana {uuid4().hex[:8]}")
+        admin = Usuario(nombre=f"Admin {uuid4().hex[:8]}", whatsapp="+34600000000", es_administrador=True)
+        jugador = Usuario(nombre=f"Ana {uuid4().hex[:8]}", whatsapp="+34600000000")
         s.add_all([admin, jugador])
         s.flush()
         monedero = m.crear_monedero(s, jugador.id)

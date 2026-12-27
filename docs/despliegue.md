@@ -73,7 +73,7 @@ sudo bash -c 'grep -q "^BINGO_CLAVE_PIN=" /etc/bingo/bingo.env && echo "YA EXIST
 
 ### 6. Primer administrador
 
-Pregunta el nombre y el PIN (dos veces; no se ve al escribirlo).
+Pregunta el nombre, el WhatsApp y el PIN (dos veces; no se ve al escribirlo).
 
 ```
 sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m scripts.crear_administrador'

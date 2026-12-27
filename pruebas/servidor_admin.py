@@ -25,7 +25,7 @@ from servicios.usuarios import crear_usuario
 assert url_base().database.endswith("_test"), "Solo con una base *_test"
 command.upgrade(Config(RAIZ / "api" / "alembic.ini"), "head")
 with Session(motor()) as sesion:
-    crear_usuario(sesion, "Jefe", "482915", es_administrador=True)
+    crear_usuario(sesion, "Jefe", "482915", "600000000", es_administrador=True)
     sesion.commit()
 
 todo = FastAPI()

@@ -1,6 +1,6 @@
 # Base de datos — bingo
 
-Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12-2026.
+Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12-2026. `0004` (WhatsApp y correo), programada y sin aplicar.
 
 ## 1. Decisiones
 
@@ -27,6 +27,9 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 
 - Repetir una pulsación no anota el dinero dos veces: cada operación lleva su clave única.
 - Bizum, retiradas y anulaciones solo las anota un administrador activo, y queda escrito quién.
+- El WhatsApp se guarda con prefijo (`+34600000000`); sin prefijo se entiende español. Se puede repetir entre
+  usuarios. Quien ya existía antes de la `0004` puede no tenerlo: la ficha lo avisa y hay que ponerlo para cambiar sus datos.
+- WhatsApp y correo son datos personales: solo los ven los administradores.
 - Un usuario desactivado no puede comprar cartones, pero se le puede devolver su saldo.
 
 ## 3. Tablas
@@ -35,7 +38,7 @@ Modelos en `api/db/modelos/`; migración en `api/migraciones/versions/0001_usuar
 
 | Tabla | Qué guarda |
 |---|---|
-| `usuarios` | Nombre (único, sin distinguir mayúsculas), descripción, administrador sí/no, activo sí/no |
+| `usuarios` | Nombre (único, sin distinguir mayúsculas), WhatsApp (obligatorio), correo (opcional), descripción, administrador sí/no, activo sí/no |
 | `credenciales_usuario` | Huella del PIN, fallos seguidos y bloqueo |
 | `sesiones_usuario` | Sesiones iniciadas (solo la huella del token) y cuándo caducan |
 | `monederos` | Código (`BIN-0007`, sirve de concepto del Bizum), usuario y saldo |
