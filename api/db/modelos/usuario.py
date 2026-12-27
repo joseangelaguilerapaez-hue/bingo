@@ -16,7 +16,11 @@ class Usuario(Base):
     __tablename__ = "usuarios"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    # El corto, con el que entra y el que ven los demás al jugar.
     nombre: Mapped[str] = mapped_column(String(60), nullable=False)
+    # Con apellidos. Solo lo ven él y el administrador.
+    nombre_completo: Mapped[str | None] = mapped_column(String(120))
+    # Nota del administrador: el jugador no la ve.
     descripcion: Mapped[str | None] = mapped_column(String(150))
     # Con prefijo internacional y sin espacios: +34600000000.
     whatsapp: Mapped[str | None] = mapped_column(String(16))

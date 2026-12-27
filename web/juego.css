@@ -1,5 +1,11 @@
 /* Lo propio de la partida: pantalla del jugador y de control. Se carga después de admin.css. */
 #sinred{background:var(--noche);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-weight:600}
+#arribaderecha{display:flex;gap:8px}
+#micuenta small{display:block;font-weight:400;font-size:14px;color:var(--gris)}
+#micuenta .saldo{margin:0 0 8px}
+#mctitulo{font-size:24px;margin:0}
+#mctitulo:focus{outline:0}
+#micuenta>h2{margin:0}
 .dinero{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .dinero p{margin:0}
 .dinero b{display:block;font-size:24px;font-variant-numeric:tabular-nums}

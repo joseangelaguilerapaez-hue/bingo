@@ -5,6 +5,7 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 (motes, `docs/motes.md`), también el 27-12-2026.
 `0008` (voz propia, `docs/motes.md`), el mismo día.
 `0009` (cartones en automático y despistes, `docs/partidas.md`), también el 27-12-2026.
+`0010` (nombre completo de los usuarios), programada y sin aplicar.
 
 ## 1. Decisiones
 
@@ -64,7 +65,10 @@ movimientos y anular dos veces el mismo.
 
 ## 4. Acceso
 
-- Se entra con nombre (sin distinguir mayúsculas) y PIN. Se rechazan los PIN de cifras iguales, seguidas o repetidas.
+- `usuarios.nombre` es el usuario: corto, con él se entra y es el que ven los demás. `nombre_completo` (opcional, con apellidos) solo lo ven él
+  y el administrador. `descripcion` es una nota del administrador: el jugador no la ve (José, 27-12-2026).
+- En «Mi cuenta» cada uno cambia su nombre completo, WhatsApp, correo y PIN. El usuario, solo el administrador.
+- Se entra con el usuario (sin distinguir mayúsculas) y PIN. Se rechazan los PIN de cifras iguales, seguidas o repetidas.
 - El PIN se sella con `BINGO_CLAVE_PIN` (del servidor, nunca en la base) y se deriva con scrypt.
 - Cinco fallos seguidos bloquean 15 minutos. El mensaje es siempre el mismo: no revela qué nombres existen.
 - La sesión dura 30 días, en una cookie `HttpOnly`, `Secure` y `SameSite=Strict`. Cambiar el PIN o desactivar a alguien cierra las suyas.

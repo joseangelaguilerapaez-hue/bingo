@@ -20,11 +20,11 @@ $('salir').onclick=async()=>{try{await api('DELETE','/sesion');yo=null;++turno;u
 async function verLista(){const t=++turno,d=await api('GET','/usuarios');if(t!==turno)return;ficha=mensaje=null;usuarios=d.usuarios;$('total').textContent=euros(d.total);$('reparto').textContent=`Monederos ${euros(d.monederos)} · Acumulado ${euros(d.acumulado)}`+(Number(d.en_juego)?` · Partida en juego ${euros(d.en_juego)}`:'');pintarLista();mostrar('lista')}
 const llano=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function pintarLista(){const q=llano($('buscar').value.trim());
-  const v=usuarios.filter(u=>llano(`${u.nombre} ${u.codigo} ${u.descripcion??''} ${u.whatsapp??''} ${u.email??''}`).includes(q));
+  const v=usuarios.filter(u=>llano(`${u.nombre} ${u.nombre_completo??''} ${u.codigo} ${u.descripcion??''} ${u.whatsapp??''} ${u.email??''}`).includes(q));
   $('usuarios').replaceChildren(...v.map(u=>{const li=nodo('li'),b=nodo('button',null,u.activo?'':'inactivo'),s=nodo('span',u.nombre);
     s.append(nodo('span',datos(u)));b.append(s,nodo('b',euros(u.saldo)));b.onclick=()=>abrir(u.id);li.append(b);return li}));
   $('vacio').hidden=v.length>0}
-const datos=u=>[u.codigo,!u.whatsapp&&'Falta el WhatsApp',u.descripcion,u.es_administrador?'Administrador':u.gestor_juego&&'Gestor del juego',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
+const datos=u=>[u.nombre_completo,u.codigo,!u.whatsapp&&'Falta el WhatsApp',u.descripcion,u.es_administrador?'Administrador':u.gestor_juego&&'Gestor del juego',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
 $('buscar').oninput=pintarLista;
 $('volver').onclick=()=>verLista().then(()=>$('ltitulo').focus({preventScroll:true})).catch(x=>avisar(x.message));
 const abrir=id=>verFicha(id).then(()=>$('fnombre').focus({preventScroll:true})).catch(x=>avisar(x.message));
@@ -91,13 +91,13 @@ function anular(m){const u=ficha,clave=crypto.randomUUID();ventana({titulo:'Anul
   accion:async v=>{await api('POST',`/movimientos/${m.id}/anular`,{clave,concepto:v.concepto});return refrescar(u.id,'Movimiento anulado.')}})}
 
 // Usuarios
-const NOMBRE=v=>['nombre','Nombre (con él entra)',{maxlength:60,autocomplete:'off',required:true},v],DESCRIPCION=v=>['descripcion','Descripción (opcional)',{maxlength:150,autocomplete:'off'},v],
+const NOMBRE=v=>['nombre','Usuario (corto: con él entra y se le ve jugando)',{maxlength:60,autocomplete:'off',required:true},v],COMPLETO=v=>['nombre_completo','Nombre completo (opcional)',{maxlength:120,autocomplete:'off'},v],DESCRIPCION=v=>['descripcion','Descripción (opcional, solo la ves tú)',{maxlength:150,autocomplete:'off'},v],
   WHATSAPP=v=>['whatsapp','WhatsApp (obligatorio)',{type:'tel',maxlength:30,autocomplete:'off',required:v!==null,placeholder:'600 000 000'},v],EMAIL=v=>['email','Correo (opcional)',{type:'email',maxlength:254,autocomplete:'off'},v],
   GESTOR=v=>['gestor_juego','Gestor del juego: puede parar y seguir la partida',{type:'checkbox'},v],
   ADMIN=v=>['es_administrador','Es administrador',{type:'checkbox'},v];
-$('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),WHATSAPP(),EMAIL(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],GESTOR(false),ADMIN(false)],
+$('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),COMPLETO(),WHATSAPP(),EMAIL(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],GESTOR(false),ADMIN(false)],
   accion:async v=>{const u=await api('POST','/usuarios',v);return refrescar(u.id,`Creado ${u.nombre}. Su código para el Bizum es ${u.codigo}.`)}});
-$('editar').onclick=()=>{const u=ficha;ventana({titulo:'Cambiar datos',boton:'Guardar',campos:[NOMBRE(u.nombre),WHATSAPP(u.whatsapp),EMAIL(u.email),DESCRIPCION(u.descripcion),GESTOR(u.gestor_juego),ADMIN(u.es_administrador),['activo','Activo (puede entrar y jugar)',{type:'checkbox'},u.activo]],
+$('editar').onclick=()=>{const u=ficha;ventana({titulo:'Cambiar datos',boton:'Guardar',campos:[NOMBRE(u.nombre),COMPLETO(u.nombre_completo),WHATSAPP(u.whatsapp),EMAIL(u.email),DESCRIPCION(u.descripcion),GESTOR(u.gestor_juego),ADMIN(u.es_administrador),['activo','Activo (puede entrar y jugar)',{type:'checkbox'},u.activo]],
   accion:async v=>{await api('PUT',`/usuarios/${u.id}`,v);return refrescar(u.id,'Datos guardados.')}})};
 $('nuevopin').onclick=()=>{const u=ficha;if(u.id===yo.id)return cambiarMiPin();ventana({titulo:`PIN nuevo para ${u.nombre}`,texto:'Se cerrarán sus sesiones y tendrá que entrar con el PIN nuevo.',boton:'Poner PIN',campos:[['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}]],
   accion:async v=>{await api('PUT',`/usuarios/${u.id}/pin`,v);return refrescar(u.id,`PIN cambiado. Díselo a ${u.nombre}.`)}})};

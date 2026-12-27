@@ -58,7 +58,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET"),
                 ("/voz", "GET"), ("/voz/{grabacion_id}.wav", "GET")}
     propias = {
-        ("/yo", "GET"), ("/yo/pin", "POST"), ("/partidas/{partida_id}/automatico", "POST"),
+        ("/yo", "GET"), ("/yo", "PUT"), ("/yo/pin", "POST"), ("/partidas/{partida_id}/automatico", "POST"),
         ("/partidas/{partida_id}/despistes", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
         ("/mensajes/{mensaje_id}/leido", "POST"), ("/mensajes/{mensaje_id}/respuesta", "POST"),
@@ -76,7 +76,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1
-    assert vistas == 39
+    assert vistas == 40
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
@@ -218,7 +218,7 @@ def test_altas_y_cambios(admin):
     eva = alta(admin, nombre=f"  Eva   {uuid4().hex[:6]} ", descripcion=" Prima de  José ")
     assert "  " not in eva["nombre"] and eva["descripcion"] == "Prima de José"
     r = admin.post("/usuarios", json={"nombre": eva["nombre"].upper(), "whatsapp": MOVIL, "pin": PIN})
-    assert (r.status_code, r.json()["detail"]) == (409, "Ya hay un usuario con ese nombre.")
+    assert (r.status_code, r.json()["detail"]) == (409, "Ese usuario ya existe.")
     assert admin.post("/usuarios", json={"nombre": "a\u0000b", "whatsapp": MOVIL, "pin": PIN}).status_code == 409
 
     jugador = entrar(eva["nombre"])
@@ -315,6 +315,26 @@ def test_un_error_de_datos_no_repite_el_pin(admin):
     assert r.status_code == 422 and PIN not in r.text
 
 
+def test_mis_datos(admin):
+    eva = alta(admin, nombre_completo="  Eva   Ruiz Gómez ", descripcion="Nota del jefe")
+    assert eva["nombre_completo"] == "Eva Ruiz Gómez"
+    ella = entrar(eva["nombre"])
+    yo = ella.get("/yo").json()
+    assert (yo["nombre_completo"], yo["whatsapp"], yo["email"]) == ("Eva Ruiz Gómez", "+34600000000", None)
+    assert "descripcion" not in yo, "es la nota del administrador"
+    mios = {"nombre_completo": "Eva Ruiz Peña", "whatsapp": "611 111 111", "email": "eva@example.com"}
+    # Lo que no es suyo se ignora: ni usuario, ni rol, ni nota.
+    r = ella.put("/yo", json=mios | {"nombre": "Otra", "es_administrador": True, "descripcion": "x", "activo": False})
+    assert r.status_code == 200 and r.json()["whatsapp"] == "+34611111111"
+    ahora = next(u for u in admin.get("/usuarios").json()["usuarios"] if u["id"] == eva["id"])
+    assert ahora == eva | {"nombre_completo": "Eva Ruiz Peña", "whatsapp": "+34611111111", "email": "eva@example.com"}
+    for mal in ({"whatsapp": ""}, {"whatsapp": "123"}, {"email": "eva"}, {"nombre_completo": "a" * 121}):
+        assert ella.put("/yo", json=mios | mal).status_code == 409, mal
+    assert ella.get("/yo").json()["nombre_completo"] == "Eva Ruiz Peña"
+    assert ella.put("/yo", json=mios | {"nombre_completo": " "}).json()["nombre_completo"] is None
+    assert "nombre_completo" not in ella.get("/partida").text
+
+
 def test_whatsapp_obligatorio_y_email_opcional(admin, motor):
     datos = {"nombre": f"Nora {uuid4().hex[:6]}", "pin": PIN}
     for mal in ("", "  ", "12345", "912345678", "+34 912 345 678", "seis", "+0123456789", "+1"):
@@ -338,7 +358,7 @@ def test_whatsapp_obligatorio_y_email_opcional(admin, motor):
     # Son datos personales: un jugador no ve ni los de otros ni la lista.
     jugadora = entrar(nora["nombre"])
     assert jugadora.get("/usuarios").status_code == 403
-    assert "whatsapp" not in jugadora.get("/yo").text + jugadora.get("/partida").text
+    assert "whatsapp" not in jugadora.get("/partida").text
     # La base también lo exige.
     with Session(motor) as s, pytest.raises(IntegrityError):
         s.execute(text("INSERT INTO usuarios (nombre) VALUES ('Sin número')"))

@@ -48,6 +48,12 @@ class Entrada(BaseModel):
     pin: str = Field(max_length=20)
 
 
+class MisDatos(BaseModel):
+    nombre_completo: str | None = Field(None, max_length=500)
+    whatsapp: str = Field(max_length=50)
+    email: str | None = Field(None, max_length=500)
+
+
 class CambioPin(BaseModel):
     pin_actual: str = Field(max_length=20)
     pin_nuevo: str = Field(max_length=20)
@@ -86,6 +92,13 @@ def yo(usuario: Actual, base: Base):
     return _yo(base, usuario)
 
 
+@rutas.put("/yo")
+def cambiar_mis_datos(datos: MisDatos, usuario: Actual, base: Base):
+    u.cambiar_mis_datos(base, usuario, datos.nombre_completo, datos.whatsapp, datos.email)
+    base.commit()
+    return _yo(base, usuario)
+
+
 @rutas.post("/yo/pin", status_code=204)
 def cambiar_mi_pin(datos: CambioPin, usuario: Actual, respuesta: Response, base: Base):
     # Pasa por el mismo control de fallos que la entrada.
@@ -107,6 +120,9 @@ def _yo(base: Session, usuario: Usuario) -> dict:
     return {
         "id": usuario.id,
         "nombre": usuario.nombre,
+        "nombre_completo": usuario.nombre_completo,
+        "whatsapp": usuario.whatsapp,
+        "email": usuario.email,
         "es_administrador": usuario.es_administrador,
         "gestor_juego": usuario.gestor_juego,
         "codigo": monedero.codigo,
