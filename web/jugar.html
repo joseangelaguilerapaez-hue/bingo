@@ -38,7 +38,7 @@
   <section id="marcha" hidden>
     <div class="bolas"><b id="ultima" class="bola" aria-live="polite"></b><div><p id="estado"></p><ul id="previas" aria-label="Números anteriores"></ul></div><button id="arriba" hidden></button><button id="altavoz" aria-pressed="false" aria-label="Oír los números" title="Oír los números" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/><path class="ondas" d="M15 8.5a5 5 0 0 1 0 7M17.5 5.5a9 9 0 0 1 0 13"/><path class="mudo" d="M16 9l6 6M22 9l-6 6"/></svg></button></div>
     <p id="mote" hidden></p>
-    <div class="fila"><button id="linea" class="oscuro">¡Línea!</button><button id="bingo" class="principal">¡Bingo!</button></div>
+    <div id="cantes" class="fila"><button id="linea" class="oscuro">¡Línea!</button><button id="bingo" class="principal">¡Bingo!</button></div>
   </section>
 
   <section id="resultado" class="tarjeta" hidden><h2 id="rtitulo"></h2><p id="rtexto"></p></section>
@@ -55,6 +55,10 @@
   </section>
   <p id="nada" hidden>No hay ninguna partida abierta. Cuando se abra, aparecerá aquí.</p>
 
+  <div id="ayudas" hidden>
+    <label class="marca"><input type="checkbox" id="automatico"> <span>Automático en todos <small id="tauto"></small></span></label>
+    <button id="despiste" class="suave">Me he despistado</button>
+  </div>
   <div id="cartones" aria-label="Tus cartones"></div>
   <details id="salidos" hidden><summary>Números que han salido</summary><p></p></details>
 

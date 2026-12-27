@@ -3,7 +3,8 @@
 Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12-2026. `0004` (WhatsApp y correo) y `0005`
 (mensajes, `docs/mensajes.md`), el 27-12-2026. `0006` (gestor del juego) y `0007`
 (motes, `docs/motes.md`), también el 27-12-2026.
-`0008` (voz propia, `docs/motes.md`), programada y sin aplicar.
+`0008` (voz propia, `docs/motes.md`), el mismo día.
+`0009` (cartones en automático y despistes, `docs/partidas.md`), programada y sin aplicar.
 
 ## 1. Decisiones
 

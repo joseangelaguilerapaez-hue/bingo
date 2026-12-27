@@ -5,7 +5,7 @@ from db.modelos.mensaje import Mensaje, MensajeElegida, MensajeOpcion, MensajeUs
 from db.modelos.monedero import Monedero, MovimientoMonedero, TipoMovimiento
 from db.modelos.mote import Mote
 from db.modelos.partida import (
-    Acumulado, BolaPartida, Cante, Carton, MovimientoAcumulado, Partida,
+    Acumulado, BolaPartida, Cante, Carton, Despiste, MovimientoAcumulado, Partida,
 )
 from db.modelos.usuario import CredencialUsuario, SesionUsuario, Usuario
 
@@ -15,6 +15,7 @@ __all__ = [
     "Cante",
     "Carton",
     "CredencialUsuario",
+    "Despiste",
     "Grabacion",
     "Mensaje",
     "MensajeElegida",

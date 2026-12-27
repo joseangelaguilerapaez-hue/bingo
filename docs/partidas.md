@@ -16,7 +16,17 @@ Las reglas las decidió José ese día.
 - **Ganar el acumulado:** cartón completo en 60 bolas o menos (configurable), cantado como mucho una bola
   después: al cantar casi siempre ha salido ya otra. Se gana el que había antes de esa partida.
 - **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
-  avisa de errores u olvidos. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
+  avisa de errores u olvidos si no se lo piden. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
+- **Me he despistado:** botón que deja tachado justo lo que ha salido y dice cuántos faltaban y cuántos sobraban (José, 27-12-2026).
+  Solo toca lo tachado en ese móvil: no canta. Cada jugador tiene un número por partida (3 si no se cambia al abrirla; con 0 no hay botón).
+  Los cuenta el servidor (tabla `despistes`, migración `0009`). Si estaba todo bien, no gasta.
+- **Automático:** se elige cartón a cartón, con la casilla de su izquierda, o todos con la de arriba (José, 27-12-2026). Así, con 6, se
+  pueden dejar los 3 últimos solos y jugar a mano los 3 primeros. Un cartón en automático se tacha solo y canta el servidor, aunque el
+  móvil esté apagado (`cartones.automatico`, migración `0009`). Vale para esa partida: en la siguiente, los cartones empiezan a mano.
+  Canta justo antes de sacar el número siguiente, para que se oiga entero el último, o en cuanto otro canta lo mismo. A partir de ahí,
+  las reglas de siempre: gana la bola más temprana. El cante es del jugador: como al pulsar el botón, valen todos sus cartones.
+  Antes de empezar se pone y se quita gratis. Con la partida en marcha, quitarlo gasta siempre un despiste (uno por pulsación, sean uno
+  o todos), porque deja los cartones bien tachados; sin despistes, sigue puesto hasta que acabe.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
@@ -25,7 +35,7 @@ Las reglas las decidió José ese día.
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
 - Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`).
-- Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.
+- Precio, porcentaje, límite, segundos y despistes quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
 
@@ -37,6 +47,7 @@ Las reglas las decidió José ese día.
 | `bolas_partida` | Detalle: cada bola que sale, con su número de orden y la hora. No se puede repetir ni el orden ni el número |
 | `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su dueño y la compra |
 | `cantes` | Quién cantó qué, con cuántas bolas, con qué número lo completó, si era correcto y cuánto cobró |
+| `despistes` | Cuántas veces ha pulsado cada jugador «Me he despistado» |
 | `acumulado` | El saldo del acumulado: una sola fila |
 | `movimientos_acumulado` | Su histórico, que no se puede editar ni borrar |
 

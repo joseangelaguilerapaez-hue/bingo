@@ -25,6 +25,7 @@ class Reglas(BaseModel):
     minutos: int = Field(default=0, ge=0, le=60)
     control: UUID
     motes: bool = True
+    despistes: int = Field(default=3, ge=0, le=90)
 
 
 class Pantalla(BaseModel):
@@ -36,6 +37,17 @@ class Pantalla(BaseModel):
 class Compra(BaseModel):
     cantidad: int = Field(ge=1, le=p.MAXIMO_CARTONES)
     clave: UUID
+
+
+class Despiste(BaseModel):
+    orden: int = Field(ge=1, le=90)
+
+
+class Automatico(BaseModel):
+    """Sin «carton», todos los suyos."""
+
+    activo: bool
+    carton: int | None = Field(default=None, ge=0, lt=p.MAXIMO_CARTONES)
 
 
 class CanteNuevo(BaseModel):
@@ -68,11 +80,23 @@ def cantar(partida_id: IdPartida, datos: CanteNuevo, usuario: Actual, base: Base
     return _guardar(base, usuario) | {"correcto": correcto}
 
 
+@rutas.post("/partidas/{partida_id}/despistes")
+def despistarse(partida_id: IdPartida, datos: Despiste, usuario: Actual, base: Base):
+    p.despistarse(base, partida_id, usuario.id, datos.orden)
+    return _guardar(base, usuario)
+
+
+@rutas.post("/partidas/{partida_id}/automatico")
+def automatico(partida_id: IdPartida, datos: Automatico, usuario: Actual, base: Base):
+    p.poner_automatico(base, partida_id, usuario.id, datos.activo, datos.carton)
+    return _guardar(base, usuario)
+
+
 @rutas.post("/partidas", status_code=201)
 def abrir(datos: Reglas, admin: Admin, base: Base):
     p.abrir(
         base, admin.id, datos.precio, datos.porcentaje, datos.limite, datos.segundos, datos.minutos,
-        str(datos.control), datos.motes,
+        str(datos.control), datos.motes, datos.despistes,
     )
     return _guardar(base, admin)
 

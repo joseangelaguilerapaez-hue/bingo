@@ -31,7 +31,8 @@ const Canto=(()=>{
     const t=++turno;canta=true;despierta(true);pinta();await decir(saludo);
     while(t===turno){
       const bolas=()=>partida().bolas;
-      if(dichas>=90){detener();pinta();decir('fin');return}
+      // Con los 90 fuera, puede que alguien en automático tenga bingo.
+      if(dichas>=90){await Juego.hacer('bola',{orden:91,control:esta},6000).catch(()=>{});if(t!==turno)return;detener();pinta();decir('fin');return}
       aMedias=true;
       if(bolas().length<=dichas){
         try{await Juego.hacer('bola',{orden:dichas+1,control:esta},6000)}

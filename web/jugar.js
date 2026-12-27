@@ -32,6 +32,12 @@ Juego.pintar=d=>{
     const canta=t=>p.cantes.some(c=>c.mio&&c.tipo===t&&c.correcto&&e==='ESPERA');
     $('linea').disabled=ocupado||!mios||!b.length||p.linea_cantada||canta('LINEA')||p.espera?.tipo==='BINGO';
     $('bingo').disabled=ocupado||!mios||!b.length||canta('BINGO')||p.espera?.tipo==='LINEA'}
+  // Los cartones en automático los canta el servidor, aunque este móvil esté apagado.
+  const autos=d.automaticos??[],solos=autos.filter(Boolean).length,todos=mios>0&&solos===mios,x=p?.despistes,q=quedanDespistes(),abiertos=viva||e==='ABIERTA';
+  $('cantes').hidden=todos;$('ayudas').hidden=!mios||!abiertos||!d.automaticos;$('automatico').disabled=ocupado||viva&&todos&&!q;
+  if(!ocupado){$('automatico').checked=todos;$('automatico').indeterminate=solos>0&&!todos}
+  $('tauto').textContent=!viva||!solos?'Se tachan y se cantan solos':q?'Quitarlo gasta un despiste':'Ya no se puede quitar';
+  $('despiste').hidden=!viva||todos||!x?.limite;$('despiste').disabled=ocupado||!q;$('despiste').textContent=q?`Me he despistado (${q})`:'Sin más despistes';
   pintarEspera();
   // Lo que ha pasado
   const linea=p?.linea_cantada?premios(p,'LINEA'):'',bingo=e==='TERMINADA'?premios(p,'BINGO'):'';
@@ -59,7 +65,7 @@ function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=
 function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 
-// Los cartones los tacha el jugador con el dedo; el sistema no ayuda y solo comprueba al cantar.
+// Los cartones los tacha el jugador con el dedo; el sistema solo ayuda en automático o si pulsa «Me he despistado».
 // Lo tachado («cartón-casilla») se guarda en este móvil, para no perderlo al recargar.
 let dibujo='',marcas=new Set(),claveMarcas='';
 const CLAVE_MARCAS='bingo-tachados';
@@ -67,19 +73,46 @@ function pintarCartones(d,estado){
   const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
   if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
   $('cartones').classList.toggle('quietos',!enMarcha());
-  const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma===dibujo)return;dibujo=firma;
+  const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma!==dibujo){dibujo=firma;
   $('cartones').replaceChildren(...(estado==='CANCELADA'?[]:d.cartones).map((c,i)=>{
-    const t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(nodo('caption',`Cartón ${i+1}`),cuerpo);
+    const t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(cuerpo);
     for(let f=0;f<3;f++){const tr=nodo('tr');cuerpo.append(tr);
       for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';continue}
-        const b=nodo('button',c[k]);b.type='button';b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b,`${i}-${k}`);td.append(b)}
+        const b=nodo('button',c[k]);b.type='button';b.dataset.casilla=`${i}-${k}`;b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b);td.append(b)}
       filaCompleta(tr)}
-    return t}))}
+    const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${i+1} en automático`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
+    caja.append(nodo('p',`Cartón ${i+1}`),l,t);return caja}))}
+  // El automático de cada cartón, a su izquierda. Los que van solos se ponen al día.
+  const viva=enMarcha(),q=quedanDespistes();
+  [...$('cartones').children].forEach((caja,i)=>{const si=!!d.automaticos?.[i],a=caja.querySelector('input');caja.classList.toggle('va-solo',si);if(!ocupado)a.checked=si;
+    a.disabled=ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q});
+  if(viva||estado==='TERMINADA')corregir(b=>vaSolo(b))}
+const vaSolo=b=>!!Juego.datos.automaticos?.[+b.dataset.casilla.split('-')[0]];
+// Los números que faltan por tachar y los que sobran. «corregir» deja tachado justo lo que ha salido.
+function malTachados(cuales=()=>true){const salidos=new Set(Juego.datos.partida.bolas);
+  return[...$('cartones').querySelectorAll('button')].filter(cuales).map(b=>({b,n:+b.textContent,falta:salidos.has(+b.textContent)})).filter(x=>x.falta!==marcas.has(x.b.dataset.casilla))}
+function corregir(cuales){const f=malTachados(cuales);for(const x of f)marcar(x.b,x.falta);if(f.length)guardarMarcas();return f}
 function filaCompleta(tr){tr.className=tr.querySelector('[aria-pressed=false]')?'':'linea'}
-function tachar(b,casilla){if(!enMarcha())return;
-  const si=!marcas.has(casilla);if(si)marcas.add(casilla);else marcas.delete(casilla);
-  b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'));
-  try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
+function tachar(b){if(!enMarcha()||vaSolo(b))return;marcar(b,!marcas.has(b.dataset.casilla));guardarMarcas()}
+function marcar(b,si){marcas[si?'add':'delete'](b.dataset.casilla);b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'))}
+function guardarMarcas(){try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
+const quedanDespistes=()=>{const x=Juego.datos?.partida?.despistes;return x?Math.max(0,x.limite-x.usados):0};
+// Quitarlo en plena partida gasta un despiste: si no, ponerlo y quitarlo corregiría los cartones gratis.
+// «cual»: un cartón (0, 1, 2…) o, sin él, todos.
+function cambiarAutomatico(casilla,cual){
+  const activo=casilla.checked,q=quedanDespistes(),que=cual===undefined?'en todos los cartones':`en el cartón ${cual+1}`;
+  if(enMarcha()&&!confirm(!activo?`¿Quitar el automático ${que}? Gasta un despiste. Te ${q>1?'quedan':'queda'} ${q}.`:`¿Poner el automático ${que}? `+(q?'Quitarlo antes de que acabe la partida gasta un despiste.':'No te quedan despistes: no podrás quitarlo hasta que acabe la partida.'))){Juego.pintar(Juego.datos);return}
+  accion(()=>Juego.hacer('automatico',{activo,carton:cual}))}
+$('automatico').onchange=e=>cambiarAutomatico(e.target);
+// Solo gasta si hay algo que corregir. La cuenta la lleva el servidor; repetir tras un corte no gasta otro.
+let despiste=null;
+$('despiste').onclick=()=>{if(!enMarcha())return;
+  if(!malTachados().length)return avisarUnRato('Lo llevas todo bien tachado. No has gastado ningún despiste.');
+  accion(async()=>{const p=Juego.datos.partida;if(despiste?.de!==claveMarcas)despiste={de:claveMarcas,orden:p.despistes.usados+1};
+    try{await Juego.hacer('despistes',{orden:despiste.orden})}catch(x){if(x.codigo&&x.codigo<500)despiste=null;throw x}
+    despiste=null;if(!yo)return;const c=corregir(),f=c.filter(x=>x.falta).map(x=>x.n),s=c.filter(x=>!x.falta).map(x=>x.n);
+    const cuales=n=>{const u=[...new Set(n)].sort((a,b)=>a-b);return u.length>8?'':`: ${u.length>1?'los números':'el'} ${lista(u)}`};
+    avisarUnRato([f.length&&`${f.length>1?'Te faltaban':'Te faltaba'} ${f.length} por tachar${cuales(f)}.`,s.length&&`${s.length>1?'Te sobraban':'Te sobraba'} ${s.length}${cuales(s)}.`].filter(Boolean).join(' '))})};
 
 async function accion(f){if(ocupado)return;ocupado=true;avisar('');Juego.pintar(Juego.datos);
   try{await f()}catch(x){if(yo)avisar(x.message)}finally{ocupado=false;if(yo&&Juego.datos)Juego.pintar(Juego.datos)}}

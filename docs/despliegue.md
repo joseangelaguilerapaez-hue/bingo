@@ -11,6 +11,7 @@ El 27-12-2026 se instalaron el WhatsApp y el correo de los usuarios y los mensaj
 migraciones `0004` y `0005`. La copia de cada noche ya ha funcionado sola.
 El mismo día, dirigir la partida desde la pantalla de juego y el altavoz de los jugadores (`481cf1f`),
 y el gestor del juego y los motes (`docs/motes.md`): migraciones `0006` y `0007` (`596ba83`).
+Por último, la voz propia: migración `0008` y sitio de Nginx (`08dc20e`). Pendiente de probar con un micrófono de verdad.
 
 | Qué | Dónde |
 |---|---|
