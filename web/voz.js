@@ -20,26 +20,34 @@ async function cargar(id){
   const abrir=async()=>{const datos=await fetch(`voz-${id}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
     return audio.decodeAudioData(datos)};
   pistas[id]??=abrir().catch(()=>{delete pistas[id];return null});return pistas[id]}
-function preparar(){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();cargar(esGrabada()?voz:propias()[0][0])}catch(e){}}
+function preparar(){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();cargar(esGrabada()?voz:propias()[0][0]);if(esGrabada()&&conMotes())cargar('motes-'+voz)}catch(e){}}
 let habla=0;
 function callar(){habla++;try{speechSynthesis.cancel()}catch(e){}try{sonando?.stop()}catch(e){}sonando=null}
-async function grabacion(k,h,id){if(!audio)preparar();let p=await cargar(id);
+async function grabacion(k,h,id,mote){if(!audio)preparar();let p=await cargar(id);
   if(!p&&id!==VOCES[0][0]){nota('No se ha podido cargar esa voz.');id=VOCES[0][0];p=await cargar(id)}
   if(!p||h!==habla)return;
   // El móvil puede cortar el audio (una llamada, la pantalla bloqueada): si no vuelve, se avisa a quien canta.
   if(audio.state!=='running'){await Promise.race([audio.resume().catch(()=>{}),new Promise(f=>setTimeout(f,1000))]);if(h!==habla)return;if(audio.state!=='running')return false}
-  await new Promise(fin=>{sonando=audio.createBufferSource();sonando.buffer=p;sonando.connect(audio.destination);sonando.onended=fin;sonando.start(0,...POS[id][k]);setTimeout(fin,POS[id][k][1]*1000+400)})}
-function delMovil(k){return new Promise(fin=>{let listo=false,empezo=false;const acabar=v=>{if(!listo){listo=true;fin(v)}};
-  try{frase=new SpeechSynthesisUtterance(FRASES[lengua][k]);frase.lang=LOCAL[lengua];frase.rate=.95;
+  await sonar(p,POS[id][k]);
+  // Los motes van en otra grabación. Los que no están grabados (los añade el administrador) solo se ven escritos.
+  const trozo=mote&&POS_MOTES[id]?.[mote.toLowerCase()];if(!trozo||h!==habla)return;
+  const m=await Promise.race([cargar('motes-'+id),new Promise(f=>setTimeout(f,3000))]);if(m&&h===habla)await sonar(m,trozo)}
+const sonar=(p,trozo)=>new Promise(fin=>{sonando=audio.createBufferSource();sonando.buffer=p;sonando.connect(audio.destination);sonando.onended=fin;sonando.start(0,...trozo);setTimeout(fin,trozo[1]*1000+400)});
+function delMovil(k,mote){return new Promise(fin=>{let listo=false,empezo=false;const acabar=v=>{if(!listo){listo=true;fin(v)}};
+  try{frase=new SpeechSynthesisUtterance(FRASES[lengua][k]+(mote?` ¡${mote[0].toUpperCase()+mote.slice(1)}!`:''));frase.lang=LOCAL[lengua];frase.rate=.95;
     const v=delTelefono(),una=v.find(x=>'m:'+x.voiceURI===voz)||v.find(x=>x.lang.replace('_','-').startsWith(LOCAL[lengua]))||v[0];if(una){frase.voice=una;frase.lang=una.lang}
     frase.onstart=()=>{empezo=true};frase.onend=()=>acabar(true);frase.onerror=()=>acabar(empezo);
     speechSynthesis.speak(frase);setTimeout(()=>empezo||acabar(false),4000);setTimeout(()=>acabar(true),9000)}catch(e){acabar(false)}})}
 // Devuelve false si no ha podido sonar.
-async function decir(k){k=String(k);callar();const h=habla;let id=voz;
-  if(!esGrabada()){if(await delMovil(k)){fallos=0;return}if(h!==habla)return;
+async function decir(k){k=String(k);callar();const h=habla,mote=moteDe(k);let id=voz;
+  if(!esGrabada()){if(await delMovil(k,mote)){fallos=0;return}if(h!==habla)return;
     id=propias()[0][0];if(++fallos>1){voz=id;listarVoces();nota('La voz del móvil no responde aquí: suena una grabada.')}
     try{speechSynthesis.cancel()}catch(e){}}
-  return grabacion(k,h,id)}
+  return grabacion(k,h,id,mote)}
+
+// El mote de ese número en esta partida. Solo se dice en español.
+const moteDe=k=>lengua==='es'&&typeof Juego!=='undefined'&&Juego.datos?.partida?.motes?.[k]||'';
+const conMotes=()=>lengua==='es'&&typeof Juego!=='undefined'&&!!Juego.datos?.partida?.motes;
 
 // Selectores
 function guardarVoz(){try{localStorage.setItem(CLAVE_VOZ,JSON.stringify({voz,lengua,ritmo:$('ritmo').value}))}catch(e){}}

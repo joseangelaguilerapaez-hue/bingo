@@ -9,6 +9,7 @@
 <script src="comun.js" defer></script>
 <script src="admin.js" defer></script>
 <script src="mensajes.js" defer></script>
+<script src="motes.js" defer></script>
 </head>
 <body>
 <header><h1>Administración del bingo</h1><button id="salir" class="suave" hidden>Salir</button></header>
@@ -35,6 +36,7 @@
   <p id="vacio" hidden>No hay nadie con ese nombre o código.</p>
   <div class="fila"><a class="boton oscuro" href="control">Pantalla de control</a><a class="boton oscuro" href="jugar.html">Jugar</a></div>
   <button id="irmensajes" class="oscuro">Mensajes, preguntas y encuestas</button>
+  <button id="irmotes" class="suave">Motes de las bolas</button>
   <a class="boton suave" href="papel.html">Jugar con cartones de papel</a>
   <button id="mipin" class="suave">Cambiar mi PIN</button>
 </main>
@@ -97,6 +99,15 @@
   <h2>Personas</h2>
   <p id="ayudawa">«Avisar» abre tu WhatsApp con el aviso ya escrito. Solo tienes que enviarlo.</p>
   <ul id="personas"></ul>
+</main>
+
+<main id="motes" hidden>
+  <button class="suave alista">← Usuarios</button>
+  <h2 id="titulomotes" tabindex="-1">Motes de las bolas</h2>
+  <p>Toca un mote para cambiarlo o quitarlo. Si un número tiene varios, en cada partida sale uno.</p>
+  <input id="buscarmote" type="search" placeholder="Buscar por número o mote" aria-label="Buscar por número o mote">
+  <ul id="losmotes"></ul>
+  <p id="sinmotes" hidden>No hay ninguno así.</p>
 </main>
 
 <dialog id="ventana" aria-labelledby="vtitulo">

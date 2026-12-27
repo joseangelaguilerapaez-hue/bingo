@@ -24,6 +24,7 @@ Las reglas las decidió José ese día.
 - Si cantan varios, gana quien lo completó con la bola más temprana. Solo se reparte si lo completaron con la misma (José, 26-12-2026).
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
+- Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`).
 - Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
@@ -78,7 +79,7 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 |---|---|
 | `/` (`jugar.html`) | Jugador: comprar, seguir la partida, cantar, su monedero y su PIN. El administrador juega aquí y además la dirige |
 | `/control` | Control: abrir la partida, cantar los números, premios. Solo administradores |
-| `/admin.html` | Usuarios y monederos |
+| `/admin.html` | Usuarios, monederos, mensajes y motes |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |
 
 <!-- ===== FIN DEL ARCHIVO docs/partidas.md ===== -->

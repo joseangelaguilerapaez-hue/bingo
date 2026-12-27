@@ -24,6 +24,7 @@ class Reglas(BaseModel):
     segundos: int = Field(ge=3, le=60)
     minutos: int = Field(default=0, ge=0, le=60)
     control: UUID
+    motes: bool = True
 
 
 class Pantalla(BaseModel):
@@ -71,7 +72,7 @@ def cantar(partida_id: IdPartida, datos: CanteNuevo, usuario: Actual, base: Base
 def abrir(datos: Reglas, admin: Admin, base: Base):
     p.abrir(
         base, admin.id, datos.precio, datos.porcentaje, datos.limite, datos.segundos, datos.minutos,
-        str(datos.control),
+        str(datos.control), datos.motes,
     )
     return _guardar(base, admin)
 

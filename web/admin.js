@@ -60,14 +60,14 @@ $('ventana').onclose=async()=>{
   if(ocupada&&hacer)return $('ventana').showModal(); // el navegador puede forzar el cierre a media operación
   $('vcampos').replaceChildren();
   if(duda&&yo){duda=false;const t='No sé si lo último llegó a guardarse. Compruébalo aquí antes de repetirlo.';avisar(t);
-    try{await(mensaje?verMensaje(mensaje.id):ficha?verFicha(ficha.id):verLista());avisar(t)}catch{if(yo)avisar(t+' No he podido refrescar la pantalla: recárgala.')}}};
+    try{await(enMotes()?verMotes():mensaje?verMensaje(mensaje.id):ficha?verFicha(ficha.id):verLista());avisar(t)}catch{if(yo)avisar(t+' No he podido refrescar la pantalla: recárgala.')}}};
 $('vform').onsubmit=async e=>{e.preventDefault();if(ocupada)return;ocupada=true;$('vsi').disabled=$('vno').disabled=true;error(e.target,'');
   const v={};for(const i of $('vcampos').querySelectorAll('input,textarea'))v[i.name]=i.type==='checkbox'?i.checked:i.value;
   const libre=()=>{ocupada=false;$('vsi').disabled=$('vno').disabled=false};let fin;
   try{fin=await hacer(v)}
   catch(x){libre();if(x.codigo===0||x.codigo>=500)duda=true;if(yo)error(e.target,x.message);return}
   duda=false;libre();cerrarVentana();avisar(fin.texto);
-  try{await fin.ver();avisar(fin.texto);if(document.activeElement===document.body)$(mensaje?'mtipo':ficha?'fnombre':'ltitulo').focus({preventScroll:true})}
+  try{await fin.ver();avisar(fin.texto);if(document.activeElement===document.body)$(enMotes()?'titulomotes':mensaje?'mtipo':ficha?'fnombre':'ltitulo').focus({preventScroll:true})}
   catch{if(yo)avisar(fin.texto+' No he podido refrescar la pantalla: recárgala.')}};
 
 // «1.234,50», «1234,5» y «12.50» → «1234.50», «1234.5» y «12.50». «1.234» es dudoso y se rechaza.

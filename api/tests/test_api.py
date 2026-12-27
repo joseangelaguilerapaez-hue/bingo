@@ -72,7 +72,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1
-    assert vistas == 31
+    assert vistas == 35
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
@@ -83,12 +83,31 @@ def test_otra_persona_en_el_mismo_navegador(admin):
     assert sesion.get("/partida", headers={"x-usuario": str(eva["id"] + 1)}).status_code == 401
 
 
+def test_motes(admin):
+    motes = admin.get("/motes").json()
+    assert {m["numero"] for m in motes} == set(range(1, 91)), "la migración los deja puestos"
+    de = lambda n, lista: [m["nombre"] for m in lista if m["numero"] == n]
+    assert de(15, motes) == ["la niña bonita"] and de(22, motes) == ["los dos patitos"]
+    assert de(90, motes) == ["el abuelo", "el más viejo del saco"]
+    r = admin.post("/motes", json={"numero": 15, "nombre": "  la   guapa "})
+    assert r.status_code == 201 and de(15, r.json()) == ["la niña bonita", "la guapa"]
+    nuevo = r.json()[[m["nombre"] for m in r.json()].index("la guapa")]["id"]
+    assert admin.post("/motes", json={"numero": 15, "nombre": "LA GUAPA"}).status_code == 409
+    assert admin.put(f"/motes/{nuevo}", json={"nombre": "La Niña Bonita"}).status_code == 409
+    assert admin.put(f"/motes/{nuevo}", json={"nombre": " "}).status_code == 409
+    assert admin.put(f"/motes/{nuevo}", json={"nombre": "x" * 41}).status_code == 409
+    assert admin.post("/motes", json={"numero": 91, "nombre": "x"}).status_code == 422
+    assert de(15, admin.put(f"/motes/{nuevo}", json={"nombre": "La guapa"}).json())[1] == "La guapa"
+    assert admin.delete(f"/motes/{nuevo}").json() == motes
+    assert admin.delete(f"/motes/{nuevo}").status_code == 404
+
+
 def _rutas():
-    from rutas import acceso, administracion, juego, mensajes
+    from rutas import acceso, administracion, juego, mensajes, motes
 
     for r in [
         *acceso.rutas.routes, *administracion.rutas.routes, *administracion.propias.routes,
-        *juego.rutas.routes, *mensajes.rutas.routes,
+        *juego.rutas.routes, *mensajes.rutas.routes, *motes.rutas.routes,
     ]:
         for metodo in r.methods:
             yield r.path, metodo
