@@ -611,6 +611,34 @@ def test_cincuenta_partidas_todos_en_automatico(mesa):
             assert suyos and all(c.bola == c.orden_completa == primera for c in suyos)
 
 
+def test_despistes(mesa):
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, despistes=2)
+    comprar(s, partida, ana, 1)
+    gastados = lambda: p.situacion(s, s.get(Usuario, ana))["partida"]["despistes"]
+    with pytest.raises(ErrorBingo):
+        p.despistarse(s, partida.id, ana, 1)  # no ha empezado
+    p.empezar(s, partida.id)
+    assert gastados() == {"limite": 2, "usados": 0}
+    for orden in (1, 1, 2, 1, 2):
+        p.despistarse(s, partida.id, ana, orden)
+    assert gastados() == {"limite": 2, "usados": 2}
+    with pytest.raises(ErrorBingo, match="no te quedan"):
+        p.despistarse(s, partida.id, ana, 3)
+    with pytest.raises(ErrorBingo, match="No tienes cartones"):
+        p.despistarse(s, partida.id, luis, 1)
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+    # Partida nueva, cuenta nueva. Con 0 no hay.
+    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, despistes=0)
+    comprar(s, partida, ana, 1)
+    p.empezar(s, partida.id)
+    assert gastados() == {"limite": 0, "usados": 0}
+    with pytest.raises(ErrorBingo):
+        p.despistarse(s, partida.id, ana, 1)
+
+
 def test_avalancha_no_congela(motor, mesa):
     """150 peticiones a la vez: antes se bloqueaban entre sí hasta 30 segundos."""
     s, admin, _ = mesa

@@ -18,7 +18,8 @@ Las reglas las decidió José ese día.
 - **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
   avisa de errores u olvidos si no se lo piden. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
 - **Me he despistado:** botón que deja tachado justo lo que ha salido y dice cuántos faltaban y cuántos sobraban (José, 27-12-2026).
-  Solo toca lo tachado en ese móvil: no canta.
+  Solo toca lo tachado en ese móvil: no canta. Cada jugador tiene un número por partida (3 si no se cambia al abrirla; con 0 no hay botón).
+  Los cuenta el servidor (tabla `despistes`, migración `0009`). Si estaba todo bien, no gasta.
 - **Automático:** casilla de cada jugador en su pantalla. Los números se tachan solos y canta el servidor, aunque el móvil
   esté apagado (`usuarios.automatico`, migración `0009`; en administración no se ve). Se pone y se quita cuando se quiera, y se
   recuerda para las siguientes partidas. Canta justo antes de sacar el número siguiente, para que se oiga entero el último, o en cuanto otro
@@ -31,7 +32,7 @@ Las reglas las decidió José ese día.
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
 - Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`).
-- Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.
+- Precio, porcentaje, límite, segundos y despistes quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
 
@@ -43,6 +44,7 @@ Las reglas las decidió José ese día.
 | `bolas_partida` | Detalle: cada bola que sale, con su número de orden y la hora. No se puede repetir ni el orden ni el número |
 | `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su dueño y la compra |
 | `cantes` | Quién cantó qué, con cuántas bolas, con qué número lo completó, si era correcto y cuánto cobró |
+| `despistes` | Cuántas veces ha pulsado cada jugador «Me he despistado» |
 | `acumulado` | El saldo del acumulado: una sola fila |
 | `movimientos_acumulado` | Su histórico, que no se puede editar ni borrar |
 

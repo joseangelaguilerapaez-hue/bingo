@@ -34,7 +34,7 @@ Juego.pintar=d=>{
     $('bingo').disabled=ocupado||!mios||!b.length||canta('BINGO')||p.espera?.tipo==='LINEA'}
   // En automático canta el servidor, aunque este móvil esté apagado.
   $('cantes').hidden=d.automatico;$('ayudas').hidden=!mios||!(viva||e==='ABIERTA')||d.automatico===undefined;
-  if(!ocupado)$('automatico').checked=d.automatico;$('automatico').disabled=ocupado;$('despiste').hidden=!viva||d.automatico;
+  if(!ocupado)$('automatico').checked=d.automatico;$('automatico').disabled=ocupado;const x=p?.despistes,q=x?Math.max(0,x.limite-x.usados):0;$('despiste').hidden=!viva||d.automatico||!x?.limite;$('despiste').disabled=ocupado||!q;$('despiste').textContent=q?`Me he despistado (${q})`:'Sin más despistes';
   pintarEspera();
   // Lo que ha pasado
   const linea=p?.linea_cantada?premios(p,'LINEA'):'',bingo=e==='TERMINADA'?premios(p,'BINGO'):'';
@@ -79,19 +79,24 @@ function pintarCartones(d,estado){
       filaCompleta(tr)}
     return t}))}
   if(d.automatico&&(enMarcha()||estado==='TERMINADA'))corregir()}
-// Deja tachado justo lo que ha salido. Devuelve los números que faltaban y los que sobraban.
-function corregir(){
-  const salidos=new Set(Juego.datos.partida.bolas),faltaban=[],sobraban=[];
-  for(const b of $('cartones').querySelectorAll('button')){const n=+b.textContent,si=salidos.has(n);if(si===marcas.has(b.dataset.casilla))continue;(si?faltaban:sobraban).push(n);marcar(b,si)}
-  if(faltaban.length||sobraban.length)guardarMarcas();return[faltaban,sobraban]}
+// Los números que faltan por tachar y los que sobran. «corregir» deja tachado justo lo que ha salido.
+function malTachados(){const salidos=new Set(Juego.datos.partida.bolas);
+  return[...$('cartones').querySelectorAll('button')].map(b=>({b,n:+b.textContent,falta:salidos.has(+b.textContent)})).filter(x=>x.falta!==marcas.has(x.b.dataset.casilla))}
+function corregir(){const f=malTachados();for(const x of f)marcar(x.b,x.falta);if(f.length)guardarMarcas();return f}
 function filaCompleta(tr){tr.className=tr.querySelector('[aria-pressed=false]')?'':'linea'}
 function tachar(b){if(!enMarcha()||Juego.datos.automatico)return;marcar(b,!marcas.has(b.dataset.casilla));guardarMarcas()}
 function marcar(b,si){marcas[si?'add':'delete'](b.dataset.casilla);b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'))}
 function guardarMarcas(){try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
 $('automatico').onchange=e=>{const activo=e.target.checked;accion(()=>Juego.pedir('POST','/yo/automatico',{activo}))};
-$('despiste').onclick=()=>{if(!enMarcha()||Juego.datos.automatico)return;const[f,s]=corregir();
-  const cuales=n=>{const u=[...new Set(n)].sort((a,b)=>a-b);return u.length>8?'':`: ${u.length>1?'los números':'el'} ${lista(u)}`};
-  avisarUnRato([f.length&&`${f.length>1?'Te faltaban':'Te faltaba'} ${f.length} por tachar${cuales(f)}.`,s.length&&`${s.length>1?'Te sobraban':'Te sobraba'} ${s.length}${cuales(s)}.`].filter(Boolean).join(' ')||'Lo llevas todo bien tachado.')};
+// Solo gasta si hay algo que corregir. La cuenta la lleva el servidor; repetir tras un corte no gasta otro.
+let despiste=null;
+$('despiste').onclick=()=>{if(!enMarcha()||Juego.datos.automatico)return;
+  if(!malTachados().length)return avisarUnRato('Lo llevas todo bien tachado. No has gastado ningún despiste.');
+  accion(async()=>{const p=Juego.datos.partida;if(despiste?.de!==claveMarcas)despiste={de:claveMarcas,orden:p.despistes.usados+1};
+    try{await Juego.hacer('despistes',{orden:despiste.orden})}catch(x){if(x.codigo&&x.codigo<500)despiste=null;throw x}
+    despiste=null;if(!yo)return;const c=corregir(),f=c.filter(x=>x.falta).map(x=>x.n),s=c.filter(x=>!x.falta).map(x=>x.n);
+    const cuales=n=>{const u=[...new Set(n)].sort((a,b)=>a-b);return u.length>8?'':`: ${u.length>1?'los números':'el'} ${lista(u)}`};
+    avisarUnRato([f.length&&`${f.length>1?'Te faltaban':'Te faltaba'} ${f.length} por tachar${cuales(f)}.`,s.length&&`${s.length>1?'Te sobraban':'Te sobraba'} ${s.length}${cuales(s)}.`].filter(Boolean).join(' '))})};
 
 async function accion(f){if(ocupado)return;ocupado=true;avisar('');Juego.pintar(Juego.datos);
   try{await f()}catch(x){if(yo)avisar(x.message)}finally{ocupado=false;if(yo&&Juego.datos)Juego.pintar(Juego.datos)}}

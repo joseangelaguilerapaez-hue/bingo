@@ -28,6 +28,7 @@ class Partida(Base):
         CheckConstraint("porcentaje_acumulado BETWEEN 0 AND 100", name="ck_partidas_porcentaje"),
         CheckConstraint("limite_bolas BETWEEN 15 AND 90", name="ck_partidas_limite"),
         CheckConstraint("segundos_espera BETWEEN 3 AND 60", name="ck_partidas_espera"),
+        CheckConstraint("limite_despistes BETWEEN 0 AND 90", name="ck_partidas_despistes"),
         CheckConstraint(
             "(estado = 'ESPERA') = (espera_tipo IS NOT NULL)"
             " AND (espera_tipo IS NULL) = (espera_hasta IS NULL)",
@@ -59,6 +60,10 @@ class Partida(Base):
     porcentaje_acumulado: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     limite_bolas: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     segundos_espera: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Cuántas veces puede pulsar cada jugador «Me he despistado». Con 0, no hay botón.
+    limite_despistes: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=3, server_default="3"
+    )
     # Se canta cada número con su mote.
     con_motes: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
@@ -113,6 +118,21 @@ class BolaPartida(Base):
     salio_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class Despiste(Base):
+    """Cuántas veces ha pulsado un jugador «Me he despistado» en una partida."""
+
+    __tablename__ = "despistes"
+    __table_args__ = (CheckConstraint("usados > 0", name="ck_despistes_usados"),)
+
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), primary_key=True
+    )
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), primary_key=True
+    )
+    usados: Mapped[int] = mapped_column(SmallInteger, nullable=False)
 
 
 class Carton(Base):
