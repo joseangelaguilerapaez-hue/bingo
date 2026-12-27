@@ -59,6 +59,11 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
   ritmo y canta; si se cierra o se bloquea, la partida espera.
 - Si hay varias pantallas de control abiertas, canta solo la última en la que se ha pulsado
   (`partidas.control`); las demás miran.
+- El administrador puede jugar y dirigir con un solo móvil: en su pantalla de juego, debajo de «Administración»,
+  tiene Parar y Seguir, y la voz suena ahí. Al parar salen repetir, cancelar y el tablero; al seguir se quitan.
+  Si canta otra pantalla (la tele), puede pararla y que siga ella, o cantar aquí.
+- Pasar del juego al control en la misma pestaña conserva quién canta. Si estaba cantando, la partida se para y hay que pulsar Seguir.
+  Lo de cantar está en `web/canto.js`, común a las dos.
 - La API atiende 12 peticiones a la vez y Nginx limita cada sesión: nadie puede atascarla para que otros no canten.
 - Las pantallas preguntan cada segundo durante la partida (cada 3 si no hay). Cada jugador recibe solo sus cartones.
 
@@ -66,7 +71,7 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 
 | Dirección | Qué es |
 |---|---|
-| `/` (`jugar.html`) | Jugador: comprar, seguir la partida, cantar, su monedero y su PIN |
+| `/` (`jugar.html`) | Jugador: comprar, seguir la partida, cantar, su monedero y su PIN. El administrador juega aquí y además la dirige |
 | `/control` | Control: abrir la partida, cantar los números, premios. Solo administradores |
 | `/admin.html` | Usuarios y monederos |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |

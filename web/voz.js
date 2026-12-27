@@ -1,4 +1,4 @@
-// La voz que canta (después de comun.js): la usan control.html y papel.html, con los selectores #idioma, #voces y #ritmo.
+// La voz que canta (después de comun.js): la usan control.html, papel.html y, para el administrador, jugar.html, con los selectores #idioma, #voces y #ritmo.
 // Cada página puede cambiar «cantando» (si hay números en marcha) y «muestra» (qué decir al elegir voz).
 'use strict';
 const LOCAL={es:'es-ES',en:'en-GB',fr:'fr-FR',de:'de-DE',it:'it-IT',pt:'pt-PT'},CLAVE_VOZ='bingo-voz';
@@ -23,7 +23,7 @@ async function cargar(id){
 function preparar(){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();cargar(esGrabada()?voz:propias()[0][0])}catch(e){}}
 let habla=0;
 function callar(){habla++;try{speechSynthesis.cancel()}catch(e){}try{sonando?.stop()}catch(e){}sonando=null}
-async function grabacion(k,h,id){let p=await cargar(id);
+async function grabacion(k,h,id){if(!audio)preparar();let p=await cargar(id);
   if(!p&&id!==VOCES[0][0]){nota('No se ha podido cargar esa voz.');id=VOCES[0][0];p=await cargar(id)}
   if(!p||h!==habla)return;
   // El móvil puede cortar el audio (una llamada, la pantalla bloqueada): si no vuelve, se avisa a quien canta.

@@ -8,12 +8,13 @@
 <link rel="stylesheet" href="admin.css">
 <link rel="stylesheet" href="juego.css">
 <script src="comun.js" defer></script>
+<script src="canto.js" defer></script>
 <script src="voz-datos.js" defer></script>
 <script src="voz.js" defer></script>
 <script src="control.js" defer></script>
 </head>
 <body class="control">
-<header><h1>Pantalla de control</h1><a class="boton suave" href="admin.html">Administración</a></header>
+<header><h1>Pantalla de control</h1><a class="boton suave" href="jugar.html">Mi juego</a></header>
 <p id="sinred" role="status" hidden>Sin conexión: reintentando…</p>
 <p id="aviso" role="status" hidden></p>
 
@@ -62,6 +63,7 @@
         <label>Voz <select id="voces"></select></label>
         <p id="nota" role="status" hidden></p>
       </div>
+      <a class="boton suave" href="admin.html">Administración</a>
     </div>
     <ol id="tablero" aria-label="Tablero del 1 al 90"></ol>
   </div>

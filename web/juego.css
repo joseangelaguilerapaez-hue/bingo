@@ -52,6 +52,10 @@ summary::before{content:"▸";margin-right:8px}
 #mopciones label{border:1px solid #c9a9ae;border-radius:12px;padding:6px 12px;cursor:pointer}
 #mopciones label:has(:checked){border-color:var(--noche);box-shadow:inset 0 0 0 1px var(--noche)}
 
+#mando,#parada{display:grid;gap:14px}
+#mando p{margin:0;font-weight:600}
+#cestado:empty{display:none}
+
 /* Control */
 .ancho{width:100%;margin-bottom:10px}
 .control{max-width:1200px}
