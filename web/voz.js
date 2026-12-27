@@ -9,29 +9,43 @@ const propias=()=>VOCES.filter(v=>v[2]===lengua);
 const hayMovil='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window,pistas={};
 let audio=null,sonando=null,fallos=0,frase=null,voz=hayMovil?'movil':VOCES[0][0],lengua='es';
 const delTelefono=()=>{try{return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lengua))}catch(e){return[]}};
+// Voz propia: la que graba el administrador, un audio por número y frase (con el mote dentro). Lo que falte lo dice la del móvil.
+const PROPIA='propia',audios={};let mias={},pidiendoMias=null,bajandoMias=false;
+const traerMias=()=>pidiendoMias??=api('GET','/voz',null,8000).then(m=>{mias=m;listarVoces();if(voz===PROPIA&&audio)bajarMias()}).catch(()=>{pidiendoMias=null});
+const bajarMia=k=>audios[k]??=fetch(`api/voz/${k}.wav?v=${mias[k]}`,{signal:AbortSignal.timeout(15000)}).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).catch(()=>{delete audios[k];return null});
+// Se bajan poco a poco antes de que hagan falta; el móvil las guarda para otro día.
+async function bajarMias(){if(bajandoMias)return;bajandoMias=true;
+  for(const k of Object.keys(mias)){if(voz!==PROPIA||lengua!=='es')break;if(audios[k])continue;await bajarMia(k);await new Promise(f=>setTimeout(f,120))}bajandoMias=false}
+// null: no se ha podido, que lo diga otra voz.
+async function conMiVoz(k,h){if(!audio)preparar();if(!audio)return null;
+  const d=await Promise.race([bajarMia(k),new Promise(f=>setTimeout(()=>f(null),3000))]);if(h!==habla)return;if(!d)return null;
+  const p=await audio.decodeAudioData(d.slice(0)).catch(()=>null);if(h!==habla)return;if(!p)return null;
+  if(!await suenaYa())return h===habla?false:undefined;if(h===habla)await sonar(p,[0,p.duration])}
 const esGrabada=()=>propias().some(v=>v[0]===voz);
 function nota(t){$('nota').textContent=t;$('nota').hidden=!t}
 function listarVoces(){
   const s=$('voces');s.textContent='';const grupo=(titulo,lista)=>{const g=document.createElement('optgroup');g.label=titulo;lista.forEach(([v,t])=>g.append(new Option(t,v)));s.append(g)};
   if(hayMovil)grupo('Voz del móvil',[['movil','Voz del móvil'],...delTelefono().map(v=>['m:'+v.voiceURI,`${v.name} (${v.lang})`])]);
+  if(lengua==='es'&&Object.keys(mias).length)grupo('Voz propia',[[PROPIA,'Voz de José']]);
   grupo('Voces grabadas',propias());s.value=voz;
   if(s.selectedIndex<0)s.value=hayMovil?'movil':propias()[0][0]} // la guardada puede tardar en aparecer: no se olvida
 async function cargar(id){
   const abrir=async()=>{const datos=await fetch(`voz-${id}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()});
     return audio.decodeAudioData(datos)};
   pistas[id]??=abrir().catch(()=>{delete pistas[id];return null});return pistas[id]}
-function preparar(){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();cargar(esGrabada()?voz:propias()[0][0]);if(esGrabada()&&conMotes())cargar('motes-'+voz)}catch(e){}}
+function preparar(){try{audio??=new(window.AudioContext||window.webkitAudioContext)();audio.resume();cargar(esGrabada()?voz:propias()[0][0]);if(esGrabada()&&conMotes())cargar('motes-'+voz);traerMias();if(voz===PROPIA)bajarMias()}catch(e){}}
 let habla=0;
 function callar(){habla++;try{speechSynthesis.cancel()}catch(e){}try{sonando?.stop()}catch(e){}sonando=null}
 async function grabacion(k,h,id,mote){if(!audio)preparar();let p=await cargar(id);
   if(!p&&id!==VOCES[0][0]){nota('No se ha podido cargar esa voz.');id=VOCES[0][0];p=await cargar(id)}
   if(!p||h!==habla)return;
   // El móvil puede cortar el audio (una llamada, la pantalla bloqueada): si no vuelve, se avisa a quien canta.
-  if(audio.state!=='running'){await Promise.race([audio.resume().catch(()=>{}),new Promise(f=>setTimeout(f,1000))]);if(h!==habla)return;if(audio.state!=='running')return false}
+  if(!await suenaYa())return h===habla?false:undefined;if(h!==habla)return;
   await sonar(p,POS[id][k]);
   // Los motes van en otra grabación. Los que no están grabados (los añade el administrador) solo se ven escritos.
   const trozo=mote&&POS_MOTES[id]?.[mote.toLowerCase()];if(!trozo||h!==habla)return;
   const m=await Promise.race([cargar('motes-'+id),new Promise(f=>setTimeout(f,3000))]);if(m&&h===habla)await sonar(m,trozo)}
+async function suenaYa(){if(audio.state!=='running')await Promise.race([audio.resume().catch(()=>{}),new Promise(f=>setTimeout(f,1000))]);return audio.state==='running'}
 const sonar=(p,trozo)=>new Promise(fin=>{sonando=audio.createBufferSource();sonando.buffer=p;sonando.connect(audio.destination);sonando.onended=fin;sonando.start(0,...trozo);setTimeout(fin,trozo[1]*1000+400)});
 function delMovil(k,mote){return new Promise(fin=>{let listo=false,empezo=false;const acabar=v=>{if(!listo){listo=true;fin(v)}};
   try{frase=new SpeechSynthesisUtterance(FRASES[lengua][k]+(mote?` ¡${mote[0].toUpperCase()+mote.slice(1)}!`:''));frase.lang=LOCAL[lengua];frase.rate=.95;
@@ -40,8 +54,9 @@ function delMovil(k,mote){return new Promise(fin=>{let listo=false,empezo=false;
     speechSynthesis.speak(frase);setTimeout(()=>empezo||acabar(false),4000);setTimeout(()=>acabar(true),9000)}catch(e){acabar(false)}})}
 // Devuelve false si no ha podido sonar.
 async function decir(k){k=String(k);callar();const h=habla,mote=moteDe(k);let id=voz;
+  if(voz===PROPIA&&lengua==='es'&&mias[k]){const r=await conMiVoz(k,h);if(r!==null)return r;if(h!==habla)return}
   if(!esGrabada()){if(await delMovil(k,mote)){fallos=0;return}if(h!==habla)return;
-    id=propias()[0][0];if(++fallos>1){voz=id;listarVoces();nota('La voz del móvil no responde aquí: suena una grabada.')}
+    id=propias()[0][0];if(++fallos>1&&voz!==PROPIA){voz=id;listarVoces();nota('La voz del móvil no responde aquí: suena una grabada.')}
     try{speechSynthesis.cancel()}catch(e){}}
   return grabacion(k,h,id,mote)}
 
@@ -51,14 +66,14 @@ const conMotes=()=>lengua==='es'&&!!losMotes(),moteDe=k=>conMotes()&&losMotes()[
 
 // Selectores
 function guardarVoz(){try{localStorage.setItem(CLAVE_VOZ,JSON.stringify({voz,lengua,ritmo:$('ritmo').value}))}catch(e){}}
-function probarVoz(){fallos=0;nota('');listarVoces();guardarVoz();preparar();if(!cantando())decir(muestra())}
+function probarVoz(){fallos=0;nota('');listarVoces();guardarVoz();preparar();if(!cantando()){const k=muestra();decir(voz===PROPIA&&!mias[k]?Object.keys(mias)[0]:k)}}
 $('idioma').onchange=()=>{lengua=$('idioma').value;voz=hayMovil?'movil':propias()[0][0];probarVoz()};
 $('voces').onchange=()=>{voz=$('voces').value;probarVoz()};
 $('ritmo').onchange=guardarVoz;
 try{speechSynthesis.addEventListener('voiceschanged',listarVoces)}catch(e){}
 try{const g=JSON.parse(localStorage.getItem(CLAVE_VOZ));
   if(g&&[...$('ritmo').options].some(o=>o.value===g.ritmo))$('ritmo').value=g.ritmo;
-  if(g&&Object.hasOwn(LOCAL,g.lengua))lengua=g.lengua;voz=hayMovil?'movil':propias()[0][0];if(g?.voz&&(propias().some(v=>v[0]===g.voz)||hayMovil))voz=g.voz}catch(e){}
-$('idioma').value=lengua;listarVoces();
+  if(g&&Object.hasOwn(LOCAL,g.lengua))lengua=g.lengua;voz=hayMovil?'movil':propias()[0][0];if(g?.voz&&(g.voz===PROPIA||propias().some(v=>v[0]===g.voz)||hayMovil))voz=g.voz}catch(e){}
+$('idioma').value=lengua;listarVoces();traerMias();
 
 // ===== FIN DEL ARCHIVO web/voz.js =====

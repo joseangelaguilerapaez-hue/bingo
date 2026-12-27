@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Copia de seguridad de cada noche (bingo-copia.timer). Solo si se ha movido dinero, se ha
-# jugado o ha habido mensajes desde la última copia. Guarda las 30 últimas, sean de cuando sean.
+# jugado, ha habido mensajes o se ha grabado voz desde la última copia. Guarda las 30 últimas, sean de cuando sean.
 # Corre como el usuario postgres; systemd crea la carpeta y la reserva para él.
 set -euo pipefail
 umask 077
@@ -20,7 +20,8 @@ SELECT EXISTS (SELECT FROM movimientos_monedero WHERE fecha >= to_timestamp(:des
     OR EXISTS (SELECT FROM bolas_partida WHERE salio_en >= to_timestamp(:desde))
     OR EXISTS (SELECT FROM mensajes WHERE GREATEST(enviado_en, cerrado_en) >= to_timestamp(:desde))
     OR EXISTS (SELECT FROM mensajes_usuarios
-               WHERE GREATEST(leido_en, respondido_en) >= to_timestamp(:desde));
+               WHERE GREATEST(leido_en, respondido_en) >= to_timestamp(:desde))
+    OR EXISTS (SELECT FROM grabaciones WHERE grabada_en >= to_timestamp(:desde));
 SQL
 )
 case "$novedades" in

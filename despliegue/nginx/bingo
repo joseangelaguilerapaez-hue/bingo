@@ -4,6 +4,7 @@
 limit_req_zone $binary_remote_addr zone=bingo_entrada:1m rate=60r/m;
 # Por sesión y no por dirección: en una casa, todos los móviles comparten la misma.
 limit_req_zone $cookie_bingo_sesion zone=bingo_api:2m rate=10r/s;
+limit_req_zone $cookie_bingo_sesion zone=bingo_voz:1m rate=10r/s;
 
 server {
     listen 80;
@@ -57,6 +58,13 @@ server {
         limit_req zone=bingo_entrada burst=60 nodelay;
         limit_req_status 429;
         proxy_pass http://127.0.0.1:8002/sesion;
+    }
+    # Voz propia: audios más grandes, y bajarlos no gasta el cupo de la partida.
+    location ^~ /api/voz/ {
+        client_max_body_size 2m;
+        limit_req zone=bingo_voz burst=100 nodelay;
+        limit_req_status 429;
+        proxy_pass http://127.0.0.1:8002/voz/;
     }
     location ^~ /api/ {
         limit_req zone=bingo_api burst=40 nodelay;

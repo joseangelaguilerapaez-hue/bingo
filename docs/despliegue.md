@@ -105,7 +105,7 @@ Después, `sudo systemctl restart bingo-api`. Si ha cambiado `despliegue/nginx/b
 ## Copia de cada noche
 
 `bingo-copia.timer`, a las 5:40 de Madrid. Solo hace copia si desde la anterior se ha movido dinero
-(Bizum, retirada, cartones, premios, acumulado), se ha jugado o ha habido mensajes. Guarda las 30 últimas en
+(Bizum, retirada, cartones, premios, acumulado), se ha jugado, ha habido mensajes o se ha grabado voz. Guarda las 30 últimas en
 `/var/lib/bingo-copias`, sin borrar por antigüedad. Están en el mismo servidor: falta sacarlas fuera.
 
 Instalar y hacer la primera:
