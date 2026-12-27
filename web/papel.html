@@ -20,6 +20,9 @@ h1{font:400 22px/1.1 "Lilita One",Rubik,sans-serif;margin:0}
 #aviso{margin:0 0 8px;font-weight:700;font-size:19px;line-height:1.2}
 .previas{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}
 .previas li{width:38px;height:38px;border-radius:50%;background:#fff;color:var(--tinta);display:grid;place-items:center;font-weight:700}
+/* Alto fijo: que no se muevan los botones. */
+#mote{margin:0;height:34px;line-height:34px;font-weight:700;font-size:24px;color:var(--amarillo);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mote::first-letter{text-transform:uppercase}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--azul)}
 .botones,.duda div{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 button{min-height:56px;border:0;border-radius:14px;font:400 21px/1.1 "Lilita One",Rubik,sans-serif;padding:8px;cursor:pointer;color:var(--tinta);background:#fff;box-shadow:0 4px 0 var(--hondo)}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--hondo)}
@@ -47,9 +50,10 @@ select{font:600 16px Rubik,sans-serif;min-height:44px;border-radius:10px;border:
 <div class="lado">
 <div class="salida"><div class="bola" id="bola"><b id="numero">–</b></div>
 <div><p id="aviso" role="status">Pulsa Empezar y sube el volumen</p><ul class="previas" id="previas" aria-label="Números anteriores"></ul></div></div>
+<p id="mote" hidden></p>
 <div class="botones" id="botones"><button id="empezar">Empezar</button><button id="parar" disabled>Parar</button><button id="linea" disabled>¡Línea!</button><button id="bingo" disabled>¡Bingo!</button></div>
 <div class="duda" id="duda" hidden><p id="pregunta"></p><div><button id="mal">No vale, seguir</button><button id="bien">Es correcto</button></div></div>
-<div class="ajustes"><label><span id="tidioma">Idioma</span> <select id="idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option></select></label><label class="ancha"><span id="tvoz">Voz</span> <select id="voces"></select></label><p id="nota" role="status" hidden></p><label><span id="tritmo">Ritmo</span> <select id="ritmo"><option value="4500">Lento</option><option value="2500" selected>Normal</option><option value="900">Rápido</option></select></label><button id="repetir" disabled>Repetir número</button><button id="nueva" disabled>Partida nueva</button></div>
+<div class="ajustes"><label><span id="tidioma">Idioma</span> <select id="idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option></select></label><label class="ancha"><span id="tvoz">Voz</span> <select id="voces"></select></label><p id="nota" role="status" hidden></p><label><span id="tritmo">Ritmo</span> <select id="ritmo"><option value="4500">Lento</option><option value="2500" selected>Normal</option><option value="900">Rápido</option></select></label><label><input type="checkbox" id="conmotes" checked> Motes</label><button id="repetir" disabled>Repetir número</button><button id="nueva" disabled>Partida nueva</button></div>
 </div>
 <ol class="tablero" id="tablero" aria-label="Tablero del 1 al 90"></ol>
 </main>
@@ -62,6 +66,15 @@ const T={titulo:'Bingo con los amigos',de:'de',empezar:'Empezar',seguir:'Seguir'
 cantando=encendida=()=>estado==='jugando';muestra=()=>van?bolas[van-1]:73;
 $('tablero').innerHTML=Array.from({length:90},(_,i)=>`<li id="n${i+1}">${i+1}</li>`).join('');
 let bolas=[],van=0,estado='nueva',lineaHecha=false,turno=0,reloj=0,confirmar=0; // nueva, jugando, parada, linea, bingo, fin
+
+// Motes: los de la base, sin entrar. Si el servidor no contesta, se cantan los números solos.
+// Con varios para un número, el primero que salió en la partida decide cuál: no cambia al recargar.
+const CLAVE_MOTES='bingo-papel-motes';let traidos=null,pidiendo=false;
+losMotes=()=>traidos&&$('conmotes').checked?Object.fromEntries(Object.entries(traidos).map(([n,m])=>[n,m[(bolas[0]??0)%m.length]])):null;
+async function traerMotes(){if(traidos||pidiendo)return;pidiendo=true;try{traidos=await api('GET','/motes/papel',null,5000);pintarElMote()}catch(e){}pidiendo=false}
+function pintarElMote(){const m=losMotes(),t=m?.[bolas[van-1]]??'';$('mote').hidden=!m;if($('mote').textContent!==t)$('mote').textContent=t}
+$('conmotes').onchange=()=>{try{localStorage.setItem(CLAVE_MOTES,$('conmotes').checked?'si':'no')}catch(e){}pintarElMote()};
+try{$('conmotes').checked=localStorage.getItem(CLAVE_MOTES)!=='no'}catch(e){}
 
 function barajar(){const a=Array.from({length:90},(_,i)=>i+1);
   for(let i=89;i>0;i--){const m=i+1,tope=Math.floor(2**32/m)*m;let r;do{r=crypto.getRandomValues(new Uint32Array(1))[0]}while(r>=tope);const j=r%m;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -81,7 +94,7 @@ function pintar(){
   const enJuego=van>0&&(estado==='jugando'||estado==='parada');$('linea').disabled=!enJuego||lineaHecha;$('bingo').disabled=!enJuego;
   $('linea').textContent=lineaHecha?T.lineaHecha:T.linea;
   $('repetir').disabled=!van||estado==='jugando';$('nueva').disabled=estado==='nueva'||estado==='fin'||duda;
-  guardar()}
+  pintarElMote();guardar()}
 
 async function cantar(t){
   while(t===turno&&estado==='jugando'){
@@ -89,7 +102,7 @@ async function cantar(t){
     van++;pintar();const b=$('bola');b.classList.remove('sale');void b.offsetWidth;b.classList.add('sale');
     await decir(bolas[van-1]);if(t!==turno)return;
     await new Promise(r=>{reloj=setTimeout(r,+$('ritmo').value)})}}
-async function jugar(saludo){const t=++turno;clearTimeout(reloj);preparar();estado='jugando';pintar();despierta(true);await decir(saludo);if(t===turno)cantar(t)}
+async function jugar(saludo){traerMotes();const t=++turno;clearTimeout(reloj);preparar();estado='jugando';pintar();despierta(true);await decir(saludo);if(t===turno)cantar(t)}
 function detener(nuevo,k){++turno;clearTimeout(reloj);callar();estado=nuevo;pintar();despierta(false);if(k){preparar();decir(k)}}
 function reiniciar(){bolas=barajar();van=0;lineaHecha=false}
 
@@ -106,7 +119,7 @@ $('nueva').onclick=()=>{const b=$('nueva');if(!confirmar){b.textContent=T.seguro
 try{const g=JSON.parse(localStorage.getItem(CLAVE));
   if(g&&g.bolas?.length===90&&new Set(g.bolas).size===90&&g.bolas.every(n=>Number.isInteger(n)&&n>0&&n<91)&&g.van>=0&&g.van<=90&&g.estado in T.avisos){({bolas,van,estado,lineaHecha}=g);if(estado==='jugando')estado='parada'}
 }catch(e){}
-pintar();
+pintar();traerMotes();
 }</script>
 </body></html>
 

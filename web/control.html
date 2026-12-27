@@ -27,6 +27,7 @@
 
       <section id="tirada" class="lado" hidden>
         <div class="bolas"><b id="ultima" class="bola"></b><div><p id="estado"></p><ul id="previas" aria-label="Números anteriores"></ul></div></div>
+        <p id="mote" hidden></p>
         <div class="fila"><button id="seguir" class="principal">Seguir</button><button id="parar" class="oscuro">Parar</button><button id="repetir" class="suave">Repetir número</button></div>
         <button id="cerrar" class="oscuro" hidden>Nadie tiene bingo: cerrar la partida</button>
       </section>
@@ -51,6 +52,7 @@
           <label>Acumulado hasta la bola <input name="limite" type="number" min="15" max="90" required></label>
           <label>Segundos para cantar <input name="segundos" type="number" min="3" max="60" required></label>
         </div>
+        <label class="marca"><input type="checkbox" name="motes" checked> Cantar los números con su mote</label>
         <p class="error" role="alert" hidden></p>
         <button class="principal">Nueva partida</button>
       </form>

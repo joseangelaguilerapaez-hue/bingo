@@ -24,6 +24,7 @@ from servicios import monedero as m
 from servicios import partidas as p
 from servicios.cartones import COLUMNAS, bola_que_completa, generar_carton
 from servicios.errores import ErrorBingo
+from servicios.motes import de_estas_bolas
 from servicios.usuarios import crear_usuario
 
 # Cartones con los que se controla quién gana: 1ª fila de A y B comparten números.
@@ -464,6 +465,18 @@ def test_solo_una_partida_y_reglas(mesa):
         ))
 
 
+def test_motes_de_la_partida(mesa):
+    s, admin, _ = mesa
+    assert de_estas_bolas(s, 1, []) == {}
+    assert {de_estas_bolas(s, i, [90, 15])["90"] for i in (1, 2)} == {"el abuelo", "el más viejo del saco"}
+    quien = s.get(Usuario, admin)
+    p.abrir(s, admin, D("0.50"), 10, 60, 10)
+    assert p.situacion(s, quien)["partida"]["motes"] == {}
+    s.rollback()
+    p.abrir(s, admin, D("0.50"), 10, 60, 10, motes=False)
+    assert p.situacion(s, quien)["partida"]["motes"] is None
+
+
 def test_a_la_vez(motor, mesa):
     """Muchos móviles comprando, cantando y mirando al mismo tiempo."""
     s, admin, jugador = mesa
@@ -593,6 +606,8 @@ def test_por_la_api(motor, mesa):
             for _ in range(2):
                 r = jefe.post(f"{ruta}/bola", json={"orden": i} | yo).json()
             assert len(set(r["partida"]["bolas"])) == i
+            assert list(map(int, r["partida"]["motes"])) and set(map(int, r["partida"]["motes"])) == set(r["partida"]["bolas"][-3:])
+            assert ana.get("/partida").json()["partida"]["motes"] == r["partida"]["motes"], "el mismo en todas"
         detalle = s.execute(
             select(BolaPartida.orden, BolaPartida.numero, BolaPartida.salio_en)
             .where(BolaPartida.partida_id == r["partida"]["id"]).order_by(BolaPartida.orden)

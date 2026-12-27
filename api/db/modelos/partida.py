@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric,
-    SmallInteger, String, UniqueConstraint, func, text,
+    SmallInteger, String, UniqueConstraint, func, text, true,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -59,6 +59,10 @@ class Partida(Base):
     porcentaje_acumulado: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     limite_bolas: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     segundos_espera: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Se canta cada número con su mote.
+    con_motes: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
     # Qué pantalla de control canta. Solo una: si hay varias abiertas, las demás miran.
     control: Mapped[str | None] = mapped_column(String(36))
     # Alguien ha cantado bien: hasta esa hora pueden cantar los demás.

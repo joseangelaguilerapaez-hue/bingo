@@ -29,6 +29,9 @@ const lista=n=>n.length>1?n.slice(0,-1).join(', ')+' y '+n.at(-1):n[0];
 const NOMBRES={LINEA:'línea',BINGO:'bingo'};
 
 // La partida: se pregunta cada poco cómo va. «pintar» recibe siempre lo último.
+// El mote de la última bola, escrito junto a ella. Sin motes en esta partida, no ocupa sitio.
+function pintarMote(p){const m=p.motes,t=m?.[p.bolas.at(-1)]??'';$('mote').hidden=!m;if($('mote').textContent!==t)$('mote').textContent=t}
+
 const Juego={
   datos:null,pintar:()=>{},pedidas:0,aplicada:0,ultimaAccion:0,reloj:0,fallos:0,finEspera:0,empieza:0,
   async pedir(metodo,camino,datos,limite=metodo==='GET'?5000:20000){

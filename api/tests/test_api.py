@@ -51,7 +51,9 @@ def alta(admin, **cambios):
 
 def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     jugador = entrar(alta(admin)["nombre"])
-    publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE")}
+    gestor = entrar(alta(admin, gestor_juego=True)["nombre"])
+    assert gestor.get("/yo").json()["gestor_juego"] is True
+    publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET")}
     propias = {
         ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
@@ -64,9 +66,13 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         camino, metodo = re.sub(r"{.*?}", "1", ruta[0]), ruta[1]
         assert cliente().request(metodo, camino, json={}).status_code == 401, ruta
         if ruta not in propias:
+            # El gestor solo para, sigue y saca números. Nada de administración.
+            suyas = ruta[0].rpartition("/")[2] in ("parar", "seguir", "bola")
+            assert (gestor.request(metodo, camino, json={}).status_code == 403) is not suyas, ruta
+        if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1
-    assert vistas == 31
+    assert vistas == 35
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
@@ -77,12 +83,34 @@ def test_otra_persona_en_el_mismo_navegador(admin):
     assert sesion.get("/partida", headers={"x-usuario": str(eva["id"] + 1)}).status_code == 401
 
 
+def test_motes(admin):
+    motes = admin.get("/motes").json()
+    assert {m["numero"] for m in motes} == set(range(1, 91)), "la migración los deja puestos"
+    de = lambda n, lista: [m["nombre"] for m in lista if m["numero"] == n]
+    assert de(15, motes) == ["la niña bonita"] and de(22, motes) == ["los dos patitos"]
+    assert de(90, motes) == ["el abuelo", "el más viejo del saco"]
+    # Sin entrar se leen para los cartones de papel: nada más que números y motes.
+    sueltos = cliente().get("/motes/papel").json()
+    assert len(sueltos) == 90 and sueltos["15"] == ["la niña bonita"] and sueltos["4"] == de(4, motes)
+    r = admin.post("/motes", json={"numero": 15, "nombre": "  la   guapa "})
+    assert r.status_code == 201 and de(15, r.json()) == ["la niña bonita", "la guapa"]
+    nuevo = r.json()[[m["nombre"] for m in r.json()].index("la guapa")]["id"]
+    assert admin.post("/motes", json={"numero": 15, "nombre": "LA GUAPA"}).status_code == 409
+    assert admin.put(f"/motes/{nuevo}", json={"nombre": "La Niña Bonita"}).status_code == 409
+    assert admin.put(f"/motes/{nuevo}", json={"nombre": " "}).status_code == 409
+    assert admin.put(f"/motes/{nuevo}", json={"nombre": "x" * 41}).status_code == 409
+    assert admin.post("/motes", json={"numero": 91, "nombre": "x"}).status_code == 422
+    assert de(15, admin.put(f"/motes/{nuevo}", json={"nombre": "La guapa"}).json())[1] == "La guapa"
+    assert admin.delete(f"/motes/{nuevo}").json() == motes
+    assert admin.delete(f"/motes/{nuevo}").status_code == 404
+
+
 def _rutas():
-    from rutas import acceso, administracion, juego, mensajes
+    from rutas import acceso, administracion, juego, mensajes, motes
 
     for r in [
         *acceso.rutas.routes, *administracion.rutas.routes, *administracion.propias.routes,
-        *juego.rutas.routes, *mensajes.rutas.routes,
+        *juego.rutas.routes, *mensajes.rutas.routes, *motes.rutas.routes,
     ]:
         for metodo in r.methods:
             yield r.path, metodo

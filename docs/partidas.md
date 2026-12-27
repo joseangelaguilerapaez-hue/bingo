@@ -24,6 +24,7 @@ Las reglas las decidió José ese día.
 - Si cantan varios, gana quien lo completó con la bola más temprana. Solo se reparte si lo completaron con la misma (José, 26-12-2026).
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
+- Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`).
 - Precio, porcentaje, límite y segundos quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
@@ -62,6 +63,8 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 - El administrador puede jugar y dirigir con un solo móvil: en su pantalla de juego, debajo de «Administración»,
   tiene Parar y Seguir (y un botón junto a la bola, siempre a la vista), y la voz suena ahí. Al parar salen repetir, cancelar y el tablero; al seguir se quitan.
   Si canta otra pantalla (la tele), puede pararla y que siga ella, o cantar aquí.
+- Un usuario marcado como gestor del juego (`usuarios.gestor_juego`) tiene ahí también Parar, Seguir, repetir y el tablero,
+  y puede cantar desde su móvil. No puede abrir, cancelar ni cerrar partidas, ni entrar en administración o control.
 - Los demás tienen ahí un altavoz: su móvil dice los números y los cantes según salen. Empieza apagado (en la misma
   habitación sonarían varios a destiempo) y se recuerda en ese móvil.
 - Pasar del juego al control en la misma pestaña conserva quién canta. Si estaba cantando, la partida se para y hay que pulsar Seguir.
@@ -76,7 +79,7 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 |---|---|
 | `/` (`jugar.html`) | Jugador: comprar, seguir la partida, cantar, su monedero y su PIN. El administrador juega aquí y además la dirige |
 | `/control` | Control: abrir la partida, cantar los números, premios. Solo administradores |
-| `/admin.html` | Usuarios y monederos |
+| `/admin.html` | Usuarios, monederos, mensajes y motes |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |
 
 <!-- ===== FIN DEL ARCHIVO docs/partidas.md ===== -->

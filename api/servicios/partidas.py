@@ -25,6 +25,7 @@ from servicios import monedero as m
 from servicios.cartones import AZAR, bola_que_completa, generar_carton
 from servicios.errores import ErrorBingo
 from servicios.mensajes import pendientes
+from servicios.motes import de_estas_bolas
 
 MADRID = ZoneInfo("Europe/Madrid")
 MAXIMO_CARTONES = 6
@@ -59,7 +60,7 @@ def dinero_en_juego(sesion: Session) -> Decimal:
 
 def abrir(
     sesion, administrador_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
-    minutos: int = 0, control: str | None = None,
+    minutos: int = 0, control: str | None = None, motes: bool = True,
 ) -> Partida:
     """Abre la venta. Con «minutos», la partida empieza sola al pasar ese tiempo."""
     if precio != precio.quantize(CENTIMO) or not CERO < precio <= 100:
@@ -75,7 +76,7 @@ def abrir(
     siguiente = 1 + (sesion.scalar(select(func.max(Partida.id))) or 0)
     partida = Partida(
         id=siguiente, codigo=f"PAR-{siguiente:04d}", dia=dia, numero_dia=numero,
-        control=control,
+        control=control, con_motes=motes,
         descripcion=f"{en_madrid:%d/%m/%Y %H:%M} · Partida {numero} del día", empieza_en=empieza,
         estado="ABIERTA", precio_carton=precio, porcentaje_acumulado=porcentaje,
         limite_bolas=limite, segundos_espera=segundos, creada_por_id=administrador_id,
@@ -437,6 +438,8 @@ def situacion(sesion, usuario: Usuario) -> dict:
         "limite": partida.limite_bolas,
         "segundos": partida.segundos_espera,
         "bolas": partida.bolas,
+        # Los de los últimos números: los que se enseñan y se cantan.
+        "motes": de_estas_bolas(sesion, partida.id, partida.bolas[-3:]) if partida.con_motes else None,
         "espera": partida.espera_tipo and {
             "tipo": partida.espera_tipo,
             "quedan": max(0.0, (partida.espera_hasta - _ahora()).total_seconds()),
@@ -455,8 +458,9 @@ def situacion(sesion, usuario: Usuario) -> dict:
             for c, nombre in cantes
         ],
     }
-    if usuario.es_administrador:
+    if usuario.es_administrador or usuario.gestor_juego:
         datos["partida"]["control"] = partida.control
+    if usuario.es_administrador:
         datos["partida"]["ventas"] = [{"nombre": n, "cartones": c} for n, c in ventas]
     return datos
 

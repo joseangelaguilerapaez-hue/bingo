@@ -29,6 +29,7 @@ class UsuarioNuevo(BaseModel):
     email: str | None = Field(None, max_length=500)
     descripcion: str | None = Field(None, max_length=500)
     es_administrador: bool = False
+    gestor_juego: bool = False
     pin: str = Field(max_length=20)
 
 
@@ -38,6 +39,7 @@ class UsuarioCambiado(BaseModel):
     email: str | None = Field(None, max_length=500)
     descripcion: str | None = Field(None, max_length=500)
     es_administrador: bool
+    gestor_juego: bool = False
     activo: bool
 
 
@@ -89,7 +91,7 @@ def listar(base: Base):
 def crear(datos: UsuarioNuevo, base: Base):
     usuario = u.crear_usuario(
         base, datos.nombre, datos.pin, datos.whatsapp, datos.email, datos.descripcion,
-        datos.es_administrador,
+        datos.es_administrador, datos.gestor_juego,
     )
     base.commit()
     return _usuario(usuario, _monedero(base, usuario.id))
@@ -197,6 +199,7 @@ def _usuario(usuario: Usuario, monedero: Monedero) -> dict:
         "email": usuario.email,
         "descripcion": usuario.descripcion,
         "es_administrador": usuario.es_administrador,
+        "gestor_juego": usuario.gestor_juego,
         "activo": usuario.activo,
         "codigo": monedero.codigo,
         "saldo": str(monedero.saldo),

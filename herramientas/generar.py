@@ -17,13 +17,17 @@ def frases(l):
     D=I[l][0].split(); r={str(n):(str(n) if n<10 else f"{n}; {D[n//10]}, {D[n%10]}.") for n in range(1,91)}
     r.update(zip(K,I[l][1])); return r
 FS={l:frases(l) for l in I}; F=FS["es"]
+# Motes de las bolas, de la migración que los carga: solo en las voces españolas, en su propia grabación.
+import re
+MOTES=re.findall(r'^    \(\d+, "(.+)"\),$',(RAIZ/"api/migraciones/versions/0007_motes.py").read_text(),re.M)
+FM={f"m{i}":f"¡{m[0].upper()+m[1:]}!" for i,m in enumerate(MOTES)}
 E={"e/":"e","o/":"o"}
 # id, nombre, tono, símbolos que cambian respecto a la voz es2
-VOCES=[("es2","Hombre 1",1,{}),("es3","Mujer",1.75,{"tS":"H","x":"j","T":"z","L":"Y","w":"u","rr":"R"}),("es1","Hombre 2",1,{}),
- ("es4","Hombre 3",1,{"w":"u"}),("mx1","Mexicano 1",1,{"T":"s","L":"jj"}),("mx2","Mexicano 2",1,{"T":"s","L":"j"}),("robot","Robot",1,None)]
+VOCES=[("es2","Hombre 1",1,{}),("es3","Mujer",1.75,{"tS":"H","x":"j","T":"z","L":"Y","w":"u","rr":"R","J":"N"}),("es1","Hombre 2",1,{}),
+ ("es4","Hombre 3",1,{"w":"u"}),("mx1","Mexicano 1",1,{"T":"s","L":"jj"}),("mx2","Mexicano 2",1,{"T":"s","L":"j","J":"ny"}),("robot","Robot",1,None)]
 VOCES=[v+("es",) for v in VOCES]+[(v,n,1,m,l) for v,n,l,m in [("en1","Hombre (Reino Unido)","en",{}),("us1","Mujer (EE. UU.)","en",{}),("us2","Hombre (EE. UU.)","en",{}),("fr4","Mujer","fr",{}),("fr1","Hombre","fr",{}),("de7","Mujer","de",{}),("de6","Hombre","de",{}),("it4","Mujer","it",{"i/":"i","ss":"s"}),("it3","Hombre","it",{"i/":"i","ss":"s"}),("pt1","Mujer (Portugal)","pt",{"oo":"o"}),("br3","Hombre (Brasil)","pt",{})]]
 def una(a):
-    (v,_,f,m,lang),k=a; F=FS[lang]; w=f"v/{v}_{k}.wav"
+    (v,_,f,m,lang),k=a; F=FS[lang]|FM; w=f"v/{v}_{k}.wav"
     if m is None: subprocess.run(["espeak-ng","-v","es","-s","135","-w",w,F[k]],check=True); return
     p=subprocess.run(["espeak-ng","-v","mb-es2" if lang=="es" else "mb-"+v,"-s","125","-q","--pho",F[k]],check=True,capture_output=True,text=True).stdout
     L=[]
@@ -42,16 +46,18 @@ def una(a):
     e=subprocess.run(["mbrola","-e","-f",str(f),f"/usr/share/mbrola/{v}/{v}","-",w],input="\n".join(L)+"\n",check=True,capture_output=True,text=True)
     if "unknown" in e.stderr: print("SONIDO PERDIDO",v,k,e.stderr[:120])
 os.makedirs("v",exist_ok=True)
-with ThreadPoolExecutor(8) as x: list(x.map(una,[(v,k) for v in VOCES for k in F]))
-def montar(v):
-    v=v[0]; t=0; pos={}; o=wave.open(f"v/{v}.wav","wb")
-    for k in F:
+with ThreadPoolExecutor(8) as x: list(x.map(una,[(v,k) for v in VOCES for k in [*F,*(FM if v[4]=="es" else [])]]))
+def montar(a):
+    v,claves,fichero=a; t=0; pos={}; o=wave.open(f"v/{fichero}.wav","wb")
+    for k in claves:
         w=wave.open(f"v/{v}_{k}.wav"); r=w.getframerate()
         if t==0: o.setnchannels(1); o.setsampwidth(2); o.setframerate(r)
         d=w.readframes(10**9); n=len(d)//2; pos[k]=[round(t,2),round(n/r+.12,2)]; sil=int(r*.25); o.writeframes(d+b"\0\0"*sil); t+=(n+sil)/r
-    o.close(); subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"v/{v}.wav","-af","loudnorm=I=-14:TP=-1","-ar","22050","-ac","1","-b:a","40k",str(RAIZ/"web"/f"voz-{v}.mp3")],check=True); return v,pos
-with ThreadPoolExecutor(8) as x: POS=dict(x.map(montar,VOCES))
+    o.close(); subprocess.run(["ffmpeg","-y","-loglevel","error","-i",f"v/{fichero}.wav","-af","loudnorm=I=-14:TP=-1","-ar","22050","-ac","1","-b:a","40k",str(RAIZ/"web"/f"voz-{fichero}.mp3")],check=True); return v,pos
+with ThreadPoolExecutor(8) as x: POS=dict(x.map(montar,[(v[0],F,v[0]) for v in VOCES]))
+with ThreadPoolExecutor(8) as x: PM=dict(x.map(montar,[(v[0],FM,"motes-"+v[0]) for v in VOCES if v[4]=="es"]))
+PM={v:{m.lower():p[f"m{i}"] for i,m in enumerate(MOTES)} for v,p in PM.items()}
 j=lambda o:json.dumps(o,ensure_ascii=False,separators=(",",":"))
 (RAIZ/"web"/"voz-datos.js").write_text("// Lo genera herramientas/generar.py: no se edita a mano.\n"
- f"const FRASES={j(FS)},\nPOS={j(POS)},\nVOCES={j([[v[0],v[1],v[4]] for v in VOCES])};\n// ===== FIN DEL ARCHIVO web/voz-datos.js =====\n")
+ f"const FRASES={j(FS)},\nPOS={j(POS)},\nPOS_MOTES={j(PM)},\nVOCES={j([[v[0],v[1],v[4]] for v in VOCES])};\n// ===== FIN DEL ARCHIVO web/voz-datos.js =====\n")
 # ===== FIN DEL ARCHIVO herramientas/generar.py =====

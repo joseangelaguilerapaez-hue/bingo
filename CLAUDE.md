@@ -2,7 +2,7 @@
 
 Bingo de 90 bolas de José. `web/`: `jugar` (jugadores), `control` (canta los números), `admin`
 (usuarios y monederos) y `papel` (solo cantar, sin cuentas). `api/` es el servidor (FastAPI, bajo `/api/`).
-Lee `docs/base_datos.md` y `docs/partidas.md` (y `docs/mensajes.md` para los mensajes) antes de tocar la base o las reglas, y `docs/despliegue.md` para el servidor.
+Lee `docs/base_datos.md` y `docs/partidas.md` (y `docs/mensajes.md` para los mensajes y `docs/motes.md` para los motes) antes de tocar la base o las reglas, y `docs/despliegue.md` para el servidor.
 
 - Proyecto independiente: no comparte código, datos ni secretos con Horizonte 4K ni MeteoArchidona.
 - `web/voz-datos.js` y las voces salen de `python3 herramientas/generar.py`: no los toques a mano. Si

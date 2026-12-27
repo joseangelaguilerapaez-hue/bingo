@@ -60,11 +60,20 @@ summary::before{content:"▸";margin-right:8px}
 #altavoz .ondas,#altavoz .mudo{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 #altavoz[aria-pressed=true] .mudo,#altavoz[aria-pressed=false] .ondas{display:none}
 .bolas:has(#arriba:not([hidden]),#altavoz:not([hidden])) #previas{max-height:32px;overflow:hidden}
+/* El gestor tiene los dos botones: más estrechos. */
+.bolas:has(#arriba:not([hidden])):has(#altavoz:not([hidden])){gap:8px}
+#marcha #arriba:not([hidden])+#altavoz:not([hidden]){width:48px}
+.bolas:has(#arriba:not([hidden])):has(#altavoz:not([hidden])) #arriba{width:76px}
 #mando,#parada{display:grid;gap:14px}
 #mando p{margin:0;font-weight:600}
 #cestado:empty{display:none}
 
+/* Alto fijo: si cambiara con cada bola, los cartones se moverían bajo el dedo. */
+#mote{margin:0;height:28px;line-height:28px;font-size:20px;font-weight:700;color:var(--oro);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mote::first-letter{text-transform:uppercase}
+
 /* Control */
+.control #mote{height:46px;line-height:46px;font-size:clamp(24px,6vw,36px);text-align:left}
 .ancho{width:100%;margin-bottom:10px}
 .control{max-width:1200px}
 .panel,.lado{display:grid;gap:14px;align-content:start}

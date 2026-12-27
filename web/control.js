@@ -16,7 +16,7 @@ Juego.pintar=d=>{
   const bolas=p&&e!=='CANCELADA'?p.bolas:[],ultima=bolas.at(-1);
   pintarTablero(bolas);
   $('tirada').hidden=!viva;
-  if(viva){if($('ultima').textContent!==String(ultima??'–')){$('ultima').textContent=ultima??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
+  if(viva){pintarMote(p);if($('ultima').textContent!==String(ultima??'–')){$('ultima').textContent=ultima??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
     $('previas').replaceChildren(...bolas.slice(-6,-1).reverse().map(n=>nodo('li',n)));
     const todas=bolas.length>=90;
     $('estado').textContent=e==='ESPERA'?'Comprobando':todas&&!canta?'Ya han salido los 90 números':e==='PARADA'?`Parada · ${bolas.length} de 90`:canta?`${bolas.length} de 90`:p.control&&!mia()?`${bolas.length} de 90 · canta otra pantalla`:'En pausa: pulsa Seguir';
@@ -31,7 +31,7 @@ Juego.pintar=d=>{
   if(abierta){pintarCuenta();$('aqui').hidden=mia()&&Canto.suena();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;$('vinfo').textContent=`A ${euros(p.precio)} el cartón. ${p.vendidos?`Van ${cuantos(p.vendidos,'cartón','cartones')} de ${cuantos(p.jugadores,'jugador','jugadores')}.`:'Todavía no ha comprado nadie.'}`;
     const reglas=[['Línea','lo que gastó el ganador, hasta un tercio'],['Al acumulado',`${p.porcentaje} % del resto`],['Bingo','todo lo demás'],['El acumulado se gana',`en ${p.limite} bolas o menos`]];
     $('premios').replaceChildren(...reglas.map(([a,b])=>{const li=nodo('li',a);li.append(nodo('span',b));return li}));$('empezar').disabled=ocupado||!p.vendidos}
-  if($('reglas').hidden&&acabada){const f=$('reglas');f.precio.value='0,50';f.minutos.value=2;f.porcentaje.value=p?.porcentaje??10;f.limite.value=p?.limite??60;f.segundos.value=p?.segundos??10}
+  if($('reglas').hidden&&acabada){const f=$('reglas');f.precio.value='0,50';f.minutos.value=2;f.porcentaje.value=p?.porcentaje??10;f.limite.value=p?.limite??60;f.segundos.value=p?.segundos??10;f.motes.checked=p?.motes!==null}
   $('reglas').hidden=!acabada;
   $('quien').hidden=acabada||!p.ventas.length;if(!acabada)$('ventas').replaceChildren(...p.ventas.map(v=>{const li=nodo('li',v.nombre);li.append(nodo('b',cuantos(v.cartones,'cartón','cartones')));return li}));
   $('cancelar').hidden=acabada||p.linea_cantada||e==='ESPERA';$('cancelar').disabled=ocupado};
@@ -47,7 +47,7 @@ async function accion(f){if(ocupado)return;ocupado=true;avisar('');Juego.pintar(
   try{await f()}catch(x){avisar(x.message)}finally{ocupado=false;Juego.pintar(Juego.datos)}}
 $('reglas').onsubmit=e=>{e.preventDefault();const f=e.target;error(f,'');const precio=f.precio.value.replace(/[\s€]/g,'').replace(',','.');
   if(!/^\d{1,3}(\.\d{1,2})?$/.test(precio)||!Number(precio))return error(f,'Escribe un precio como 0,50 o 1.');
-  preparar();accion(()=>Juego.pedir('POST','/partidas',{control:Canto.esta,precio,minutos:+f.minutos.value,porcentaje:+f.porcentaje.value,limite:+f.limite.value,segundos:+f.segundos.value}))};
+  preparar();accion(()=>Juego.pedir('POST','/partidas',{control:Canto.esta,precio,minutos:+f.minutos.value,porcentaje:+f.porcentaje.value,limite:+f.limite.value,segundos:+f.segundos.value,motes:f.motes.checked}))};
 $('empezar').onclick=()=>{preparar();accion(()=>Juego.hacer('empezar',{control:Canto.esta}))};
 $('aplazar').onclick=()=>accion(()=>Juego.hacer('aplazar'));
 $('aqui').onclick=()=>{preparar();accion(()=>Juego.hacer('control',{control:Canto.esta}))};

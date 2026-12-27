@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
 
 from db.conexion import A_LA_VEZ
-from rutas import acceso, administracion, juego, mensajes
+from rutas import acceso, administracion, juego, mensajes, motes
 from servicios.errores import ErrorBingo
 
 app = FastAPI(title="Bingo", docs_url=None, redoc_url=None, openapi_url=None)
@@ -76,5 +76,6 @@ app.include_router(administracion.rutas)
 app.include_router(administracion.propias)
 app.include_router(juego.rutas)
 app.include_router(mensajes.rutas)
+app.include_router(motes.rutas)
 
 # ===== FIN DEL ARCHIVO api/app.py =====

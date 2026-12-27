@@ -1,0 +1,29 @@
+# Motes de las bolas
+
+«El 15, la niña bonita.» Idea de José, 27-12-2026. Migración `0007`.
+
+## Reglas
+
+- Tabla `motes`: número y nombre. La migración la deja rellena: los 90 números, 93 motes. Un número puede tener varios.
+- Con varios, en cada partida toca uno, el mismo en todas las pantallas (`servicios/motes.py`).
+- Al abrir la partida se elige si se canta con motes (`partidas.con_motes`); se recuerda para la siguiente.
+- Se ve escrito junto a la bola y lo dice la voz, solo en español.
+- `papel.html` también los usa, con su propia casilla. No pide entrar: los lee de `GET /motes/papel`, que es pública y solo
+  devuelve números y motes. Si el servidor no contesta, canta los números solos.
+- El administrador los añade, cambia y quita en Administración → Motes de las bolas.
+- La voz del móvil dice cualquiera. Las grabadas, solo los de la migración: están en `web/voz-motes-*.mp3`, que genera
+  `herramientas/generar.py` leyendo `0007_motes.py`. Los demás se ven escritos, pero esas voces no los dicen.
+
+## De dónde salen
+
+No hay un catálogo oficial: cambian según el pueblo.
+
+- Lista usada en Ceuta: <https://aprenderyrecordar.blogspot.com/2012/12/motes-de-los-numeros-de-loteria.html>
+- Lista de bingo: <https://elgatopaco.blogspot.com/2013/01/bingo-los-numeros-y-sus-motes.html>
+- Variantes: <https://www.casasdeapuestas.com/blog/numeros-bingo/>
+- Bingo de la Caleta (Cádiz), solo los citados por el buscador (4, 66 y 90):
+  <https://www.andaluciainformacion.es/articulo/cadiz/el-bingo-caletero-el-22-los-dos-patitos/202001161808292248198.html>
+
+En el 48, las dos listas completas dicen «la negra»; se ha puesto «el borrego», que también se usa, para no molestar a nadie.
+
+<!-- ===== FIN DEL ARCHIVO docs/motes.md ===== -->
