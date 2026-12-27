@@ -44,7 +44,10 @@ class Despiste(BaseModel):
 
 
 class Automatico(BaseModel):
+    """Sin «carton», todos los suyos."""
+
     activo: bool
+    carton: int | None = Field(default=None, ge=0, lt=p.MAXIMO_CARTONES)
 
 
 class CanteNuevo(BaseModel):
@@ -83,9 +86,9 @@ def despistarse(partida_id: IdPartida, datos: Despiste, usuario: Actual, base: B
     return _guardar(base, usuario)
 
 
-@rutas.post("/yo/automatico")
-def automatico(datos: Automatico, usuario: Actual, base: Base):
-    p.poner_automatico(base, usuario, datos.activo)
+@rutas.post("/partidas/{partida_id}/automatico")
+def automatico(partida_id: IdPartida, datos: Automatico, usuario: Actual, base: Base):
+    p.poner_automatico(base, partida_id, usuario.id, datos.activo, datos.carton)
     return _guardar(base, usuario)
 
 

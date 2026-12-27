@@ -521,7 +521,7 @@ def test_a_la_vez(motor, mesa):
 
 def _auto(s, *usuarios):
     for u in usuarios:
-        p.poner_automatico(s, s.get(Usuario, u), True)
+        p.poner_automatico(s, p.partida_actual(s).id, u, True)
     s.commit()
 
 
@@ -549,7 +549,7 @@ def test_automatico(mesa):
     p.seguir(s, partida.id)
     suyos = [n for n in A if n]
     de_eva = [4, 13, 23, 33, 43, 44, 54, 64, 74, 84, 5, 14, 24, 34, 55]
-    p.poner_automatico(s, s.get(Usuario, ana), False)
+    p.poner_automatico(s, partida.id, ana, False)
     salen(s, partida, suyos + de_eva)
     p.sacar_bola(s, partida.id, 31)
     assert partida.estado == "EN_JUEGO" and len(partida.bolas) == 31, "sin automático no canta nadie"
@@ -587,11 +587,11 @@ def test_cincuenta_partidas_todos_en_automatico(mesa):
     """Solas de principio a fin: nadie canta y siempre hay línea y bingo, bien dados."""
     s, admin, jugador = mesa
     gente = [jugador("100") for _ in range(5)]
-    _auto(s, *gente[:4])
     for _ in range(50):
         partida = abrir(s, admin)
         for u in gente:
             comprar(s, partida, u, random.randint(1, 3))
+        _auto(s, *gente[:4])
         p.empezar(s, partida.id)
         while partida.estado != "TERMINADA":
             p.sacar_bola(s, partida.id, len(partida.bolas) + 1)
@@ -642,31 +642,59 @@ def test_despistes(mesa):
 def test_quitar_el_automatico_gasta_un_despiste(mesa):
     s, admin, jugador = mesa
     ana, mirona = jugador(), jugador()
-    pone = lambda u, si: (p.poner_automatico(s, s.get(Usuario, u), si), s.commit())
-    usados = lambda u: p.situacion(s, s.get(Usuario, u))["partida"]["despistes"]["usados"]
     partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, despistes=2)
-    comprar(s, partida, ana, 1)
-    pone(ana, True)
-    pone(ana, False)
-    assert usados(ana) == 0, "antes de empezar es gratis"
+    comprar(s, partida, ana, 3)
+    pone = lambda si, cual=None: (p.poner_automatico(s, partida.id, ana, si, cual), s.commit())
+    mira = lambda: p.situacion(s, s.get(Usuario, ana))
+    usados = lambda: mira()["partida"]["despistes"]["usados"]
+    pone(True)
+    pone(False, 1)
+    assert mira()["automaticos"] == [True, False, True] and usados() == 0, "antes de empezar es gratis"
+    pone(False)
     p.empezar(s, partida.id)
-    for u in (ana, mirona):
-        pone(u, True)
-        assert usados(u) == 0, "ponerlo no gasta"
-        pone(u, False)
-        pone(u, False)
-    assert usados(ana) == 1, "quitarlo gasta uno; repetirlo, no"
-    assert usados(mirona) == 0, "sin cartones no gasta"
-    p.despistarse(s, partida.id, ana, 2)
-    pone(ana, True)
-    with pytest.raises(ErrorBingo, match="no te quedan"):
-        pone(ana, False)
-    s.rollback()
-    assert s.get(Usuario, ana).automatico, "sigue en automático"
+    pone(True, 0)
+    pone(True, 2)
+    assert mira()["automaticos"] == [True, False, True] and usados() == 0, "ponerlo no gasta"
+    pone(False, 1)
+    assert usados() == 0, "ese no lo estaba"
+    pone(False)
+    pone(False)
+    assert mira()["automaticos"] == [False] * 3 and usados() == 1, "quitar varios de una vez gasta uno"
+    pone(True)
+    pone(False, 2)
+    assert mira()["automaticos"] == [True, True, False] and usados() == 2
+    for cual in (None, 0):
+        with pytest.raises(ErrorBingo, match="no te quedan"):
+            pone(False, cual)
+        s.rollback()
+    assert mira()["automaticos"] == [True, True, False], "sin despistes, siguen puestos"
+    for quien, cual in ((ana, 3), (mirona, None), (mirona, 0)):
+        with pytest.raises(ErrorBingo, match="No tienes ese cartón"):
+            p.poner_automatico(s, partida.id, quien, True, cual)
     p.cancelar(s, partida.id, admin)
     s.commit()
-    pone(ana, False)
-    assert not s.get(Usuario, ana).automatico, "al acabar, se quita"
+
+
+def test_unos_cartones_solos_y_otros_a_mano(mesa):
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, ana, 1, B)
+    comprar(s, partida, luis, 1)
+    p.poner_automatico(s, partida.id, ana, True, 1)
+    p.empezar(s, partida.id)
+    # La segunda fila de A, que va a mano: no canta sola.
+    salen(s, partida, [41, 50, 60, 70, 80])
+    p.sacar_bola(s, partida.id, 6)
+    assert partida.estado == "EN_JUEGO" and len(partida.bolas) == 6
+    # La segunda de B, en automático: canta, y vale el mejor de todos sus cartones.
+    salen(s, partida, [41, 50, 60, 70, 80, 42, 52, 62, 72, 82])
+    p.sacar_bola(s, partida.id, 11)
+    cante = s.scalar(select(Cante).where(Cante.partida_id == partida.id))
+    assert (partida.estado, cante.usuario_id, cante.bola, cante.orden_completa) == ("ESPERA", ana, 10, 5)
+    pasa_la_espera(s, partida)
+    assert saldo(s, ana) == D("99.50"), "la línea no pasa de un tercio de 1,50 €"
 
 
 def test_avalancha_no_congela(motor, mesa):

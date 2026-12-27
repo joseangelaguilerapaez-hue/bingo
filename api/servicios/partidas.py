@@ -284,42 +284,61 @@ def _gastar_despiste(sesion, partida: Partida, usuario_id: int) -> None:
     sesion.flush()
 
 
-def poner_automatico(sesion, usuario: Usuario, activo: bool) -> None:
+def poner_automatico(
+    sesion, partida_id, usuario_id: int, activo: bool, cual: int | None = None
+) -> None:
     """
-    Desde ahora el servidor canta (o deja de cantar) por ese jugador.
+    Pone o quita el automático de un cartón (0, 1, 2… en el orden de compra) o de todos.
 
-    Quitarlo durante la partida gasta un despiste, porque deja los cartones bien tachados. Si no le
-    quedan, sigue en automático hasta que acabe.
+    Quitarlo durante la partida gasta un despiste, sean uno o todos, porque los deja bien
+    tachados. Si no le quedan, siguen en automático hasta que acabe.
     """
-    partida = partida_actual(sesion)
-    if partida is not None:
-        partida = _bloquear(sesion, partida.id)
-    sesion.refresh(usuario)  # dos pulsaciones a la vez: la segunda ya no cambia nada ni gasta
-    if (
-        usuario.automatico and not activo and partida is not None
-        and partida.estado in EN_MARCHA and cartones_de(sesion, partida.id, usuario.id)
-    ):
-        _gastar_despiste(sesion, partida, usuario.id)
-    usuario.automatico = activo
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado in ACABADAS:
+        raise ErrorBingo("La partida ya ha terminado.")
+    cartones = _cartones(sesion, partida.id, usuario_id)
+    if cual is not None:
+        cartones = cartones[cual:cual + 1]
+    if not cartones:
+        raise ErrorBingo("No tienes ese cartón en esta partida.")
+    cambian = [c for c in cartones if c.automatico != activo]
+    if not cambian:
+        return  # la misma pulsación, repetida
+    if not activo and partida.estado in EN_MARCHA:
+        _gastar_despiste(sesion, partida, usuario_id)
+    for c in cambian:
+        c.automatico = activo
     sesion.flush()
-    if activo and partida is not None and partida.estado == "ESPERA":
+    if activo and partida.estado == "ESPERA":
         _cantan_solos(sesion, partida)  # todavía está a tiempo
 
 
+def _cartones(sesion, partida_id: int, usuario_id: int) -> list[Carton]:
+    return list(sesion.scalars(
+        select(Carton)
+        .where(Carton.partida_id == partida_id, Carton.usuario_id == usuario_id)
+        .order_by(Carton.id)
+        .execution_options(populate_existing=True)
+    ))
+
+
 def _cantan_solos(sesion, partida: Partida) -> bool:
-    """Cantan los que van en automático y lo tienen: durante una espera, lo mismo que se cantó."""
+    """
+    Cantan los cartones en automático que lo tengan: durante una espera, lo mismo que se cantó.
+
+    El cante es del jugador, como cuando pulsa el botón: valen todos sus cartones.
+    """
     if partida.estado == "ESPERA":
         tipos = [partida.espera_tipo]
     else:
         tipos = ["BINGO"] if partida.premio_linea is not None else ["LINEA", "BINGO"]
-    cartones: dict[int, list[list[int]]] = {}
+    solos: dict[int, list[list[int]]] = {}
     for usuario_id, casillas in sesion.execute(
         select(Carton.usuario_id, Carton.casillas)
-        .join(Usuario, Usuario.id == Carton.usuario_id)
-        .where(Carton.partida_id == partida.id, Usuario.automatico)
+        .where(Carton.partida_id == partida.id, Carton.automatico)
         .order_by(Carton.usuario_id, Carton.id)
     ):
-        cartones.setdefault(usuario_id, []).append(casillas)
+        solos.setdefault(usuario_id, []).append(casillas)
     for tipo in tipos:
         ya = set(sesion.scalars(
             select(Cante.usuario_id).where(
@@ -328,11 +347,13 @@ def _cantan_solos(sesion, partida: Partida) -> bool:
             )
         ))
         alguno = False
-        for usuario_id, suyos in cartones.items():
-            completa = bola_que_completa(tipo, suyos, partida.bolas)
-            if completa is not None and usuario_id not in ya:
-                _apuntar_cante(sesion, partida, usuario_id, tipo, completa)
-                alguno = True
+        for usuario_id, suyos in solos.items():
+            if usuario_id in ya or bola_que_completa(tipo, suyos, partida.bolas) is None:
+                continue
+            todos = cartones_de(sesion, partida.id, usuario_id)
+            completa = bola_que_completa(tipo, todos, partida.bolas)
+            _apuntar_cante(sesion, partida, usuario_id, tipo, completa)
+            alguno = True
         if alguno:
             return True
     return False
@@ -500,7 +521,7 @@ def situacion(sesion, usuario: Usuario) -> dict:
         )),
         "partida": None,
         "cartones": [],
-        "automatico": usuario.automatico,
+        "automaticos": [],
         "mensajes": pendientes(sesion, usuario.id),
     }
     if partida is None:
@@ -519,7 +540,9 @@ def situacion(sesion, usuario: Usuario) -> dict:
         .order_by(Cante.id)
     ).all()
     vendidos = sum(cuantos for _, cuantos in ventas)
-    datos["cartones"] = cartones_de(sesion, partida.id, usuario.id)
+    mios = _cartones(sesion, partida.id, usuario.id)
+    datos["cartones"] = [c.casillas for c in mios]
+    datos["automaticos"] = [c.automatico for c in mios]
     datos["partida"] = {
         "id": partida.id,
         "codigo": partida.codigo,

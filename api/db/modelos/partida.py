@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Date, DateTime, ForeignKey, Index, Integer, Numeric,
-    SmallInteger, String, UniqueConstraint, func, text, true,
+    SmallInteger, String, UniqueConstraint, false, func, text, true,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -154,6 +154,10 @@ class Carton(Base):
     )
     movimiento_id: Mapped[int] = mapped_column(
         ForeignKey("movimientos_monedero.id", ondelete="RESTRICT"), nullable=False
+    )
+    # Se tacha solo y, cuando completa línea o bingo, canta el servidor.
+    automatico: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
     casillas: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger), nullable=False)
 

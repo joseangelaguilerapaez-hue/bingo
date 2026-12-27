@@ -1,5 +1,5 @@
 """
-Modo automático (el servidor canta por el jugador; lo pone cada uno en su pantalla de juego)
+Cartones en automático (se tachan solos y canta el servidor; lo elige cada jugador en su pantalla)
 y cuántas veces puede cada jugador pulsar «Me he despistado» en una partida.
 """
 
@@ -14,7 +14,7 @@ depends_on = None
 
 def upgrade():
     op.add_column(
-        "usuarios",
+        "cartones",
         sa.Column("automatico", sa.Boolean, nullable=False, server_default=sa.false()),
     )
     op.add_column(
@@ -42,6 +42,6 @@ def upgrade():
 def downgrade():
     op.drop_table("despistes")
     op.drop_column("partidas", "limite_despistes")
-    op.drop_column("usuarios", "automatico")
+    op.drop_column("cartones", "automatico")
 
 # ===== FIN DEL ARCHIVO api/migraciones/versions/0009_automatico.py =====
