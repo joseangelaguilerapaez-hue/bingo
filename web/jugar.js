@@ -32,6 +32,9 @@ Juego.pintar=d=>{
     const canta=t=>p.cantes.some(c=>c.mio&&c.tipo===t&&c.correcto&&e==='ESPERA');
     $('linea').disabled=ocupado||!mios||!b.length||p.linea_cantada||canta('LINEA')||p.espera?.tipo==='BINGO';
     $('bingo').disabled=ocupado||!mios||!b.length||canta('BINGO')||p.espera?.tipo==='LINEA'}
+  // En automático canta el servidor, aunque este móvil esté apagado.
+  $('cantes').hidden=d.automatico;$('ayudas').hidden=!mios||!(viva||e==='ABIERTA')||d.automatico===undefined;
+  if(!ocupado)$('automatico').checked=d.automatico;$('automatico').disabled=ocupado;$('despiste').hidden=!viva||d.automatico;
   pintarEspera();
   // Lo que ha pasado
   const linea=p?.linea_cantada?premios(p,'LINEA'):'',bingo=e==='TERMINADA'?premios(p,'BINGO'):'';
@@ -59,27 +62,36 @@ function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=
 function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 
-// Los cartones los tacha el jugador con el dedo; el sistema no ayuda y solo comprueba al cantar.
+// Los cartones los tacha el jugador con el dedo; el sistema solo ayuda en automático o si pulsa «Me he despistado».
 // Lo tachado («cartón-casilla») se guarda en este móvil, para no perderlo al recargar.
 let dibujo='',marcas=new Set(),claveMarcas='';
 const CLAVE_MARCAS='bingo-tachados';
 function pintarCartones(d,estado){
   const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
   if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
-  $('cartones').classList.toggle('quietos',!enMarcha());
-  const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma===dibujo)return;dibujo=firma;
+  $('cartones').classList.toggle('quietos',!enMarcha()||d.automatico);
+  const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma!==dibujo){dibujo=firma;
   $('cartones').replaceChildren(...(estado==='CANCELADA'?[]:d.cartones).map((c,i)=>{
     const t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(nodo('caption',`Cartón ${i+1}`),cuerpo);
     for(let f=0;f<3;f++){const tr=nodo('tr');cuerpo.append(tr);
       for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';continue}
-        const b=nodo('button',c[k]);b.type='button';b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b,`${i}-${k}`);td.append(b)}
+        const b=nodo('button',c[k]);b.type='button';b.dataset.casilla=`${i}-${k}`;b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b);td.append(b)}
       filaCompleta(tr)}
     return t}))}
+  if(d.automatico&&(enMarcha()||estado==='TERMINADA'))corregir()}
+// Deja tachado justo lo que ha salido. Devuelve los números que faltaban y los que sobraban.
+function corregir(){
+  const salidos=new Set(Juego.datos.partida.bolas),faltaban=[],sobraban=[];
+  for(const b of $('cartones').querySelectorAll('button')){const n=+b.textContent,si=salidos.has(n);if(si===marcas.has(b.dataset.casilla))continue;(si?faltaban:sobraban).push(n);marcar(b,si)}
+  if(faltaban.length||sobraban.length)guardarMarcas();return[faltaban,sobraban]}
 function filaCompleta(tr){tr.className=tr.querySelector('[aria-pressed=false]')?'':'linea'}
-function tachar(b,casilla){if(!enMarcha())return;
-  const si=!marcas.has(casilla);if(si)marcas.add(casilla);else marcas.delete(casilla);
-  b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'));
-  try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
+function tachar(b){if(!enMarcha()||Juego.datos.automatico)return;marcar(b,!marcas.has(b.dataset.casilla));guardarMarcas()}
+function marcar(b,si){marcas[si?'add':'delete'](b.dataset.casilla);b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'))}
+function guardarMarcas(){try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
+$('automatico').onchange=e=>{const activo=e.target.checked;accion(()=>Juego.pedir('POST','/yo/automatico',{activo}))};
+$('despiste').onclick=()=>{if(!enMarcha()||Juego.datos.automatico)return;const[f,s]=corregir();
+  const cuales=n=>{const u=[...new Set(n)].sort((a,b)=>a-b);return u.length>8?'':`: ${u.length>1?'los números':'el'} ${lista(u)}`};
+  avisarUnRato([f.length&&`${f.length>1?'Te faltaban':'Te faltaba'} ${f.length} por tachar${cuales(f)}.`,s.length&&`${s.length>1?'Te sobraban':'Te sobraba'} ${s.length}${cuales(s)}.`].filter(Boolean).join(' ')||'Lo llevas todo bien tachado.')};
 
 async function accion(f){if(ocupado)return;ocupado=true;avisar('');Juego.pintar(Juego.datos);
   try{await f()}catch(x){if(yo)avisar(x.message)}finally{ocupado=false;if(yo&&Juego.datos)Juego.pintar(Juego.datos)}}

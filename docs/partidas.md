@@ -16,7 +16,13 @@ Las reglas las decidió José ese día.
 - **Ganar el acumulado:** cartón completo en 60 bolas o menos (configurable), cantado como mucho una bola
   después: al cantar casi siempre ha salido ya otra. Se gana el que había antes de esa partida.
 - **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
-  avisa de errores u olvidos. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
+  avisa de errores u olvidos si no se lo piden. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
+- **Me he despistado:** botón que deja tachado justo lo que ha salido y dice cuántos faltaban y cuántos sobraban (José, 27-12-2026).
+  Solo toca lo tachado en ese móvil: no canta.
+- **Automático:** casilla de cada jugador en su pantalla. Los números se tachan solos y canta el servidor, aunque el móvil
+  esté apagado (`usuarios.automatico`, migración `0009`; en administración no se ve). Se pone y se quita cuando se quiera, y se
+  recuerda para las siguientes partidas. Canta justo antes de sacar el número siguiente, para que se oiga entero el último, o en cuanto otro
+  canta lo mismo. A partir de ahí, las reglas de siempre: gana la bola más temprana.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar

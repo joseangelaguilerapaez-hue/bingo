@@ -28,6 +28,10 @@ class Usuario(Base):
     gestor_juego: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
+    # El servidor canta por él. Lo pone y lo quita cada jugador; en administración no se ve.
+    automatico: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     activo: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )

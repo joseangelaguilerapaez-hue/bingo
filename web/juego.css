@@ -34,6 +34,10 @@
 .carton [aria-pressed=true]{background:linear-gradient(to top left,transparent 47%,var(--rojo) 47% 53%,transparent 53%),var(--oro)}
 .carton .linea button{background:linear-gradient(to top left,transparent 47%,var(--oro) 47% 53%,transparent 53%),var(--noche);color:#fff}
 .quietos button{cursor:default}
+#ayudas{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+#ayudas .marca{flex:1 1 130px}
+#ayudas small{display:block;font-weight:400;font-size:14px}
+#ayudas button{flex:0 1 auto}
 #salidos p{margin:0;font-weight:600;line-height:1.8}
 details{background:var(--hondo);border-radius:12px;padding:0 14px}
 details[open]{padding-bottom:14px}

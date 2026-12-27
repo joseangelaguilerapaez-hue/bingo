@@ -9,7 +9,7 @@ Lee `docs/base_datos.md` y `docs/partidas.md` (y `docs/mensajes.md` para los men
   `generar.py` escribe «SONIDO PERDIDO», esa voz se come un sonido: hay que corregir sus símbolos.
 - Antes de dar algo por bueno: `bash pruebas/probar.sh`.
 - API: `cd api && BINGO_TEST_DATABASE_URL=… pytest` (base acabada en `_test`; sin ella las pruebas se saltan).
-- Navegador: `pruebas/admin.js`, `pruebas/juego.js` y `pruebas/mensajes.js`, cada una con su base, contra `pruebas/servidor_admin.py`.
+- Navegador: `pruebas/admin.js`, `pruebas/juego.js`, `pruebas/automatico.js` y `pruebas/mensajes.js`, cada una con su base, contra `pruebas/servidor_admin.py`.
 - El dinero va en `Decimal` y solo se mueve con `api/servicios/monedero.py`. No apliques migraciones en producción: los comandos los pega José.
 - Las voces MBROLA no se pueden usar en un producto de pago (ver `README.md`).
 - El repositorio es público: nada de secretos ni datos personales.

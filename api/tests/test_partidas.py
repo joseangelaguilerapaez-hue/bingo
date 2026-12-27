@@ -519,6 +519,98 @@ def test_a_la_vez(motor, mesa):
     assert sum(c.premio for c in ganan) == partida.premio_bingo > 0
 
 
+def _auto(s, *usuarios):
+    for u in usuarios:
+        p.poner_automatico(s, s.get(Usuario, u), True)
+    s.commit()
+
+
+def test_automatico(mesa):
+    s, admin, jugador = mesa
+    ana, luis, eva = jugador(), jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, luis, 1, B)
+    comprar(s, partida, eva, 1, [4, 13, 23, 33, 43, 0, 0, 0, 0, 0, 0, 0, 0, 44, 54, 64, 74, 84, 5, 14, 24, 34, 0, 55, 0, 0, 0])
+    _auto(s, ana, luis)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30])
+    p.sacar_bola(s, partida.id, 5)
+    assert partida.estado == "EN_JUEGO" and len(partida.bolas) == 5
+    # Tienen línea: en vez de sacar la sexta, cantan los dos y se espera a los demás.
+    salen(s, partida, [1, 10, 20, 30, 40])
+    p.sacar_bola(s, partida.id, 6)
+    assert (partida.estado, partida.espera_tipo, len(partida.bolas)) == ("ESPERA", "LINEA", 5)
+    p.sacar_bola(s, partida.id, 6)
+    assert s.scalar(select(func.count()).where(Cante.partida_id == partida.id)) == 2
+    pasa_la_espera(s, partida)
+    assert partida.premio_linea == D("0.50") and saldo(s, ana) == saldo(s, luis) == D("99.75")
+    # Eva canta a mano y Ana, que también lo tiene, se apunta sola y gana por completarlo antes.
+    p.seguir(s, partida.id)
+    suyos = [n for n in A if n]
+    de_eva = [4, 13, 23, 33, 43, 44, 54, 64, 74, 84, 5, 14, 24, 34, 55]
+    p.poner_automatico(s, s.get(Usuario, ana), False)
+    salen(s, partida, suyos + de_eva)
+    p.sacar_bola(s, partida.id, 31)
+    assert partida.estado == "EN_JUEGO" and len(partida.bolas) == 31, "sin automático no canta nadie"
+    _auto(s, ana)
+    assert p.cantar(s, partida.id, eva, "BINGO")
+    ganan = dict(s.execute(select(Cante.usuario_id, Cante.orden_completa).where(
+        Cante.partida_id == partida.id, Cante.tipo == "BINGO")).all())
+    assert ganan == {ana: 15, eva: 30}
+    pasa_la_espera(s, partida)
+    assert partida.estado == "TERMINADA" and saldo(s, ana) > 100 and saldo(s, eva) == D("99.50")
+
+
+def test_automatico_puesto_en_la_espera_y_al_cerrar(mesa):
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, luis, 1, B)
+    p.empezar(s, partida.id)
+    salen(s, partida, [1, 10, 20, 30, 40])
+    assert p.cantar(s, partida.id, ana, "LINEA")
+    _auto(s, luis)
+    pasa_la_espera(s, partida)
+    assert saldo(s, ana) == saldo(s, luis)
+    # Con los 90 fuera, no se puede cerrar «sin bingo» si alguien en automático lo tiene.
+    p.seguir(s, partida.id)
+    salen(s, partida, range(1, 91))
+    p.cerrar_sin_bingo(s, partida.id)
+    assert (partida.estado, partida.espera_tipo) == ("ESPERA", "BINGO")
+    pasa_la_espera(s, partida)
+    assert partida.estado == "TERMINADA" and partida.premio_bingo > 0
+
+
+def test_cincuenta_partidas_todos_en_automatico(mesa):
+    """Solas de principio a fin: nadie canta y siempre hay línea y bingo, bien dados."""
+    s, admin, jugador = mesa
+    gente = [jugador("100") for _ in range(5)]
+    _auto(s, *gente[:4])
+    for _ in range(50):
+        partida = abrir(s, admin)
+        for u in gente:
+            comprar(s, partida, u, random.randint(1, 3))
+        p.empezar(s, partida.id)
+        while partida.estado != "TERMINADA":
+            p.sacar_bola(s, partida.id, len(partida.bolas) + 1)
+            if partida.estado == "ESPERA":
+                pasa_la_espera(s, partida)
+                if partida.estado == "PARADA":
+                    p.seguir(s, partida.id)
+        cantes = s.scalars(select(Cante).where(Cante.partida_id == partida.id)).all()
+        assert all(c.correcto and c.usuario_id != gente[4] for c in cantes)
+        for tipo in ("LINEA", "BINGO"):
+            # Con la bola justa: ni antes ni después de que el primero lo tenga.
+            primera = min(
+                bola_que_completa(tipo, p.cartones_de(s, partida.id, u), partida.bolas) or 99
+                for u in gente[:4]
+            )
+            suyos = [c for c in cantes if c.tipo == tipo]
+            assert suyos and all(c.bola == c.orden_completa == primera for c in suyos)
+
+
 def test_avalancha_no_congela(motor, mesa):
     """150 peticiones a la vez: antes se bloqueaban entre sí hasta 30 segundos."""
     s, admin, _ = mesa

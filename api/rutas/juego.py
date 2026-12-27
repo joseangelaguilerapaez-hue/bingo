@@ -38,6 +38,10 @@ class Compra(BaseModel):
     clave: UUID
 
 
+class Automatico(BaseModel):
+    activo: bool
+
+
 class CanteNuevo(BaseModel):
     tipo: Literal["LINEA", "BINGO"]
 
@@ -66,6 +70,12 @@ def comprar(partida_id: IdPartida, datos: Compra, usuario: Actual, base: Base):
 def cantar(partida_id: IdPartida, datos: CanteNuevo, usuario: Actual, base: Base):
     correcto = p.cantar(base, partida_id, usuario.id, datos.tipo)
     return _guardar(base, usuario) | {"correcto": correcto}
+
+
+@rutas.post("/yo/automatico")
+def automatico(datos: Automatico, usuario: Actual, base: Base):
+    p.poner_automatico(base, usuario, datos.activo)
+    return _guardar(base, usuario)
 
 
 @rutas.post("/partidas", status_code=201)

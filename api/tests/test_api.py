@@ -58,7 +58,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET"),
                 ("/voz", "GET"), ("/voz/{grabacion_id}.wav", "GET")}
     propias = {
-        ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
+        ("/yo", "GET"), ("/yo/pin", "POST"), ("/yo/automatico", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
         ("/mensajes/{mensaje_id}/leido", "POST"), ("/mensajes/{mensaje_id}/respuesta", "POST"),
     }
@@ -75,7 +75,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
         vistas += 1
-    assert vistas == 37
+    assert vistas == 38
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
