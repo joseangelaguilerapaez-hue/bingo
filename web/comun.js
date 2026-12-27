@@ -30,12 +30,13 @@ const NOMBRES={LINEA:'línea',BINGO:'bingo'};
 
 // La partida: se pregunta cada poco cómo va. «pintar» recibe siempre lo último.
 const Juego={
-  datos:null,pintar:()=>{},pedidas:0,aplicada:0,reloj:0,fallos:0,finEspera:0,empieza:0,
+  datos:null,pintar:()=>{},pedidas:0,aplicada:0,ultimaAccion:0,reloj:0,fallos:0,finEspera:0,empieza:0,
   async pedir(metodo,camino,datos,limite=metodo==='GET'?5000:20000){
     const n=++this.pedidas,d=await api(metodo,camino,datos,limite);
     // Lo que responde una acción manda: las consultas que ya iban de camino pueden traer lo de antes.
+    // Y entre acciones, la última: la respuesta atrasada de otra anterior no la deshace.
     const accion=metodo!=='GET';
-    if(accion||n>this.aplicada){this.aplicada=accion?this.pedidas:n;this.datos=d;const e=d.partida?.espera;this.finEspera=e?performance.now()+e.quedan*1000:0;const h=d.partida?.empieza;this.empieza=h==null?0:performance.now()+h*1000;this.pintar(d)}
+    if(accion?n>this.ultimaAccion:n>this.aplicada){if(accion)this.ultimaAccion=n;this.aplicada=accion?this.pedidas:n;this.datos=d;const e=d.partida?.espera;this.finEspera=e?performance.now()+e.quedan*1000:0;const h=d.partida?.empieza;this.empieza=h==null?0:performance.now()+h*1000;this.pintar(d)}
     return d},
   hacer(accion,datos,limite){return this.pedir('POST',`/partidas/${this.datos.partida.id}/${accion}`,datos,limite)},
   quedan(){return Math.max(0,Math.ceil((this.finEspera-performance.now())/1000))},

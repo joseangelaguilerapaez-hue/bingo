@@ -63,6 +63,7 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
   tiene Parar y Seguir, y la voz suena ahí. Al parar salen repetir, cancelar y el tablero; al seguir se quitan.
   Si canta otra pantalla (la tele), puede pararla y que siga ella, o cantar aquí.
 - Pasar del juego al control en la misma pestaña conserva quién canta. Si estaba cantando, la partida se para y hay que pulsar Seguir.
+  Al salir de la sesión también se para. Si la pantalla que cantaba se cierra, el mando avisa a los 12 segundos.
   Lo de cantar está en `web/canto.js`, común a las dos.
 - La API atiende 12 peticiones a la vez y Nginx limita cada sesión: nadie puede atascarla para que otros no canten.
 - Las pantallas preguntan cada segundo durante la partida (cada 3 si no hay). Cada jugador recibe solo sus cartones.

@@ -12,7 +12,9 @@ $('fentrada').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySe
   try{const u=await api('POST','/sesion',{nombre:f.nombre.value,pin:f.pin.value});await dentro(u)}
   catch(x){error(f,x.message)}finally{f.pin.value='';b.disabled=false}};
 async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('iradmin').hidden=!u.es_administrador;if(u.es_administrador)await dirigir();partidaVista=visto=0;saldoVisto=null;$('cuentas').open=false;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
-$('salir').onclick=async()=>{try{await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
+$('salir').onclick=async()=>{
+  if(mando&&Canto.encendida()&&!confirm('Este móvil canta la partida. Si sales, se quedará sin cantar hasta que alguien pulse Seguir.'))return;
+  try{if(Canto.canta)await Canto.parar();await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
 
 Juego.pintar=d=>{
   if(!yo)return;if(mando)Canto.mirar(d);const p=d.partida,e=p?.estado,viva=['EN_JUEGO','PARADA','ESPERA'].includes(e),mios=d.cartones.length;
@@ -103,13 +105,13 @@ async function dirigir(){
   try{await(bajando??=cargarGuion('voz-datos.js').then(()=>cargarGuion('voz.js')))}catch(x){bajando=null;avisar(x.message);return}
   cantando=()=>Canto.canta;muestra=()=>Juego.datos?.partida?.bolas.at(-1)??73;mando=Juego.siempre=true;$('mando').hidden=false}
 // Al empezar sola la partida, el móvil solo deja sonar si antes se ha tocado la pantalla.
-document.addEventListener('click',()=>{if(mando&&Canto.encendida())preparar()});
+document.addEventListener('click',()=>{if(mando&&Canto.encendida()){preparar();setTimeout(()=>{if(Juego.datos)Juego.pintar(Juego.datos)},300)}});
 function pintarMando(p,e){
   const viva=enMarcha(),canta=Canto.canta,mia=Canto.mia(),quieta=Canto.quieta(),n=p?.bolas.length??0,todas=n>=90,otra=viva&&p.control&&!mia;
-  $('cestado').textContent=e==='ABIERTA'?mia?'Cuando empiece, los números los cantará este móvil.':'Los números los cantará otra pantalla.':!viva?'':e==='ESPERA'?'Comprobando':quieta?`${e==='PARADA'?'Parada':'En pausa: pulsa Seguir'} · ${n} de 90`:canta?'Canta este móvil':'Canta otra pantalla';
+  $('cestado').textContent=e==='ABIERTA'?mia?Canto.suena()?'Cuando empiece, los números los cantará este móvil.':'Toca la pantalla: si no, este móvil no podrá cantar cuando empiece.':'Los números los cantará otra pantalla.':!viva?'':e==='ESPERA'?'Comprobando':Canto.muda()?'No sale ningún número: parece que la otra pantalla se ha cerrado. Pulsa Seguir aquí.':quieta?`${e==='PARADA'?'Parada':'En pausa: pulsa Seguir'} · ${n} de 90`:canta?'Canta este móvil':'Canta otra pantalla';
   $('cbotones').hidden=!viva;$('parar').disabled=ocupado||e!=='EN_JUEGO'||quieta;
   $('seguir').disabled=ocupado||canta||e==='ESPERA'||todas&&!Canto.aMedias;$('seguir').textContent=otra?quieta?'Seguir aquí':'Cantar aquí':'Seguir';
-  $('alli').hidden=!(quieta&&otra)||todas;$('alli').disabled=ocupado;
+  $('alli').hidden=!(e==='PARADA'&&otra)||todas;$('alli').disabled=ocupado;
   $('parada').hidden=!quieta;if(!quieta)return;
   $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
 $('parar').onclick=()=>{Canto.detener();accion(Canto.parar)};
