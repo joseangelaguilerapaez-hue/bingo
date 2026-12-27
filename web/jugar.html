@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="admin.css">
 <link rel="stylesheet" href="juego.css">
 <script src="comun.js" defer></script>
+<script src="canto.js" defer></script>
 <script src="jugar.js" defer></script>
 </head>
 <body class="jugador">
@@ -35,7 +36,7 @@
   <section id="espera" class="tarjeta" hidden><p id="tespera" role="status"></p><b id="cuenta" aria-hidden="true"></b></section>
 
   <section id="marcha" hidden>
-    <div class="bolas"><b id="ultima" class="bola" aria-live="polite"></b><div><p id="estado"></p><ul id="previas" aria-label="Números anteriores"></ul></div></div>
+    <div class="bolas"><b id="ultima" class="bola" aria-live="polite"></b><div><p id="estado"></p><ul id="previas" aria-label="Números anteriores"></ul></div><button id="arriba" hidden></button><button id="altavoz" aria-pressed="false" aria-label="Oír los números" title="Oír los números" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9z" fill="currentColor"/><path class="ondas" d="M15 8.5a5 5 0 0 1 0 7M17.5 5.5a9 9 0 0 1 0 13"/><path class="mudo" d="M16 9l6 6M22 9l-6 6"/></svg></button></div>
     <div class="fila"><button id="linea" class="oscuro">¡Línea!</button><button id="bingo" class="principal">¡Bingo!</button></div>
   </section>
 
@@ -74,6 +75,27 @@
     </form>
   </details>
   <a id="iradmin" class="boton suave" href="admin.html" hidden>Administración</a>
+
+  <section id="mando" aria-label="Dirigir la partida" hidden>
+    <p id="cestado" role="status"></p>
+    <div id="cbotones" class="fila"><button id="parar" class="oscuro">Parar</button><button id="seguir" class="principal">Seguir</button></div>
+    <button id="alli" class="oscuro" hidden>Seguir en la otra pantalla</button>
+    <div id="parada" hidden>
+      <div class="fila"><button id="repetir" class="suave">Repetir número</button><button id="cancelar" class="suave">Cancelar partida</button></div>
+      <button id="cerrar" class="oscuro" hidden>Nadie tiene bingo: cerrar la partida</button>
+      <ol id="tablero" aria-label="Tablero del 1 al 90"></ol>
+    </div>
+    <a class="boton suave" href="control.html">Pantalla de control</a>
+  </section>
+  <p id="nota" role="status" hidden></p>
+  <details id="lavoz" hidden>
+    <summary>Voz</summary>
+    <div class="ajustes">
+      <label>Idioma <select id="idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option></select></label>
+      <label id="elritmo">Ritmo <select id="ritmo"><option value="4500">Lento</option><option value="2500" selected>Normal</option><option value="900">Rápido</option></select></label>
+      <label>Voz <select id="voces"></select></label>
+    </div>
+  </details>
 </main>
 
 <dialog id="mensaje" aria-labelledby="mtitulo">

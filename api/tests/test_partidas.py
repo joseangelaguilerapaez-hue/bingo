@@ -583,6 +583,10 @@ def test_por_la_api(motor, mesa):
         assert lista["en_juego"] == "1.50"
         assert D(lista["total"]) == D(lista["monederos"]) + D(lista["acumulado"]) + D("1.50")
         jefe.post(f"{ruta}/empezar", json=yo)
+        # Una pantalla que se cierra no para la partida si ya canta otra; con el botón, siempre.
+        for cuerpo, estado in (({"control": str(uuid4())}, "EN_JUEGO"), (yo, "PARADA"), (None, "PARADA")):
+            assert jefe.post(f"{ruta}/parar", json=cuerpo).json()["partida"]["estado"] == estado
+            jefe.post(f"{ruta}/seguir", json=yo)
         otra = jefe.post(f"{ruta}/bola", json={"orden": 1, "control": str(uuid4())}).json()
         assert otra["partida"]["bolas"] == [], "solo canta una pantalla"
         for i in range(1, 91):

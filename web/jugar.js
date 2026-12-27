@@ -3,22 +3,25 @@
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo}
-function fuera(texto=''){yo=null;aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
-encendida=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
+function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=true;ponerAltavoz(false);Canto.detener();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
+const enMarcha=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
+encendida=()=>enMarcha()||mando&&Canto.encendida();
 alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
 
 $('fentrada').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;error(f,'');
   try{const u=await api('POST','/sesion',{nombre:f.nombre.value,pin:f.pin.value});await dentro(u)}
   catch(x){error(f,x.message)}finally{f.pin.value='';b.disabled=false}};
-async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('iradmin').hidden=!u.es_administrador;partidaVista=visto=0;saldoVisto=null;$('cuentas').open=false;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
-$('salir').onclick=async()=>{try{await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
+async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('iradmin').hidden=!u.es_administrador;if(u.es_administrador)await dirigir();else if(recordado())ponerAltavoz(await conVoz());$('altavoz').hidden=mando;partidaVista=visto=0;saldoVisto=null;$('cuentas').open=false;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
+$('salir').onclick=async()=>{
+  if(mando&&Canto.encendida()&&!confirm('Este móvil canta la partida. Si sales, se quedará sin cantar hasta que alguien pulse Seguir.'))return;
+  try{if(Canto.canta)await Canto.parar();await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
 
 Juego.pintar=d=>{
-  if(!yo)return;const p=d.partida,e=p?.estado,viva=['EN_JUEGO','PARADA','ESPERA'].includes(e),mios=d.cartones.length;
+  if(!yo)return;if(mando)Canto.mirar(d);const p=d.partida,e=p?.estado,viva=['EN_JUEGO','PARADA','ESPERA'].includes(e),mios=d.cartones.length;
   $('saldo').textContent=euros(d.saldo);$('acumulado').textContent=euros(d.acumulado);
   if(p&&p.id!==partidaVista){if(partidaVista)avisar('');partidaVista=p.id;visto=p.cantes.at(-1)?.id??0;cantidad=1}
   if(p)for(const c of p.cantes)if(c.id>visto){visto=c.id;if(!c.correcto)avisarUnRato(c.mio?`No tienes ${NOMBRES[c.tipo]} todavía. La partida sigue.`:`${c.nombre} ha cantado ${NOMBRES[c.tipo]} y no ${c.tipo==='LINEA'?'la':'lo'} tiene. Se sigue jugando.`)}
-  if(!viva)despierta(false);else if(!pantalla)despierta(true);
+  if(!encendida())despierta(false);else if(!pantalla)despierta(true);
   // En marcha
   $('marcha').hidden=!viva;
   if(viva){const b=p.bolas,u=b.at(-1);if($('ultima').textContent!==String(u??'–')){$('ultima').textContent=u??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
@@ -44,6 +47,7 @@ Juego.pintar=d=>{
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
   pintarCartones(d,e);
   const salidas=viva||e==='TERMINADA'?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
+  if(mando)pintarMando(p,e);else escuchar(p,e);
   verMensajes(d);
   if(d.saldo!==saldoVisto){saldoVisto=d.saldo;if($('cuentas').open)verMovimientos()}};
 
@@ -61,7 +65,7 @@ const CLAVE_MARCAS='bingo-tachados';
 function pintarCartones(d,estado){
   const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
   if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
-  $('cartones').classList.toggle('quietos',!encendida());
+  $('cartones').classList.toggle('quietos',!enMarcha());
   const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma===dibujo)return;dibujo=firma;
   $('cartones').replaceChildren(...(estado==='CANCELADA'?[]:d.cartones).map((c,i)=>{
     const t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(nodo('caption',`Cartón ${i+1}`),cuerpo);
@@ -71,7 +75,7 @@ function pintarCartones(d,estado){
       filaCompleta(tr)}
     return t}))}
 function filaCompleta(tr){tr.className=tr.querySelector('[aria-pressed=false]')?'':'linea'}
-function tachar(b,casilla){if(!encendida())return;
+function tachar(b,casilla){if(!enMarcha())return;
   const si=!marcas.has(casilla);if(si)marcas.add(casilla);else marcas.delete(casilla);
   b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'));
   try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
@@ -94,12 +98,66 @@ const cantar=tipo=>accion(async()=>{const d=await Juego.hacer('cantes',{tipo},40
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
 
+// El administrador dirige la partida desde aquí, sin dejar de jugar. La voz solo se carga para él.
+let mando=false,bajando=null;
+const cargarGuion=src=>new Promise((si,no)=>{const s=document.createElement('script');s.src=src;s.onload=si;s.onerror=()=>{s.remove();no(new Fallo('No se ha podido cargar la voz. Recarga la página y vuelve a probar.'))};document.head.append(s)});
+async function dirigir(){
+  if(!await conVoz())return;
+  mando=Juego.siempre=true;$('mando').hidden=$('lavoz').hidden=$('elritmo').hidden=false}
+async function conVoz(){
+  try{await(bajando??=cargarGuion('voz-datos.js').then(()=>cargarGuion('voz.js')))}catch(x){bajando=null;avisar(x.message);return false}
+  cantando=()=>Canto.canta||hablando;muestra=()=>Juego.datos?.partida?.bolas.at(-1)??73;return true}
+// Al empezar sola la partida, el móvil solo deja sonar si antes se ha tocado la pantalla.
+document.addEventListener('click',()=>{if(altavoz)preparar();if(mando&&Canto.encendida()){preparar();setTimeout(()=>{if(Juego.datos)Juego.pintar(Juego.datos)},300)}});
+function pintarMando(p,e){
+  const viva=enMarcha(),canta=Canto.canta,mia=Canto.mia(),quieta=Canto.quieta(),n=p?.bolas.length??0,todas=n>=90,otra=viva&&p.control&&!mia;
+  $('cestado').textContent=e==='ABIERTA'?mia?Canto.suena()?'Cuando empiece, los números los cantará este móvil.':'Toca la pantalla: si no, este móvil no podrá cantar cuando empiece.':'Los números los cantará otra pantalla.':!viva?'':e==='ESPERA'?'Comprobando':Canto.muda()?'No sale ningún número: parece que la otra pantalla se ha cerrado. Pulsa Seguir aquí.':quieta?`${e==='PARADA'?'Parada':'En pausa: pulsa Seguir'} · ${n} de 90`:canta?'Canta este móvil':'Canta otra pantalla';
+  $('cbotones').hidden=!viva;$('parar').disabled=ocupado||e!=='EN_JUEGO'||quieta;
+  $('seguir').disabled=ocupado||canta||e==='ESPERA'||todas&&!Canto.aMedias;$('seguir').textContent=otra?quieta?'Seguir aquí':'Cantar aquí':'Seguir';
+  $('alli').hidden=!(e==='PARADA'&&otra)||todas;$('alli').disabled=ocupado;
+  // El de arriba, junto a la bola, está siempre a la vista: para o sigue, lo que toque.
+  const sigue=quieta&&!otra,b=$('arriba');b.hidden=!viva||quieta&&otra;b.textContent=sigue?'Seguir':'Parar';b.className=sigue?'principal':'oscuro';b.disabled=$(sigue?'seguir':'parar').disabled;
+  $('parada').hidden=!quieta;if(!quieta)return;
+  $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
+$('parar').onclick=()=>{Canto.detener();accion(Canto.parar)};
+$('seguir').onclick=()=>{preparar();accion(Canto.seguir)};
+$('arriba').onclick=()=>$($('arriba').textContent==='Seguir'?'seguir':'parar').click();
+$('alli').onclick=()=>accion(()=>Juego.hacer('seguir',{control:Juego.datos.partida.control}));
+$('repetir').onclick=()=>{preparar();decir(muestra())};
+$('cancelar').onclick=()=>{if(confirm(PREGUNTA_CANCELAR))accion(()=>Juego.hacer('cancelar'))};
+$('cerrar').onclick=()=>{if(confirm(PREGUNTA_CERRAR))accion(()=>Juego.hacer('cerrar'))};
+
+// Altavoz: cada jugador puede oír los números en su móvil. Solo repite lo que va saliendo; no marca el ritmo.
+// Empieza apagado: si están en la misma habitación, sonarían varios a destiempo.
+let altavoz=false,hablando=false,cola=[],oidas=0,oido='',anterior=null,quejas=0;
+const CLAVE_ALTAVOZ='bingo-altavoz',recordado=()=>{try{return localStorage.getItem(CLAVE_ALTAVOZ)==='si'}catch{return false}};
+function ponerAltavoz(si){altavoz=si;cola=[];$('altavoz').setAttribute('aria-pressed',si);$('lavoz').hidden=!si;$('elritmo').hidden=true;
+  if(!si){$('nota').hidden=true;if(typeof callar==='function')callar()}}
+$('altavoz').onclick=async()=>{const si=!altavoz;
+  if(si&&(!await conVoz()||!yo))return;ponerAltavoz(si);try{localStorage.setItem(CLAVE_ALTAVOZ,si?'si':'no')}catch{}
+  if(si){preparar();const u=Juego.datos?.partida?.bolas.at(-1);if(u)hablar(u)}};
+function escuchar(p,e){
+  const n=p?.bolas.length??0,nueva=p&&oido!==String(p.id),de=anterior,mal=p?.cantes.filter(c=>!c.correcto).length??0;anterior=e;
+  if(!p||nueva||!altavoz){oido=String(p?.id??'');oidas=n;quejas=mal;return}
+  if(e!==de){
+    if(de==='ABIERTA'&&e==='EN_JUEGO')hablar('empezar');
+    if(e==='ESPERA'){cola=[];hablar(p.espera.tipo==='LINEA'?'linea':'bingo')}
+    if(de==='ESPERA')hablar(e==='TERMINADA'?'bingook':'lineaok');
+    if(e==='CANCELADA'){cola=[];callar()}}
+  if(mal>quejas&&e==='EN_JUEGO')hablar('mal');quejas=mal;
+  // Si se ha quedado atrás (sin red, en otra aplicación), dice solo lo último.
+  if(n>oidas){for(const b of p.bolas.slice(Math.max(oidas,n-2)))hablar(b);oidas=n}}
+async function hablar(k){
+  cola.push(k);if(cola.length>4)cola=cola.slice(-2);if(hablando)return;hablando=true;
+  try{while(altavoz&&cola.length)if(await decir(cola.shift())===false&&altavoz){ponerAltavoz(false);avisarUnRato('Toca el altavoz para oír los números.')}}
+  finally{hablando=false}}
+
 // Mensajes: salen solos, de uno en uno, salvo mientras se juegan cartones. «Más tarde» los deja en un botón.
 const aplazados=new Set(),hechos=new Set();let abierto=0,enviando=false;
 function cerrarMensaje(){abierto=0;if($('mensaje').open)$('mensaje').close()}
 function verMensajes(d){
   // «hechos»: una respuesta que venía de antes no los hace salir otra vez.
-  const lista=d.mensajes.filter(m=>!hechos.has(m.id)),jugando=encendida()&&d.cartones.length>0,m=jugando?null:lista.find(m=>!aplazados.has(m.id));
+  const lista=d.mensajes.filter(m=>!hechos.has(m.id)),jugando=enMarcha()&&(mando||d.cartones.length>0),m=jugando?null:lista.find(m=>!aplazados.has(m.id));
   $('porleer').hidden=jugando||!lista.length;$('porleer').textContent=cuantos(lista.length,'mensaje pendiente','mensajes pendientes');
   if(enviando)return;
   if(abierto&&(jugando||!lista.some(m=>m.id===abierto)))cerrarMensaje();

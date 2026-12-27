@@ -100,8 +100,8 @@ def bola(partida_id: IdPartida, datos: Bola, admin: Admin, base: Base):
 
 
 @rutas.post("/partidas/{partida_id}/parar")
-def parar(partida_id: IdPartida, admin: Admin, base: Base):
-    p.parar(base, partida_id)
+def parar(partida_id: IdPartida, admin: Admin, base: Base, datos: Pantalla | None = None):
+    p.parar(base, partida_id, datos and str(datos.control))
     return _guardar(base, admin)
 
 

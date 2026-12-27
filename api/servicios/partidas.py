@@ -105,9 +105,10 @@ def aplazar(sesion, partida_id) -> None:
     partida.empieza_en = (partida.empieza_en or _ahora()) + timedelta(minutes=1)
 
 
-def parar(sesion, partida_id) -> None:
+def parar(sesion, partida_id, control: str | None = None) -> None:
+    """Con «control», solo si esa pantalla es todavía la que canta: se está cerrando."""
     partida = _bloquear(sesion, partida_id)
-    if partida.estado == "EN_JUEGO":
+    if partida.estado == "EN_JUEGO" and control in (None, partida.control):
         partida.estado = "PARADA"
 
 
