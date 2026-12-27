@@ -1,5 +1,6 @@
 """Modelos del bingo. Importarlos todos aquí los registra para Alembic."""
 
+from db.modelos.mensaje import Mensaje, MensajeElegida, MensajeOpcion, MensajeUsuario
 from db.modelos.monedero import Monedero, MovimientoMonedero, TipoMovimiento
 from db.modelos.partida import (
     Acumulado, BolaPartida, Cante, Carton, MovimientoAcumulado, Partida,
@@ -12,6 +13,10 @@ __all__ = [
     "Cante",
     "Carton",
     "CredencialUsuario",
+    "Mensaje",
+    "MensajeElegida",
+    "MensajeOpcion",
+    "MensajeUsuario",
     "Monedero",
     "MovimientoAcumulado",
     "MovimientoMonedero",

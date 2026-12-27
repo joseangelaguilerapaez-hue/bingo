@@ -1,6 +1,7 @@
 # Base de datos — bingo
 
-Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12-2026. `0004` (WhatsApp y correo), programada y sin aplicar.
+Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12-2026. `0004` (WhatsApp y correo) y `0005`
+(mensajes, `docs/mensajes.md`), programadas y sin aplicar.
 
 ## 1. Decisiones
 

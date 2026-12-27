@@ -24,6 +24,7 @@ from db.modelos import (
 from servicios import monedero as m
 from servicios.cartones import AZAR, bola_que_completa, generar_carton
 from servicios.errores import ErrorBingo
+from servicios.mensajes import pendientes
 
 MADRID = ZoneInfo("Europe/Madrid")
 MAXIMO_CARTONES = 6
@@ -403,6 +404,7 @@ def situacion(sesion, usuario: Usuario) -> dict:
         )),
         "partida": None,
         "cartones": [],
+        "mensajes": pendientes(sesion, usuario.id),
     }
     if partida is None:
         return datos

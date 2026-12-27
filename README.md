@@ -12,7 +12,7 @@ Bingo de 90 bolas para jugar entre amigos: cada uno compra cartones y canta desd
 - `herramientas/`: `generar.py` crea las voces.
 - `api/`: el servidor. Entrada con PIN, usuarios y monedero (`docs/base_datos.md`); las pruebas, con `pytest`.
 - `docs/`: diseño y despliegue.
-- `pruebas/`: `bash pruebas/probar.sh` prueba las voces y la página de papel; `admin.js` y `juego.js`, el resto, contra `servidor_admin.py`.
+- `pruebas/`: `bash pruebas/probar.sh` prueba las voces y la página de papel; `admin.js`, `juego.js` y `mensajes.js`, el resto, contra `servidor_admin.py`.
 - `licencias/`: condiciones de las voces.
 
 ## Voces y licencias
