@@ -18,6 +18,9 @@ class Usuario(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     nombre: Mapped[str] = mapped_column(String(60), nullable=False)
     descripcion: Mapped[str | None] = mapped_column(String(150))
+    # Con prefijo internacional y sin espacios: +34600000000.
+    whatsapp: Mapped[str | None] = mapped_column(String(16))
+    email: Mapped[str | None] = mapped_column(String(254))
     es_administrador: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
@@ -30,6 +33,14 @@ class Usuario(Base):
 
     __table_args__ = (
         CheckConstraint("nombre = btrim(nombre) AND nombre <> ''", name="ck_usuarios_nombre"),
+        # Obligatorio en todo lo que se guarde desde la migración 0004. NOT VALID: los usuarios
+        # de antes pueden no tenerlo hasta que se les apunte,
+        # y se les puede desactivar sin él.
+        CheckConstraint(
+            r"(whatsapp IS NOT NULL OR NOT activo)"
+            r" AND (whatsapp IS NULL OR whatsapp ~ '^\+[1-9][0-9]{7,14}$')",
+            name="ck_usuarios_whatsapp", postgresql_not_valid=True,
+        ),
         # «Ana» y «ana» son la misma persona al entrar.
         Index("uq_usuarios_nombre", func.lower(nombre), unique=True),
     )

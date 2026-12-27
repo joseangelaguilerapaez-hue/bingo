@@ -30,6 +30,8 @@
 <main id="juego" hidden>
   <div class="dinero"><p>Tu saldo <b id="saldo"></b></p><p>Acumulado <b id="acumulado"></b></p></div>
 
+  <button id="porleer" class="oscuro" hidden></button>
+
   <section id="espera" class="tarjeta" hidden><p id="tespera" role="status"></p><b id="cuenta" aria-hidden="true"></b></section>
 
   <section id="marcha" hidden>
@@ -73,6 +75,16 @@
   </details>
   <a id="iradmin" class="boton suave" href="admin.html" hidden>Administración</a>
 </main>
+
+<dialog id="mensaje" aria-labelledby="mtitulo">
+  <form id="fmensaje">
+    <h2 id="mtitulo" tabindex="-1"></h2>
+    <p id="mtexto"></p>
+    <div id="mopciones"></div>
+    <p class="error" role="alert" hidden></p>
+    <div class="fila"><button type="button" id="mluego" class="suave">Más tarde</button><button id="msi" class="principal"></button></div>
+  </form>
+</dialog>
 </body>
 </html>
 

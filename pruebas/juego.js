@@ -12,7 +12,7 @@ const entra=async(p,n,pin)=>{await p.fill('#fentrada [name=nombre]',n);await p.f
 const texto=(p,s)=>p.textContent(s);
 const jefe=await nueva(1280,'admin.html',true);await entra(jefe,'Jefe','482915');await jefe.waitForSelector('#lista:not([hidden])');
 const post=(ruta,datos)=>jefe.evaluate(([r,d])=>api('POST',r,d),[ruta,datos]);
-for(const n of['Ana','Luis']){const u=await post('/usuarios',{nombre:n,pin:'730164'});await post(`/usuarios/${u.id}/bizum`,{importe:'10',clave:crypto.randomUUID()})}
+for(const n of['Ana','Luis']){const u=await post('/usuarios',{nombre:n,whatsapp:'600000000',pin:'730164'});await post(`/usuarios/${u.id}/bizum`,{importe:'10',clave:crypto.randomUUID()})}
 await jefe.goto(U+'control.html');await jefe.waitForSelector('#reglas:not([hidden])');ok(await jefe.inputValue('[name=precio]')==='0,50','precio de siempre');
 const [ana,luis]=await Promise.all([nueva(360,'jugar.html'),nueva(360,'jugar.html')]);await foto(ana,'entrada');
 await Promise.all([entra(ana,'ana','730164'),entra(luis,'Luis','730164')]);await ana.waitForSelector('#nada:not([hidden])');

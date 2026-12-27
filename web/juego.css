@@ -44,6 +44,14 @@ summary::before{content:"▸";margin-right:8px}
 /* Flota abajo: si empujara los cartones, se tacharía el número de al lado. */
 .jugador #aviso{position:fixed;top:auto;bottom:12px;left:14px;right:14px;max-width:612px;margin:0 auto;z-index:3;pointer-events:none}
 
+#mtexto,#mopciones span{white-space:pre-line;overflow-wrap:anywhere}
+#mtexto{font-size:18px}
+#mtitulo:focus{outline:0}
+#mopciones{display:grid;gap:8px}
+#mopciones:empty{display:none}
+#mopciones label{border:1px solid #c9a9ae;border-radius:12px;padding:6px 12px;cursor:pointer}
+#mopciones label:has(:checked){border-color:var(--noche);box-shadow:inset 0 0 0 1px var(--noche)}
+
 /* Control */
 .ancho{width:100%;margin-bottom:10px}
 .control{max-width:1200px}

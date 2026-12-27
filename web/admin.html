@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="admin.css">
 <script src="comun.js" defer></script>
 <script src="admin.js" defer></script>
+<script src="mensajes.js" defer></script>
 </head>
 <body>
 <header><h1>Administración del bingo</h1><button id="salir" class="suave" hidden>Salir</button></header>
@@ -33,6 +34,7 @@
   <ul id="usuarios"></ul>
   <p id="vacio" hidden>No hay nadie con ese nombre o código.</p>
   <div class="fila"><a class="boton oscuro" href="control">Pantalla de control</a><a class="boton oscuro" href="jugar.html">Jugar</a></div>
+  <button id="irmensajes" class="oscuro">Mensajes, preguntas y encuestas</button>
   <a class="boton suave" href="papel.html">Jugar con cartones de papel</a>
   <button id="mipin" class="suave">Cambiar mi PIN</button>
 </main>
@@ -42,6 +44,7 @@
   <section class="tarjeta">
     <h2 id="fnombre" tabindex="-1"></h2>
     <p id="fdatos"></p>
+    <p id="fcontacto"></p>
     <p class="saldo" id="fsaldo"></p>
     <div class="fila"><button id="ingresar" class="principal">Apuntar Bizum</button><button id="retirar" class="oscuro">Retirar</button></div>
     <div class="fila"><button id="editar" class="suave">Cambiar datos</button><button id="nuevopin" class="suave">Poner PIN nuevo</button></div>
@@ -50,6 +53,50 @@
   <ul id="movimientos"></ul>
   <p id="sinmov" hidden>Todavía no hay movimientos.</p>
   <button id="mas" class="suave" hidden>Ver anteriores</button>
+</main>
+
+<main id="mensajeria" hidden>
+  <button class="suave alista">← Usuarios</button>
+  <h2 id="titulomensajes" tabindex="-1">Mensajes</h2>
+  <button id="escribir" class="principal">Escribir mensaje</button>
+  <ul id="mensajes"></ul>
+  <p id="sinmensajes" hidden>Todavía no has enviado ninguno.</p>
+  <button id="masmensajes" class="suave" hidden>Ver anteriores</button>
+</main>
+
+<main id="redactar" hidden>
+  <button class="suave amensajes">← Mensajes</button>
+  <form id="fnuevo" class="tarjeta">
+    <h2 id="titulonuevo" tabindex="-1">Mensaje nuevo</h2>
+    <label>Tipo <select name="tipo"><option value="INFORMATIVO">Informativo</option><option value="PREGUNTA">Pregunta de sí o no</option><option value="ENCUESTA">Encuesta</option></select></label>
+    <label>Texto <textarea name="texto" rows="4" maxlength="500" required></textarea></label>
+    <div id="deencuesta" hidden>
+      <label>Posibles respuestas, una en cada línea <textarea name="opciones" rows="4" maxlength="700" placeholder="Viernes&#10;Sábado&#10;Domingo"></textarea></label>
+      <label class="marca"><input type="checkbox" name="varias"> Se pueden elegir varias</label>
+    </div>
+    <fieldset><legend>¿A quién?</legend>
+      <label class="marca"><input type="radio" name="aquien" value="todos" checked> <span id="atodos"></span></label>
+      <label class="marca"><input type="radio" name="aquien" value="algunos"> Elegir personas</label>
+      <div id="npersonas" hidden></div>
+    </fieldset>
+    <p class="error" role="alert" hidden></p>
+    <button class="principal">Enviar</button>
+  </form>
+</main>
+
+<main id="enviado" hidden>
+  <button class="suave amensajes">← Mensajes</button>
+  <section class="tarjeta">
+    <h2 id="mtipo" tabindex="-1"></h2>
+    <p id="mdatos"></p>
+    <p id="mtexto" class="mtexto"></p>
+    <p id="mestado"></p>
+    <ul id="recuento"></ul>
+    <div class="fila"><button id="comunicar" class="principal">Comunicar el resultado</button><button id="retirarlo" class="suave">Retirar mensaje</button></div>
+  </section>
+  <h2>Personas</h2>
+  <p id="ayudawa">«Avisar» abre tu WhatsApp con el aviso ya escrito. Solo tienes que enviarlo.</p>
+  <ul id="personas"></ul>
 </main>
 
 <dialog id="ventana" aria-labelledby="vtitulo">

@@ -1,6 +1,7 @@
 """Alta, cambios, entrada y sesiones de los usuarios. Quien llama hace commit."""
 
 import hashlib
+import re
 import secrets
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -43,6 +44,31 @@ def _nombre_libre(sesion: Session, nombre: str, salvo_id: int | None = None) -> 
     return nombre
 
 
+def _whatsapp(texto: str | None) -> str:
+    """Lo deja como +34600000000. Sin prefijo se entiende que es español."""
+    numero = re.sub(r"[\s().-]", "", unicodedata.normalize("NFKC", texto or ""))
+    if not numero:
+        raise ErrorBingo("Falta el número de WhatsApp.")
+    if numero.startswith("00"):
+        numero = "+" + numero[2:]
+    elif not numero.startswith("+"):
+        numero = "+34" + numero
+    espanol = numero.startswith("+34")
+    if not re.fullmatch(r"\+34[67][0-9]{8}" if espanol else r"\+[1-9][0-9]{7,14}", numero):
+        raise ErrorBingo(
+            "El WhatsApp no es válido. Escribe el móvil, como 600 000 000,"
+            " o con su prefijo si es de otro país."
+        )
+    return numero
+
+
+def _email(texto: str | None) -> str | None:
+    correo = _limpiar(texto, 254, "El correo")
+    if correo and not re.fullmatch(r"[^\s@<>,;]+@[^\s@<>,;.]+(\.[^\s@<>,;.]+)+", correo):
+        raise ErrorBingo("El correo no es válido.")
+    return correo or None
+
+
 def obtener_usuario(sesion: Session, usuario_id: int) -> Usuario:
     usuario = sesion.get(Usuario, usuario_id)
     if usuario is None:
@@ -50,10 +76,14 @@ def obtener_usuario(sesion: Session, usuario_id: int) -> Usuario:
     return usuario
 
 
-def crear_usuario(sesion, nombre, pin, descripcion=None, es_administrador=False) -> Usuario:
+def crear_usuario(
+    sesion, nombre, pin, whatsapp, email=None, descripcion=None, es_administrador=False
+) -> Usuario:
     comprobar_pin_admisible(pin)
     usuario = Usuario(
         nombre=_nombre_libre(sesion, nombre),
+        whatsapp=_whatsapp(whatsapp),
+        email=_email(email),
         descripcion=_limpiar(descripcion, 150, "La descripción") or None,
         es_administrador=es_administrador,
     )
@@ -65,7 +95,7 @@ def crear_usuario(sesion, nombre, pin, descripcion=None, es_administrador=False)
 
 
 def cambiar_usuario(
-    sesion, usuario_id, autor_id, nombre, descripcion, es_administrador, activo
+    sesion, usuario_id, autor_id, nombre, whatsapp, email, descripcion, es_administrador, activo
 ) -> Usuario:
     # Bloqueados en orden: dos administradores no pueden quitarse el rol a la vez
     # y dejar el bingo sin ninguno.
@@ -82,6 +112,10 @@ def cambiar_usuario(
     if usuario_id == autor_id and not (es_administrador and activo):
         raise ErrorBingo("No puedes quitarte a ti mismo la administración ni desactivarte.")
     usuario.nombre = _nombre_libre(sesion, nombre, salvo_id=usuario_id)
+    # A quien nunca lo tuvo se le puede desactivar sin inventarse uno.
+    if activo or usuario.whatsapp or whatsapp.strip():
+        usuario.whatsapp = _whatsapp(whatsapp)
+    usuario.email = _email(email)
     usuario.descripcion = _limpiar(descripcion, 150, "La descripción") or None
     usuario.es_administrador = es_administrador
     usuario.activo = activo

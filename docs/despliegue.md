@@ -73,7 +73,7 @@ sudo bash -c 'grep -q "^BINGO_CLAVE_PIN=" /etc/bingo/bingo.env && echo "YA EXIST
 
 ### 6. Primer administrador
 
-Pregunta el nombre y el PIN (dos veces; no se ve al escribirlo).
+Pregunta el nombre, el WhatsApp y el PIN (dos veces; no se ve al escribirlo).
 
 ```
 sudo bash -c 'set -a; . /etc/bingo/bingo.env; cd /srv/bingo/codigo/api && PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m scripts.crear_administrador'
@@ -101,7 +101,7 @@ Después, `sudo systemctl restart bingo-api`. Si ha cambiado `despliegue/nginx/b
 ## Copia de cada noche
 
 `bingo-copia.timer`, a las 5:40 de Madrid. Solo hace copia si desde la anterior se ha movido dinero
-(Bizum, retirada, cartones, premios, acumulado) o se ha jugado. Guarda las 30 últimas en
+(Bizum, retirada, cartones, premios, acumulado), se ha jugado o ha habido mensajes. Guarda las 30 últimas en
 `/var/lib/bingo-copias`, sin borrar por antigüedad. Están en el mismo servidor: falta sacarlas fuera.
 
 Instalar y hacer la primera:

@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Cookie, Depends, HTTPException, Response
+from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -17,9 +17,12 @@ Base = Annotated[Session, Depends(sesion_base)]
 Token = Annotated[str | None, Cookie(alias=COOKIE)]
 
 
-def usuario_actual(base: Base, token: Token = None) -> Usuario:
+def usuario_actual(
+    base: Base, token: Token = None, x_usuario: Annotated[str | None, Header()] = None
+) -> Usuario:
     usuario = u.usuario_de_sesion(base, token)
-    if usuario is None:
+    # La pantalla dice de quién es: si en otra pestaña ha entrado otro, no actúa en su nombre.
+    if usuario is None or x_usuario not in (None, str(usuario.id)):
         raise HTTPException(401, "Tienes que entrar.")
     return usuario
 

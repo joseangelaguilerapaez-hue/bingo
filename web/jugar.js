@@ -3,7 +3,7 @@
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo}
-function fuera(texto=''){yo=null;Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
+function fuera(texto=''){yo=null;aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
 encendida=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
 alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
 
@@ -44,6 +44,7 @@ Juego.pintar=d=>{
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
   pintarCartones(d,e);
   const salidas=viva||e==='TERMINADA'?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
+  verMensajes(d);
   if(d.saldo!==saldoVisto){saldoVisto=d.saldo;if($('cuentas').open)verMovimientos()}};
 
 function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=!e;if(!e)return;
@@ -92,6 +93,40 @@ $('bcomprar').onclick=()=>accion(async()=>{
 const cantar=tipo=>accion(async()=>{const d=await Juego.hacer('cantes',{tipo},4000);if(!d.correcto)avisarUnRato(`No tienes ${NOMBRES[tipo]} todavía. La partida sigue.`)});
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
+
+// Mensajes: salen solos, de uno en uno, salvo mientras se juegan cartones. «Más tarde» los deja en un botón.
+const aplazados=new Set(),hechos=new Set();let abierto=0,enviando=false;
+function cerrarMensaje(){abierto=0;if($('mensaje').open)$('mensaje').close()}
+function verMensajes(d){
+  // «hechos»: una respuesta que venía de antes no los hace salir otra vez.
+  const lista=d.mensajes.filter(m=>!hechos.has(m.id)),jugando=encendida()&&d.cartones.length>0,m=jugando?null:lista.find(m=>!aplazados.has(m.id));
+  $('porleer').hidden=jugando||!lista.length;$('porleer').textContent=cuantos(lista.length,'mensaje pendiente','mensajes pendientes');
+  if(enviando)return;
+  if(abierto&&(jugando||!lista.some(m=>m.id===abierto)))cerrarMensaje();
+  if(m&&!abierto)abrirMensaje(m)}
+function abrirMensaje(m){
+  abierto=m.id;const info=m.tipo==='INFORMATIVO',ops=m.tipo==='PREGUNTA'?[{id:'si',texto:'Sí'},{id:'no',texto:'No'}]:m.opciones;
+  $('mtitulo').textContent=info?'Mensaje':m.tipo==='PREGUNTA'?'Pregunta':'Encuesta';$('mtexto').textContent=m.texto;error($('fmensaje'),'');
+  $('mopciones').replaceChildren(...(m.varias?[nodo('p','Puedes elegir varias.','gris')]:[]),...ops.map(o=>{const l=nodo('label',null,'marca'),i=nodo('input');i.type=m.varias?'checkbox':'radio';i.name='opcion';i.value=o.id;l.append(i,nodo('span',o.texto));return l}));
+  $('mluego').hidden=info;$('msi').textContent=info?'Entendido':'Enviar respuesta';$('mensaje').showModal();$('mtitulo').focus()}
+$('porleer').onclick=()=>{aplazados.clear();if(Juego.datos)Juego.pintar(Juego.datos)};
+$('mensaje').oncancel=e=>{if(enviando)e.preventDefault()};
+// Se ha cerrado con el botón de atrás o con Escape: queda para más tarde.
+$('mensaje').onclose=()=>{if(!abierto||$('mensaje').open)return;aplazados.add(abierto);abierto=0;if(yo&&Juego.datos)Juego.pintar(Juego.datos)};
+async function mandar(camino,datos){
+  if(enviando||!abierto)return;enviando=true;$('msi').disabled=$('mluego').disabled=true;error($('fmensaje'),'');const id=abierto,envia=()=>Juego.pedir('POST',`/mensajes/${id}/${camino}`,datos);let mal='';
+  try{try{await envia()}catch(x){if(x.codigo&&x.codigo<500)throw x;await envia()}hechos.add(id)} // repetir lo mismo no cuenta dos veces
+  catch(x){mal=x.message;if(x.codigo&&x.codigo<500&&yo)await Juego.pedir('GET','/partida').catch(()=>{})}
+  finally{enviando=false;$('msi').disabled=$('mluego').disabled=false}
+  if(!yo)return;
+  if(mal&&Juego.datos?.mensajes.some(m=>m.id===id)){if(!$('mensaje').open&&abierto)$('mensaje').showModal();return error($('fmensaje'),mal)}
+  if(camino==='respuesta')avisarUnRato(mal||'Respuesta enviada. ¡Gracias!');
+  cerrarMensaje();Juego.pintar(Juego.datos)}
+$('mluego').onclick=()=>{aplazados.add(abierto);api('POST',`/mensajes/${abierto}/leido`).catch(()=>{});cerrarMensaje();Juego.pintar(Juego.datos)};
+$('fmensaje').onsubmit=e=>{e.preventDefault();const m=Juego.datos?.mensajes.find(m=>m.id===abierto);if(!m)return;
+  if(m.tipo==='INFORMATIVO')return mandar('leido');
+  const v=[...$('mopciones').querySelectorAll('input:checked')].map(i=>i.value);if(!v.length)return error(e.target,'Elige una respuesta.');
+  mandar('respuesta',m.tipo==='PREGUNTA'?{respuesta:v[0]==='si'}:{opciones:v.map(Number)})};
 
 // Monedero
 let tanda=0;

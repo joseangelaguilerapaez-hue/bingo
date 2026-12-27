@@ -1,6 +1,6 @@
 // Pantalla de administración: usuarios y monederos.
 'use strict';
-let yo=null,usuarios=[],ficha=null,turno=0;
+let yo=null,usuarios=[],ficha=null,mensaje=null,turno=0;
 
 alCaducar=()=>{if(!yo)return;yo=null;++turno;const dudosa=duda;duda=false;cerrarVentana();mostrar('entrada');
   error($('fentrada'),dudosa?'Tu sesión ha caducado. Vuelve a entrar y comprueba si lo último se guardó; si estabas cambiando tu PIN, prueba también con el nuevo.':'Tu sesión ha caducado: vuelve a entrar. Lo último no se ha guardado.')};
@@ -17,21 +17,21 @@ async function dentro(u){
 $('salir').onclick=async()=>{try{await api('DELETE','/sesion');yo=null;++turno;usuarios=[];ficha=null;mostrar('entrada')}catch(x){avisar(x.message)}};
 
 // Lista
-async function verLista(){const t=++turno,d=await api('GET','/usuarios');if(t!==turno)return;ficha=null;usuarios=d.usuarios;$('total').textContent=euros(d.total);$('reparto').textContent=`Monederos ${euros(d.monederos)} · Acumulado ${euros(d.acumulado)}`+(Number(d.en_juego)?` · Partida en juego ${euros(d.en_juego)}`:'');pintarLista();mostrar('lista')}
+async function verLista(){const t=++turno,d=await api('GET','/usuarios');if(t!==turno)return;ficha=mensaje=null;usuarios=d.usuarios;$('total').textContent=euros(d.total);$('reparto').textContent=`Monederos ${euros(d.monederos)} · Acumulado ${euros(d.acumulado)}`+(Number(d.en_juego)?` · Partida en juego ${euros(d.en_juego)}`:'');pintarLista();mostrar('lista')}
 const llano=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function pintarLista(){const q=llano($('buscar').value.trim());
-  const v=usuarios.filter(u=>llano(`${u.nombre} ${u.codigo} ${u.descripcion??''}`).includes(q));
+  const v=usuarios.filter(u=>llano(`${u.nombre} ${u.codigo} ${u.descripcion??''} ${u.whatsapp??''} ${u.email??''}`).includes(q));
   $('usuarios').replaceChildren(...v.map(u=>{const li=nodo('li'),b=nodo('button',null,u.activo?'':'inactivo'),s=nodo('span',u.nombre);
     s.append(nodo('span',datos(u)));b.append(s,nodo('b',euros(u.saldo)));b.onclick=()=>abrir(u.id);li.append(b);return li}));
   $('vacio').hidden=v.length>0}
-const datos=u=>[u.codigo,u.descripcion,u.es_administrador&&'Administrador',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
+const datos=u=>[u.codigo,!u.whatsapp&&'Falta el WhatsApp',u.descripcion,u.es_administrador&&'Administrador',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
 $('buscar').oninput=pintarLista;
 $('volver').onclick=()=>verLista().then(()=>$('ltitulo').focus({preventScroll:true})).catch(x=>avisar(x.message));
 const abrir=id=>verFicha(id).then(()=>$('fnombre').focus({preventScroll:true})).catch(x=>avisar(x.message));
 
 // Ficha
 async function verFicha(id){const t=++turno,d=await api('GET',`/usuarios/${id}/movimientos`);if(t!==turno)return;
-  ficha=d.usuario;const u=ficha;$('fnombre').textContent=u.nombre;$('fdatos').textContent=datos(u);$('fsaldo').textContent=euros(u.saldo);
+  ficha=d.usuario;mensaje=null;const u=ficha;$('fnombre').textContent=u.nombre;$('fdatos').textContent=datos(u);$('fcontacto').textContent=[u.whatsapp&&'WhatsApp '+u.whatsapp,u.email].filter(Boolean).join(' · ');$('fsaldo').textContent=euros(u.saldo);
   $('retirar').disabled=Number(u.saldo)<=0;$('movimientos').replaceChildren();pintarMovimientos(d);$('sinmov').hidden=d.movimientos.length>0;mostrar('ficha')}
 function pintarMovimientos(d){
   $('movimientos').append(...d.movimientos.map(m=>{const li=nodo('li',null,'mov'+(m.anulado?' anulado':'')),s=nodo('span',m.descripcion+(m.anulado?' (anulado)':''));
@@ -48,7 +48,7 @@ $('mas').onclick=async()=>{const b=$('mas'),t=turno,antes=b.dataset.antes;b.disa
 let hacer=null,ocupada=false,duda=false; // duda: se envió algo y no se sabe si llegó a guardarse
 function ventana({titulo,texto='',campos=[],boton,accion}){
   $('vtitulo').textContent=titulo;$('vtexto').textContent=texto;$('vtexto').hidden=!texto;$('vsi').textContent=boton;error($('vform'),'');
-  $('vcampos').replaceChildren(...campos.map(([nombre,rotulo,attrs={},valor=''])=>{const l=nodo('label',rotulo+' '),i=nodo('input');i.name=nombre;
+  $('vcampos').replaceChildren(...campos.map(([nombre,rotulo,attrs={},valor=''])=>{const l=nodo('label',rotulo+' '),i=nodo(attrs.rows?'textarea':'input');i.name=nombre;
     for(const[k,v]of Object.entries(attrs))if(v!==false)i.setAttribute(k,v===true?'':v);
     if(attrs.type==='checkbox'){i.checked=!!valor;l.className='marca';l.prepend(i)}else{i.value=valor??'';l.append(i)}return l}));
   hacer=accion;duda=false;$('ventana').showModal()}
@@ -60,14 +60,14 @@ $('ventana').onclose=async()=>{
   if(ocupada&&hacer)return $('ventana').showModal(); // el navegador puede forzar el cierre a media operación
   $('vcampos').replaceChildren();
   if(duda&&yo){duda=false;const t='No sé si lo último llegó a guardarse. Compruébalo aquí antes de repetirlo.';avisar(t);
-    try{await(ficha?verFicha(ficha.id):verLista());avisar(t)}catch{if(yo)avisar(t+' No he podido refrescar la pantalla: recárgala.')}}};
+    try{await(mensaje?verMensaje(mensaje.id):ficha?verFicha(ficha.id):verLista());avisar(t)}catch{if(yo)avisar(t+' No he podido refrescar la pantalla: recárgala.')}}};
 $('vform').onsubmit=async e=>{e.preventDefault();if(ocupada)return;ocupada=true;$('vsi').disabled=$('vno').disabled=true;error(e.target,'');
-  const v={};for(const i of $('vcampos').querySelectorAll('input'))v[i.name]=i.type==='checkbox'?i.checked:i.value;
+  const v={};for(const i of $('vcampos').querySelectorAll('input,textarea'))v[i.name]=i.type==='checkbox'?i.checked:i.value;
   const libre=()=>{ocupada=false;$('vsi').disabled=$('vno').disabled=false};let fin;
   try{fin=await hacer(v)}
   catch(x){libre();if(x.codigo===0||x.codigo>=500)duda=true;if(yo)error(e.target,x.message);return}
   duda=false;libre();cerrarVentana();avisar(fin.texto);
-  try{await fin.ver();avisar(fin.texto);if(document.activeElement===document.body)$(ficha?'fnombre':'ltitulo').focus({preventScroll:true})}
+  try{await fin.ver();avisar(fin.texto);if(document.activeElement===document.body)$(mensaje?'mtipo':ficha?'fnombre':'ltitulo').focus({preventScroll:true})}
   catch{if(yo)avisar(fin.texto+' No he podido refrescar la pantalla: recárgala.')}};
 
 // «1.234,50», «1234,5» y «12.50» → «1234.50», «1234.5» y «12.50». «1.234» es dudoso y se rechaza.
@@ -92,10 +92,11 @@ function anular(m){const u=ficha,clave=crypto.randomUUID();ventana({titulo:'Anul
 
 // Usuarios
 const NOMBRE=v=>['nombre','Nombre (con él entra)',{maxlength:60,autocomplete:'off',required:true},v],DESCRIPCION=v=>['descripcion','Descripción (opcional)',{maxlength:150,autocomplete:'off'},v],
+  WHATSAPP=v=>['whatsapp','WhatsApp (obligatorio)',{type:'tel',maxlength:30,autocomplete:'off',required:v!==null,placeholder:'600 000 000'},v],EMAIL=v=>['email','Correo (opcional)',{type:'email',maxlength:254,autocomplete:'off'},v],
   ADMIN=v=>['es_administrador','Es administrador',{type:'checkbox'},v];
-$('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],ADMIN(false)],
+$('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),WHATSAPP(),EMAIL(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],ADMIN(false)],
   accion:async v=>{const u=await api('POST','/usuarios',v);return refrescar(u.id,`Creado ${u.nombre}. Su código para el Bizum es ${u.codigo}.`)}});
-$('editar').onclick=()=>{const u=ficha;ventana({titulo:'Cambiar datos',boton:'Guardar',campos:[NOMBRE(u.nombre),DESCRIPCION(u.descripcion),ADMIN(u.es_administrador),['activo','Activo (puede entrar y jugar)',{type:'checkbox'},u.activo]],
+$('editar').onclick=()=>{const u=ficha;ventana({titulo:'Cambiar datos',boton:'Guardar',campos:[NOMBRE(u.nombre),WHATSAPP(u.whatsapp),EMAIL(u.email),DESCRIPCION(u.descripcion),ADMIN(u.es_administrador),['activo','Activo (puede entrar y jugar)',{type:'checkbox'},u.activo]],
   accion:async v=>{await api('PUT',`/usuarios/${u.id}`,v);return refrescar(u.id,'Datos guardados.')}})};
 $('nuevopin').onclick=()=>{const u=ficha;if(u.id===yo.id)return cambiarMiPin();ventana({titulo:`PIN nuevo para ${u.nombre}`,texto:'Se cerrarán sus sesiones y tendrá que entrar con el PIN nuevo.',boton:'Poner PIN',campos:[['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}]],
   accion:async v=>{await api('PUT',`/usuarios/${u.id}/pin`,v);return refrescar(u.id,`PIN cambiado. Díselo a ${u.nombre}.`)}})};
