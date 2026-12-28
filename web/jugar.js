@@ -73,13 +73,17 @@ setInterval(()=>{pintarEspera();pintarCuenta()},250);
 // Lo tachado («cartón-casilla») se guarda en este móvil, para no perderlo al recargar.
 let dibujo='',marcas=new Set(),claveMarcas='';
 const CLAVE_MARCAS='bingo-tachados';
-// En los huecos, los muñecos de la portada con uno de estos números. Salen barajados según el cartón: cada uno conserva los suyos.
-const EN_HUECOS=[22,14,74,28,16,12,80,86],SVG='http://www.w3.org/2000/svg';
+// En los huecos, los muñecos de la portada con uno de estos números y de un color. Números y colores van barajados según el
+// cartón: cada uno conserva los suyos. Los de color oscuro llevan la cara blanca.
+const EN_HUECOS=[22,14,74,28,16,12,80,86],SVG='http://www.w3.org/2000/svg',CLAROS=['#ffd23f','#ff8c2b','#8ee03c','#2fd6c3','#5cc4ff','#ff8fc7'],OSCUROS=['#2f45a8','#12874a','#8a3ad1','#e0218a'];
 function munecos(carton){
-  let s=carton.reduce((a,n)=>(a*31+n)%2147483647,7),i=0;const azar=()=>(s=s*48271%2147483647)/2147483647,quedan=[];
-  return()=>{if(!quedan.length)quedan.push(...EN_HUECOS.map(n=>[azar(),n]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]));
-    const v=document.createElementNS(SVG,'svg'),u=document.createElementNS(SVG,'use'),t=document.createElementNS(SVG,'text');
-    v.setAttribute('viewBox','0 0 100 124');v.setAttribute('aria-hidden','true');u.setAttribute('href',i++%2?'#azul':'#amarillo');t.setAttribute('x',50);t.setAttribute('y',103);t.textContent=quedan.pop();v.append(u,t);return v}}
+  let s=carton.reduce((a,n)=>(a*31+n)%2147483647,7),i=0;const azar=()=>(s=s*48271%2147483647)/2147483647;
+  // Reparte todos antes de repetir, y nunca el mismo dos veces seguidas.
+  const reparte=lista=>{let quedan=[],ultimo;return()=>{if(!quedan.length){quedan=lista.map(x=>[azar(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);if(quedan.at(-1)===ultimo)quedan.reverse()}return ultimo=quedan.pop()}};
+  const numero=reparte(EN_HUECOS),color=reparte([...CLAROS,...OSCUROS]);
+  return()=>{const v=document.createElementNS(SVG,'svg'),u=document.createElementNS(SVG,'use'),t=document.createElementNS(SVG,'text'),c=color();
+    v.setAttribute('viewBox','0 0 100 124');v.setAttribute('aria-hidden','true');v.style.setProperty('--c',c);v.style.setProperty('--k',OSCUROS.includes(c)?'#fff':'#2b0a10');
+    u.setAttribute('href',i++%2?'#diestro':'#zurdo');t.setAttribute('x',50);t.setAttribute('y',103);t.textContent=numero();v.append(u,t);return v}}
 function pintarCartones(d,estado){
   const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
   if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
