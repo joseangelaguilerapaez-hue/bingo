@@ -4,7 +4,7 @@
 // Después de comun.js. Los dibujos (pesca/0.webp… 4.webp) son tiras de 10 fotogramas, un color cada una.
 'use strict';
 const Pesca=(()=>{
-  const DIBUJOS=5,CARRILES=[.5,.12,.88,.3,.7],VIDA=20000,JUNTAS=10,MUCHAS=4,quieto=matchMedia('(prefers-reduced-motion: reduce)');
+  const DIBUJOS=5,VIDA=20000,JUNTAS=12,MUCHAS=4,quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let partida=0,linea=false,visto=0,cola=[],reloj=0,turno=0,vivas=[],giro=0,antes=0,listas=false,vuelve=false;
   const caja=nodo('div');caja.id='pescas';caja.setAttribute('aria-hidden','true');document.body.append(caja);
   // Con el móvil bloqueado no se pregunta: lo que se haya dicho mientras no cae al volver.
@@ -13,24 +13,27 @@ const Pesca=(()=>{
   function suelta(){reloj=0;if(!cola.length)return;
     if(caja.childElementCount<JUNTAS){const{numero,cuantas,nombre}=cola.shift(),b=nodo('div',null,'pesca'),c=nodo('div',null,'cara'),g=nodo('p','pesco con','globo');
       c.style.backgroundImage=`url(pesca/${numero%DIBUJOS}.webp)`;c.append(nodo('b',numero));g.append(nodo('b',cuantas));b.append(c,g,nodo('p',nombre,'cartel'));
-      caja.append(b);echa(b,CARRILES[turno++%CARRILES.length])}
-    reloj=setTimeout(suelta,cola.length>6?700:950)}
+      caja.append(b);echa(b)}
+    reloj=setTimeout(suelta,cola.length>6?1100:1500)}
   // Cada bola cae a su paso. «t» es el ancho del dibujo; «x» e «y», su esquina de arriba a la izquierda.
-  function echa(b,carril){
-    const ancho=caja.clientWidth,alto=caja.clientHeight,t=b.offsetWidth,x=carril*(ancho-t);
-    if(quieto.matches){b.style.left=x+'px';setTimeout(()=>b.remove(),5000);return}
+  // Entran por donde haya más sitio: por arriba o, si hay muchas, una de cada tres en diagonal por un lado.
+  function echa(b){
+    const ancho=caja.clientWidth,alto=caja.clientHeight,t=b.offsetWidth,sale=-b.offsetHeight;
+    if(quieto.matches){b.style.left=[.5,0,1][turno++%3]*(ancho-t)+'px';setTimeout(()=>b.remove(),5000);return}
     const muchas=vivas.length+cola.length>=MUCHAS,v=(alto+t)/7*(muchas?.75+Math.random()*.6:1);
-    vivas.push({b,t,x,y:-b.offsetHeight,vx:muchas?(Math.random()-.5)*110:0,vy:v,paso:v,nace:performance.now(),ya:new Set()});mueve();
+    const lado=muchas&&turno++%3===2,sitios=Array.from({length:8},()=>lado?{x:Math.random()<.5?-t:ancho,y:Math.random()*alto*.6}:{x:Math.random()*(ancho-t),y:sale});
+    const hueco=s=>Math.min(1e9,...vivas.map(o=>Math.hypot(o.x-s.x,o.y-s.y))),{x,y}=sitios.reduce((a,s)=>hueco(s)>hueco(a)?s:a);
+    vivas.push({b,t,x,y,vx:lado?(x<0?1:-1)*v*.6:muchas?(Math.random()-.5)*110:0,vy:lado?v*.6:v,paso:v,nace:performance.now(),ya:new Set()});mueve();
     if(!giro){antes=performance.now();giro=requestAnimationFrame(cuadro)}}
   function mueve(){for(const o of vivas)o.b.style.transform=`translate(${o.x}px,${o.y}px)`}
   function cuadro(h){
     const s=Math.max(0,Math.min(.05,(h-antes)/1000)),ancho=caja.clientWidth,alto=caja.clientHeight;antes=h;
     for(const o of vivas){o.x+=o.vx*s;o.y+=o.vy*s}
     for(let i=0;i<vivas.length;i++)for(let j=i+1;j<vivas.length;j++)choca(vivas[i],vivas[j]);
-    // Fuera del todo, con su bocadillo y su cartel. Si ya ha estado bastante, o hay otras esperando, no vuelve.
+    // Fuera del todo, con su bocadillo y su cartel. Vuelve al momento por el lado contrario, salvo que ya haya estado bastante.
     vivas=vivas.filter(o=>{
       const abajo=o.y>=alto+o.t*.45,izq=o.x<=-o.t*1.1,der=o.x>=ancho+o.t*.1;if(!abajo&&!izq&&!der)return true;
-      if(cola.length||h-o.nace>VIDA){o.b.remove();return false}
+      if(h-o.nace>VIDA){o.b.remove();return false}
       if(abajo)o.y=-o.b.offsetHeight;else o.x=izq?ancho+o.t*.09:-o.t*1.09;
       o.ya.clear();return true});
     mueve();giro=vivas.length?requestAnimationFrame(cuadro):0}
