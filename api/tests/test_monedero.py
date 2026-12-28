@@ -106,7 +106,7 @@ def test_solo_el_administrador_mueve_dinero_a_mano(caso):
             lambda: m.retirar(s, mon, quien, uuid4()),
             lambda: m.anular(s, movimiento.id, quien, uuid4()),
         ):
-            with pytest.raises(m.ErrorMonedero, match="Solo un administrador"):
+            with pytest.raises(m.ErrorMonedero, match="Solo pueden hacerlo"):
                 accion()
     s.commit()
 

@@ -3,7 +3,7 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func, true, false,
+    Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, Text, func, text, true, false,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -18,7 +18,7 @@ class Usuario(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # El corto, con el que entra y el que ven los demás al jugar.
     nombre: Mapped[str] = mapped_column(String(60), nullable=False)
-    # Con apellidos. Solo lo ven él y el administrador.
+    # Con apellidos. Solo lo ven él, el administrador y el tesorero.
     nombre_completo: Mapped[str | None] = mapped_column(String(120))
     # Nota del administrador: el jugador no la ve.
     descripcion: Mapped[str | None] = mapped_column(String(150))
@@ -28,8 +28,12 @@ class Usuario(Base):
     es_administrador: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
-    # Para y sigue la partida desde su pantalla de juego. No administra nada.
+    # Lleva las partidas: las abre, las canta y las cancela. No administra nada.
     gestor_juego: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    # Recibe los Bizum y lleva los monederos. Solo uno; si no hay, es cosa del administrador.
+    tesorero: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
     activo: Mapped[bool] = mapped_column(
@@ -49,6 +53,8 @@ class Usuario(Base):
             r" AND (whatsapp IS NULL OR whatsapp ~ '^\+[1-9][0-9]{7,14}$')",
             name="ck_usuarios_whatsapp", postgresql_not_valid=True,
         ),
+        CheckConstraint("activo OR NOT tesorero", name="ck_usuarios_tesorero"),
+        Index("uq_usuarios_un_tesorero", "tesorero", unique=True, postgresql_where=text("tesorero")),
         # «Ana» y «ana» son la misma persona al entrar.
         Index("uq_usuarios_nombre", func.lower(nombre), unique=True),
     )

@@ -1,4 +1,4 @@
-"""Usuarios y monederos. Todo exige sesión de administrador."""
+"""Usuarios (solo el administrador) y monederos (también el tesorero)."""
 
 from decimal import Decimal
 from typing import Annotated
@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from db.modelos import Monedero, MovimientoMonedero, TipoMovimiento, Usuario
-from rutas.acceso import Actual, Base, administrador
+from rutas.acceso import Actual, Base, administrador, dirige, lleva_monederos
 from servicios import monedero as m
 from servicios import partidas as p
 from servicios import usuarios as u
@@ -17,7 +17,9 @@ from servicios.errores import NoExiste
 
 propias = APIRouter()
 rutas = APIRouter(dependencies=[Depends(administrador)])
+monederos = APIRouter(dependencies=[Depends(lleva_monederos)])
 Admin = Annotated[Usuario, Depends(administrador)]
+Lleva = Annotated[Usuario, Depends(lleva_monederos)]
 IdBase = Annotated[int, Field(gt=0, lt=2**31)]
 IdMovimiento = Annotated[int, Field(gt=0, lt=2**63)]
 POR_PAGINA = 50
@@ -45,6 +47,11 @@ class UsuarioCambiado(BaseModel):
     activo: bool
 
 
+class Tesoreria(BaseModel):
+    activo: bool
+    releva_a: int | None = Field(None, description="A quién sustituye, para no quitar a otro sin saberlo.")
+
+
 class PinNuevo(BaseModel):
     pin: str = Field(max_length=20)
 
@@ -62,13 +69,13 @@ class Retirada(Operacion):
     importe: Decimal | None = Field(description="Vacío: todo el saldo.")
 
 
-@rutas.get("/administrador", status_code=204)
-def es_administrador():
-    """La consulta Nginx antes de servir la pantalla de control."""
+@propias.get("/administrador", status_code=204, dependencies=[Depends(dirige)])
+def abre_el_control():
+    """La consulta Nginx antes de servir la pantalla de control. También vale el gestor del juego."""
 
 
-@rutas.get("/usuarios")
-def listar(base: Base):
+@monederos.get("/usuarios")
+def listar(quien: Lleva, base: Base):
     # Todo del mismo instante: si alguien compra mientras tanto, el total no baila.
     base.commit()
     base.connection(execution_options={"isolation_level": "REPEATABLE READ"})
@@ -77,15 +84,15 @@ def listar(base: Base):
         .join(Monedero, Monedero.usuario_id == Usuario.id)
         .order_by(Usuario.activo.desc(), func.lower(Usuario.nombre))
     ).all()
-    monederos = sum((monedero.saldo for _, monedero in filas), Decimal("0.00"))
+    en_monederos = sum((monedero.saldo for _, monedero in filas), Decimal("0.00"))
     acumulado, en_juego = p.acumulado(base), p.dinero_en_juego(base)
     return {
-        "usuarios": [_usuario(*fila) for fila in filas],
-        "monederos": str(monederos),
+        "usuarios": [_usuario(*fila, para=quien) for fila in filas],
+        "monederos": str(en_monederos),
         "acumulado": str(acumulado),
         "en_juego": str(en_juego),
-        # Lo que debe tener guardado el administrador.
-        "total": str(monederos + acumulado + en_juego),
+        # Lo que debe tener guardado el tesorero o, si no hay, el administrador.
+        "total": str(en_monederos + acumulado + en_juego),
     }
 
 
@@ -112,17 +119,24 @@ def poner_pin(usuario_id: IdBase, datos: PinNuevo, base: Base):
     base.commit()
 
 
-@rutas.get("/usuarios/{usuario_id}/movimientos")
-def movimientos(usuario_id: IdBase, base: Base, antes_de: IdMovimiento | None = None):
-    return _historico(base, usuario_id, antes_de)
+@rutas.put("/usuarios/{usuario_id}/tesorero")
+def nombrar_tesorero(usuario_id: IdBase, datos: Tesoreria, base: Base):
+    usuario = u.nombrar_tesorero(base, usuario_id, datos.activo, datos.releva_a)
+    base.commit()
+    return _usuario(usuario, _monedero(base, usuario_id))
+
+
+@monederos.get("/usuarios/{usuario_id}/movimientos")
+def movimientos(usuario_id: IdBase, quien: Lleva, base: Base, antes_de: IdMovimiento | None = None):
+    return _historico(base, usuario_id, antes_de, quien)
 
 
 @propias.get("/yo/movimientos")
 def mis_movimientos(usuario: Actual, base: Base, antes_de: IdMovimiento | None = None):
-    return _historico(base, usuario.id, antes_de)
+    return _historico(base, usuario.id, antes_de, usuario)
 
 
-def _historico(base, usuario_id: int, antes_de: int | None) -> dict:
+def _historico(base, usuario_id: int, antes_de: int | None, para: Usuario) -> dict:
     # Bloqueo de lectura: el saldo y los movimientos son del mismo instante.
     monedero = _monedero(base, usuario_id, bloquear=True)
     consulta = (
@@ -145,7 +159,7 @@ def _historico(base, usuario_id: int, antes_de: int | None) -> dict:
         )
     )
     return {
-        "usuario": _usuario(u.obtener_usuario(base, usuario_id), monedero),
+        "usuario": _usuario(u.obtener_usuario(base, usuario_id), monedero, para),
         "movimientos": [
             _movimiento(mov) | {
                 "descripcion": descripcion, "autor": autor, "anulado": mov.id in anulados,
@@ -157,26 +171,26 @@ def _historico(base, usuario_id: int, antes_de: int | None) -> dict:
     }
 
 
-@rutas.post("/usuarios/{usuario_id}/bizum")
-def bizum(usuario_id: IdBase, datos: Ingreso, admin: Admin, base: Base):
+@monederos.post("/usuarios/{usuario_id}/bizum")
+def bizum(usuario_id: IdBase, datos: Ingreso, quien: Lleva, base: Base):
     monedero = _monedero(base, usuario_id)
     return _confirmar(base, m.ingresar_bizum(
-        base, monedero.id, datos.importe, admin.id, datos.clave, datos.concepto or None
+        base, monedero.id, datos.importe, quien.id, datos.clave, datos.concepto or None
     ))
 
 
-@rutas.post("/usuarios/{usuario_id}/retirada")
-def retirada(usuario_id: IdBase, datos: Retirada, admin: Admin, base: Base):
+@monederos.post("/usuarios/{usuario_id}/retirada")
+def retirada(usuario_id: IdBase, datos: Retirada, quien: Lleva, base: Base):
     monedero = _monedero(base, usuario_id)
     return _confirmar(base, m.retirar(
-        base, monedero.id, admin.id, datos.clave, datos.importe, datos.concepto or None
+        base, monedero.id, quien.id, datos.clave, datos.importe, datos.concepto or None
     ))
 
 
-@rutas.post("/movimientos/{movimiento_id}/anular")
-def anular(movimiento_id: IdMovimiento, datos: Operacion, admin: Admin, base: Base):
+@monederos.post("/movimientos/{movimiento_id}/anular")
+def anular(movimiento_id: IdMovimiento, datos: Operacion, quien: Lleva, base: Base):
     return _confirmar(base, m.anular(
-        base, movimiento_id, admin.id, datos.clave, datos.concepto or None
+        base, movimiento_id, quien.id, datos.clave, datos.concepto or None
     ))
 
 
@@ -193,20 +207,26 @@ def _monedero(base, usuario_id: int, bloquear: bool = False) -> Monedero:
     return monedero
 
 
-def _usuario(usuario: Usuario, monedero: Monedero) -> dict:
-    return {
+def _usuario(usuario: Usuario, monedero: Monedero, para: Usuario | None = None) -> dict:
+    """«para»: quien lo va a ver. Lo que es solo del administrador no sale para los demás."""
+    datos = {
         "id": usuario.id,
         "nombre": usuario.nombre,
         "nombre_completo": usuario.nombre_completo,
         "whatsapp": usuario.whatsapp,
-        "email": usuario.email,
-        "descripcion": usuario.descripcion,
-        "es_administrador": usuario.es_administrador,
-        "gestor_juego": usuario.gestor_juego,
+        "tesorero": usuario.tesorero,
         "activo": usuario.activo,
         "codigo": monedero.codigo,
         "saldo": str(monedero.saldo),
     }
+    if para is None or para.es_administrador:
+        datos |= {
+            "email": usuario.email,
+            "descripcion": usuario.descripcion,
+            "es_administrador": usuario.es_administrador,
+            "gestor_juego": usuario.gestor_juego,
+        }
+    return datos
 
 
 def _movimiento(mov: MovimientoMonedero) -> dict:

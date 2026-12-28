@@ -56,11 +56,11 @@ def dinero_en_juego(sesion: Session) -> Decimal:
     return por_repartir(partida)
 
 
-# --- Administración -----------------------------------------------------------------------
+# --- Dirigir la partida -----------------------------------------------------------------------
 
 
 def abrir(
-    sesion, administrador_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
+    sesion, dirige_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
     minutos: int = 0, control: str | None = None, motes: bool = True,
     despistes: int = 3, segundos_pesca: int = 0, ayuda_pesca: bool = False,
     infografia_pesca: bool = True,
@@ -84,12 +84,12 @@ def abrir(
         infografia_pesca=infografia_pesca,
         descripcion=f"{en_madrid:%d/%m/%Y %H:%M} · Partida {numero} del día", empieza_en=empieza,
         estado="ABIERTA", precio_carton=precio, porcentaje_acumulado=porcentaje,
-        limite_bolas=limite, segundos_espera=segundos, creada_por_id=administrador_id,
+        limite_bolas=limite, segundos_espera=segundos, creada_por_id=dirige_id,
     )
     try:
         with sesion.begin_nested():
             sesion.add(partida)
-    except IntegrityError as fallo:  # dos administradores a la vez
+    except IntegrityError as fallo:  # dos a la vez
         raise ErrorBingo("Ya hay una partida abierta.") from fallo
     return partida
 
@@ -153,7 +153,7 @@ def sacar_bola(sesion, partida_id, orden: int, control: str | None = None) -> No
     _pescan_solos(sesion, partida)
 
 
-def cancelar(sesion, partida_id, administrador_id) -> None:
+def cancelar(sesion, partida_id, dirige_id) -> None:
     """Devuelve el dinero de todos los cartones. Ya no se puede si se ha pagado la línea."""
     partida = _bloquear(sesion, partida_id)
     if partida.estado in ACABADAS:
@@ -167,7 +167,7 @@ def cancelar(sesion, partida_id, administrador_id) -> None:
     ).scalars().all()
     for compra in compras:
         m.anular(
-            sesion, compra, administrador_id, uuid4(), f"{partida.codigo} cancelada",
+            sesion, compra, dirige_id, uuid4(), f"{partida.codigo} cancelada",
             desde_partida=True,
         )
     partida.recaudado = CERO  # se ha devuelto
@@ -707,7 +707,6 @@ def situacion(sesion, usuario: Usuario) -> dict:
     }
     if usuario.es_administrador or usuario.gestor_juego:
         datos["partida"]["control"] = partida.control
-    if usuario.es_administrador:
         datos["partida"]["ventas"] = [{"nombre": n, "cartones": c} for n, c in ventas]
     return datos
 

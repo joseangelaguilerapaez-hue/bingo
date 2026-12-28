@@ -7,6 +7,7 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from db.modelos import CredencialUsuario, SesionUsuario, Usuario
@@ -119,6 +120,8 @@ def cambiar_usuario(
     usuario = obtener_usuario(sesion, usuario_id)
     if usuario_id == autor_id and not (es_administrador and activo):
         raise ErrorBingo("No puedes quitarte a ti mismo la administración ni desactivarte.")
+    if usuario.tesorero and not activo:
+        raise ErrorBingo("Es el tesorero. Nombra antes a otro o quítale el cargo.")
     usuario.nombre = _nombre_libre(sesion, nombre, salvo_id=usuario_id)
     usuario.nombre_completo = _nombre_completo(nombre_completo)
     # A quien nunca lo tuvo se le puede desactivar sin inventarse uno.
@@ -132,6 +135,41 @@ def cambiar_usuario(
     if not activo:
         cerrar_sesiones(sesion, usuario_id)
     sesion.flush()
+    return usuario
+
+
+def tesorero(sesion: Session) -> Usuario | None:
+    return sesion.scalar(select(Usuario).where(Usuario.tesorero))
+
+
+def nombrar_tesorero(sesion: Session, usuario_id: int, activo: bool, releva_a: int | None) -> Usuario:
+    """Solo hay uno: nombrar a otro quita al de antes, y hay que decir a quién se releva."""
+    usuario = obtener_usuario(sesion, usuario_id)
+    actual = sesion.scalar(
+        select(Usuario).where(Usuario.tesorero).with_for_update().execution_options(populate_existing=True)
+    )
+    if not activo:
+        usuario.tesorero = False
+        sesion.flush()
+        return usuario
+    if actual is usuario:
+        return usuario
+    if (actual and actual.id) != releva_a:
+        ahora = f"es {actual.nombre}" if actual else "no hay"
+        raise ErrorBingo(f"El tesorero ha cambiado: ahora {ahora}. Cancela y vuelve a mirarlo.")
+    if not usuario.activo:
+        raise ErrorBingo("Ese usuario está desactivado.")
+    if not usuario.whatsapp:
+        raise ErrorBingo("Antes ponle el WhatsApp: es el número al que le harán los Bizum.")
+    if actual:
+        actual.tesorero = False
+        sesion.flush()
+    usuario.tesorero = True
+    try:
+        sesion.flush()
+    except IntegrityError as fallo:  # dos administradores a la vez
+        sesion.rollback()
+        raise ErrorBingo("El tesorero acaba de cambiar. Cancela y vuelve a mirarlo.") from fallo
     return usuario
 
 

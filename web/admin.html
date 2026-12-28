@@ -13,7 +13,7 @@
 <script src="grabar.js" defer></script>
 </head>
 <body>
-<header><img class="logo" src="logo.webp" width="480" height="355" alt="Bingo Compadres"><h1>Administración</h1><button id="salir" class="suave" hidden>Salir</button></header>
+<header><img class="logo" src="logo.webp" width="480" height="355" alt="Bingo Compadres"><h1 id="titulo">Administración</h1><button id="salir" class="suave" hidden>Salir</button></header>
 <p id="aviso" role="status" hidden></p>
 
 <main id="cargando"><p>Cargando…</p></main>
@@ -30,15 +30,15 @@
 
 <main id="lista" hidden>
   <h2 id="ltitulo" tabindex="-1">Usuarios</h2>
-  <div class="total"><span>Dinero que debes tener guardado</span><strong id="total"></strong></div>
+  <div class="total"><span id="quienguarda"></span><strong id="total"></strong></div>
   <p id="reparto"></p>
-  <div class="fila"><input id="buscar" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código"><button id="nuevo" class="principal">Nuevo usuario</button></div>
+  <div class="fila"><input id="buscar" type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código"><button id="nuevo" class="principal soloadmin">Nuevo usuario</button></div>
   <ul id="usuarios"></ul>
   <p id="vacio" hidden>No hay nadie con ese nombre o código.</p>
-  <div class="fila"><a class="boton oscuro" href="control">Pantalla de control</a><a class="boton oscuro" href="jugar.html">Jugar</a></div>
-  <button id="irmensajes" class="oscuro">Mensajes, preguntas y encuestas</button>
-  <button id="irmotes" class="suave">Motes de las bolas</button>
-  <a class="boton suave" href="papel.html">Jugar con cartones de papel</a>
+  <div class="fila"><a class="boton oscuro soloadmin" href="control">Pantalla de control</a><a class="boton oscuro" href="jugar.html">Jugar</a></div>
+  <button id="irmensajes" class="oscuro soloadmin">Mensajes, preguntas y encuestas</button>
+  <button id="irmotes" class="suave soloadmin">Motes de las bolas</button>
+  <a class="boton suave soloadmin" href="papel.html">Jugar con cartones de papel</a>
   <button id="mipin" class="suave">Cambiar mi PIN</button>
 </main>
 
@@ -49,8 +49,10 @@
     <p id="fdatos"></p>
     <p id="fcontacto"></p>
     <p class="saldo" id="fsaldo"></p>
-    <div class="fila"><button id="ingresar" class="principal">Apuntar Bizum</button><button id="retirar" class="oscuro">Retirar</button></div>
-    <div class="fila"><button id="editar" class="suave">Cambiar datos</button><button id="nuevopin" class="suave">Poner PIN nuevo</button></div>
+    <p id="lomio" hidden>Eres el tesorero: tu monedero lo lleva el administrador.</p>
+    <div class="fila" id="dineros"><button id="ingresar" class="principal">Apuntar Bizum</button><button id="retirar" class="oscuro">Retirar</button></div>
+    <div class="fila soloadmin"><button id="editar" class="suave">Cambiar datos</button><button id="nuevopin" class="suave">Poner PIN nuevo</button></div>
+    <div class="fila soloadmin"><button id="nombrar" class="suave"></button></div>
   </section>
   <h2>Movimientos</h2>
   <ul id="movimientos"></ul>

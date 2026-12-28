@@ -11,7 +11,7 @@ alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
 $('fentrada').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');b.disabled=true;error(f,'');
   try{const u=await api('POST','/sesion',{nombre:f.nombre.value,pin:f.pin.value});await dentro(u)}
   catch(x){error(f,x.message)}finally{f.pin.value='';b.disabled=false}};
-async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('miusuario').textContent=u.nombre;$('iradmin').hidden=!u.es_administrador;if(u.es_administrador||u.gestor_juego)await dirigir();if(!u.es_administrador&&recordado())ponerAltavoz(await conVoz());partidaVista=visto=0;saldoVisto=null;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
+async function dentro(u){yo=u;$('codigo').textContent=u.codigo;$('miusuario').textContent=u.nombre;ponerTesorero();if(u.es_administrador||u.gestor_juego)await dirigir();if(!u.es_administrador&&recordado())ponerAltavoz(await conVoz());partidaVista=visto=0;saldoVisto=null;await Juego.seguir();if(yo){mostrar('juego');scrollTo(0,0)}}
 $('salir').onclick=async()=>{
   if(mando&&Canto.encendida()&&!confirm('Este móvil canta la partida. Si sales, se quedará sin cantar hasta que alguien pulse Seguir.'))return;
   try{if(Canto.canta)await Canto.parar();await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
@@ -147,12 +147,12 @@ $('pescar').onclick=()=>accion(async()=>{const d=await Juego.hacer('pescas',{vis
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
 
-// El administrador dirige la partida desde aquí, sin dejar de jugar. El gestor del juego solo la para y la sigue.
+// El administrador y el gestor del juego dirigen la partida desde aquí, sin dejar de jugar. Se abre en la pantalla de control.
 let mando=false,bajando=null;
 const cargarGuion=src=>new Promise((si,no)=>{const s=document.createElement('script');s.src=src;s.onload=si;s.onerror=()=>{s.remove();no(new Fallo('No se ha podido cargar la voz. Recarga la página y vuelve a probar.'))};document.head.append(s)});
 async function dirigir(){
   if(!await conVoz())return;
-  mando=Juego.siempre=true;$('mando').hidden=$('lavoz').hidden=$('elritmo').hidden=false;$('ircontrol').hidden=!yo.es_administrador}
+  mando=Juego.siempre=true;$('mando').hidden=$('lavoz').hidden=$('elritmo').hidden=false}
 async function conVoz(){
   try{await(bajando??=cargarGuion('voz-datos.js').then(()=>cargarGuion('voz.js')))}catch(x){bajando=null;avisar(x.message);return false}
   cantando=()=>Canto.canta||hablando;muestra=()=>Juego.datos?.partida?.bolas.at(-1)??73;return true}
@@ -168,7 +168,7 @@ function pintarMando(p,e){
     // Si canta otra pantalla y está parada, sigue ella.
   const b=$('arriba');hace=!quieta?'parar':e==='PARADA'&&otra?'alli':'seguir';b.hidden=!viva;b.textContent=quieta?'Seguir':'Parar';b.className=quieta?'principal':'oscuro';b.disabled=$(hace).disabled||hace==='alli'&&todas;
   $('parada').hidden=!quieta;if(!quieta)return;
-  $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada||!yo.es_administrador;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas||!yo.es_administrador;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
+  $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
 $('parar').onclick=()=>{Canto.detener();accion(Canto.parar)};
 $('seguir').onclick=()=>{preparar();accion(Canto.seguir)};
 let hace='parar';$('arriba').onclick=()=>$(hace).click();
@@ -240,9 +240,14 @@ $('fmensaje').onsubmit=e=>{e.preventDefault();const m=Juego.datos?.mensajes.find
 
 // Mi cuenta: monedero, datos propios y PIN. Es otra vista de esta misma página, para que la partida no se corte.
 const enCuenta=()=>!$('micuenta').hidden;let altura=0;
+// A quién se le hace el Bizum, y lo que cambia si el tesorero es uno mismo.
+const telefono=t=>t.startsWith('+34')?t.slice(3).replace(/(...)(?=.)/g,'$1 '):t;
+function ponerTesorero(){const suyo=yo.tesorero&&!yo.es_administrador,t=yo.bizum_a;
+  $('iradmin').hidden=!yo.es_administrador&&!yo.tesorero;$('iradmin').textContent=yo.es_administrador?'Administración':'Monederos';
+  $('meter').hidden=suyo;$('lomio').hidden=!suyo;$('aquien').textContent=t?`al tesorero (${t.nombre}, ${telefono(t.whatsapp)})`:'al administrador'}
 function ponerDatos(){const f=$('fmisdatos');for(const c of['nombre_completo','whatsapp','email'])f[c].value=yo[c]??'';error(f,'')}
 $('irmicuenta').onclick=()=>{altura=scrollY;ponerDatos();for(const d of $('micuenta').querySelectorAll('details'))d.open=false;$('fpin').reset();error($('fpin'),'');mostrar('micuenta');scrollTo(0,0);$('mctitulo').focus({preventScroll:true});verMovimientos();
-  api('GET','/yo').then(u=>{if(!yo||!enCuenta())return;const tocado=['nombre_completo','whatsapp','email'].some(c=>$('fmisdatos')[c].value!==(yo[c]??''));Object.assign(yo,u);if(!tocado)ponerDatos()}).catch(()=>{})};
+  api('GET','/yo').then(u=>{if(!yo||!enCuenta())return;const tocado=['nombre_completo','whatsapp','email'].some(c=>$('fmisdatos')[c].value!==(yo[c]??''));Object.assign(yo,u);ponerTesorero();if(!tocado)ponerDatos()}).catch(()=>{})};
 $('aljuego').onclick=()=>{mostrar('juego');scrollTo(0,altura)};
 $('fmisdatos').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySelector('button');error(f,'');b.disabled=true;
   try{const u=await api('PUT','/yo',{nombre_completo:f.nombre_completo.value,whatsapp:f.whatsapp.value,email:f.email.value});if(!yo)return;Object.assign(yo,u);ponerDatos();avisarUnRato('Datos guardados.')}

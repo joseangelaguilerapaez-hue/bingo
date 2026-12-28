@@ -33,6 +33,13 @@ def administrador(usuario: Annotated[Usuario, Depends(usuario_actual)]) -> Usuar
     return usuario
 
 
+def lleva_monederos(usuario: Annotated[Usuario, Depends(usuario_actual)]) -> Usuario:
+    """El administrador o el tesorero."""
+    if not (usuario.es_administrador or usuario.tesorero):
+        raise HTTPException(403, "Solo para quien lleva los monederos.")
+    return usuario
+
+
 def dirige(usuario: Annotated[Usuario, Depends(usuario_actual)]) -> Usuario:
     """El administrador o un gestor del juego."""
     if not (usuario.es_administrador or usuario.gestor_juego):
@@ -117,6 +124,7 @@ def cambiar_mi_pin(datos: CambioPin, usuario: Actual, respuesta: Response, base:
 
 def _yo(base: Session, usuario: Usuario) -> dict:
     monedero = base.scalar(select(Monedero).where(Monedero.usuario_id == usuario.id))
+    tesorero = u.tesorero(base)
     return {
         "id": usuario.id,
         "nombre": usuario.nombre,
@@ -125,6 +133,9 @@ def _yo(base: Session, usuario: Usuario) -> dict:
         "email": usuario.email,
         "es_administrador": usuario.es_administrador,
         "gestor_juego": usuario.gestor_juego,
+        "tesorero": usuario.tesorero,
+        # A quién hacerle el Bizum. Sin tesorero, al administrador.
+        "bizum_a": tesorero and {"nombre": tesorero.nombre, "whatsapp": tesorero.whatsapp},
         "codigo": monedero.codigo,
         "saldo": str(monedero.saldo),
     }

@@ -41,6 +41,8 @@ def admin(motor):
     c.nombre = nombre
     yield c
     with Session(motor) as s:
+        s.execute(text("UPDATE usuarios SET tesorero = false WHERE tesorero"))
+        s.commit()
         assert monederos_descuadrados(s) == []
 
 
@@ -63,6 +65,14 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
         ("/mensajes/{mensaje_id}/leido", "POST"), ("/mensajes/{mensaje_id}/respuesta", "POST"),
     }
+    tesorera = alta(admin)
+    assert admin.put(f"/usuarios/{tesorera['id']}/tesorero", json={"activo": True}).status_code == 200
+    tesorera = entrar(tesorera["nombre"])
+    de_monederos = {
+        ("/usuarios", "GET"), ("/usuarios/{usuario_id}/movimientos", "GET"),
+        ("/usuarios/{usuario_id}/bizum", "POST"), ("/usuarios/{usuario_id}/retirada", "POST"),
+        ("/movimientos/{movimiento_id}/anular", "POST"),
+    }
     vistas = 0
     for ruta in _rutas():
         if ruta in publicas:
@@ -70,13 +80,15 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         camino, metodo = re.sub(r"{.*?}", "1", ruta[0]), ruta[1]
         assert cliente().request(metodo, camino, json={}).status_code == 401, ruta
         if ruta not in propias:
-            # El gestor solo para, sigue y saca números. Nada de administración.
-            suyas = ruta[0].rpartition("/")[2] in ("parar", "seguir", "bola")
+            # El gestor lleva las partidas y abre la pantalla de control. Nada de administración.
+            suyas = ruta[0].startswith("/partidas") or ruta[0] == "/administrador"
             assert (gestor.request(metodo, camino, json={}).status_code == 403) is not suyas, ruta
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta
+            # La tesorera, los monederos y nada más.
+            assert (tesorera.request(metodo, camino, json={}).status_code == 403) is not (ruta in de_monederos), ruta
         vistas += 1
-    assert vistas == 41
+    assert vistas == 42
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
@@ -156,6 +168,7 @@ def _rutas():
 
     for r in [
         *acceso.rutas.routes, *administracion.rutas.routes, *administracion.propias.routes,
+        *administracion.monederos.routes,
         *juego.rutas.routes, *mensajes.rutas.routes, *motes.rutas.routes,
         *grabaciones.rutas.routes,
     ]:
@@ -301,6 +314,59 @@ def test_dos_administradores_no_se_quitan_el_rol_a_la_vez(motor, admin):
         assert codigos in ([200, 401], [200, 403])
         with motor.connect() as c:
             assert c.scalar(text("SELECT count(*) FROM usuarios WHERE es_administrador")) == 1
+
+
+def test_tesorero(admin, motor):
+    luis, ana = alta(admin, email="l@x.es", descripcion="nota"), alta(admin)
+    poner = lambda quien, **x: admin.put(f"/usuarios/{quien['id']}/tesorero", json={"activo": True} | x)
+    assert entrar(luis["nombre"]).get("/yo").json()["bizum_a"] is None
+    assert poner(ana).json()["tesorero"] is True
+    assert poner(ana).status_code == 200  # repetir no pasa nada
+    # Solo uno, y sin quitar a nadie por sorpresa.
+    r = poner(luis)
+    assert r.status_code == 409 and ana["nombre"] in r.json()["detail"]
+    c = entrar(ana["nombre"])
+    assert entrar(luis["nombre"]).get("/yo").json()["bizum_a"] == {"nombre": ana["nombre"], "whatsapp": "+34600000000"}
+
+    fila = next(f for f in c.get("/usuarios").json()["usuarios"] if f["id"] == luis["id"])
+    assert set(fila) == {"id", "nombre", "nombre_completo", "whatsapp", "tesorero", "activo", "codigo", "saldo"}
+    assert set(c.get(f"/usuarios/{luis['id']}/movimientos").json()["usuario"]) == set(fila)
+
+    ingreso = lambda quien, a: quien.post(f"/usuarios/{a['id']}/bizum", json={"clave": str(uuid4()), "importe": "10"})
+    r = ingreso(c, luis)
+    assert r.status_code == 200
+    assert c.post(f"/movimientos/{r.json()['id']}/anular", json={"clave": str(uuid4())}).status_code == 200
+    assert ingreso(c, luis).status_code == 200
+    r = c.post(f"/usuarios/{luis['id']}/retirada", json={"clave": str(uuid4()), "importe": "4"})
+    assert r.status_code == 200
+    movimiento = c.get(f"/usuarios/{luis['id']}/movimientos").json()["movimientos"][0]
+    assert (movimiento["autor"], movimiento["saldo_posterior"]) == (ana["nombre"], "6.00")
+
+    # El suyo, no: ni meter, ni sacar, ni anular.
+    suyo = ingreso(admin, ana).json()["id"]
+    for r in (
+        ingreso(c, ana), c.post(f"/usuarios/{ana['id']}/retirada", json={"clave": str(uuid4()), "importe": "1"}),
+        c.post(f"/movimientos/{suyo}/anular", json={"clave": str(uuid4())}),
+    ):
+        assert r.status_code == 409 and "lo lleva el administrador" in r.json()["detail"]
+
+    # Con el cargo no se la puede desactivar, y al relevarla deja de poder en la misma sesión.
+    datos = {"nombre": ana["nombre"], "whatsapp": MOVIL, "es_administrador": False, "activo": False}
+    assert "tesorero" in admin.put(f"/usuarios/{ana['id']}", json=datos).json()["detail"]
+    assert poner(luis, releva_a=ana["id"]).status_code == 200
+    assert ingreso(c, luis).status_code == 403
+    with motor.connect() as x:
+        assert x.scalar(text("SELECT count(*) FROM usuarios WHERE tesorero")) == 1
+    assert admin.put(f"/usuarios/{luis['id']}/tesorero", json={"activo": False}).json()["tesorero"] is False
+
+
+def test_la_base_impide_dos_tesoreros(motor):
+    with Session(motor) as s:
+        dos = [crear_usuario(s, f"T {uuid4().hex[:8]}", PIN, MOVIL) for _ in range(2)]
+        for uno in dos:
+            uno.tesorero = True
+        with pytest.raises(IntegrityError, match="uq_usuarios_un_tesorero"):
+            s.flush()
 
 
 def test_entradas_raras_no_rompen(admin):
