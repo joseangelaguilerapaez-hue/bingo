@@ -200,7 +200,7 @@ function verMensajes(d){
   $('porleer').hidden=jugando||!lista.length;$('porleer').textContent=cuantos(lista.length,'mensaje pendiente','mensajes pendientes');
   if(enviando)return;
   if(abierto&&(jugando||!lista.some(m=>m.id===abierto)))cerrarMensaje();
-  if(m&&!abierto)abrirMensaje(m)}
+  if(m&&!abierto&&!$('presentacion'))abrirMensaje(m)}
 function abrirMensaje(m){
   abierto=m.id;const info=m.tipo==='INFORMATIVO',ops=m.tipo==='PREGUNTA'?[{id:'si',texto:'Sí'},{id:'no',texto:'No'}]:m.opciones;
   $('mtitulo').textContent=info?'Mensaje':m.tipo==='PREGUNTA'?'Pregunta':'Encuesta';$('mtexto').textContent=m.texto;error($('fmensaje'),'');

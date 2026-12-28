@@ -15,6 +15,7 @@ Por último, la voz propia: migración `0008` y sitio de Nginx (`08dc20e`). Pend
 Esa noche, los cartones en automático y los despistes (`docs/partidas.md`): migración `0009` (`3835fc2`).
 Y el nombre completo y «Mi cuenta»: migración `0010` (`2356930`).
 El 28-12-2026, arreglo de Nginx para la voz propia: `/api/voz` se desviaba y no abría «Motes de las bolas» (`74caff5`).
+El mismo día, la web deja de usar respuestas guardadas por el navegador (`0802474`) y el resultado enseña el acumulado (`79c96b5`).
 
 | Qué | Dónde |
 |---|---|
