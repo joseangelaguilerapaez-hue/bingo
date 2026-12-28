@@ -24,7 +24,7 @@
 - Va en la base, y no en una carpeta, para entrar en la copia de cada noche. Cada 90 grabaciones ocupan unos 12 MB.
 - En el selector sale «Voz de José» cuando hay algo grabado. Lo que falte lo dice la voz del móvil. Solo en español.
 - Oírla es público (`GET /voz`, `GET /voz/7.wav`, con el número de grabación), porque los cartones de papel no piden entrar. Grabar y borrar, solo administradores.
-- `/api/voz/` tiene su propio cupo y tamaño en Nginx, para que bajar audios no frene la partida.
+- `/api/voz` tiene su propio cupo y tamaño en Nginx, para que bajar audios no frene la partida.
 
 ## De dónde salen los motes
 

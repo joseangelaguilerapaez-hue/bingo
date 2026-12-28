@@ -60,11 +60,12 @@ server {
         proxy_pass http://127.0.0.1:8002/sesion;
     }
     # Voz propia: audios más grandes, y bajarlos no gasta el cupo de la partida.
-    location ^~ /api/voz/ {
+    # Sin barra al final: con ella, Nginx desvía «/api/voz» en vez de pasarlo.
+    location ^~ /api/voz {
         client_max_body_size 2m;
         limit_req zone=bingo_voz burst=100 nodelay;
         limit_req_status 429;
-        proxy_pass http://127.0.0.1:8002/voz/;
+        proxy_pass http://127.0.0.1:8002/voz;
     }
     location ^~ /api/ {
         limit_req zone=bingo_api burst=40 nodelay;
