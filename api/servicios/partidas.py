@@ -572,6 +572,7 @@ def situacion(sesion, usuario: Usuario) -> dict:
         "vendidos": vendidos,
         "jugadores": len(ventas),
         "recaudado": str(partida.recaudado),
+        "al_acumulado": str(partida.al_acumulado),
         "cantes": [
             {
                 "id": c.id, "nombre": nombre, "mio": c.usuario_id == usuario.id, "tipo": c.tipo,

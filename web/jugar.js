@@ -43,7 +43,7 @@ Juego.pintar=d=>{
   const linea=p?.linea_cantada?premios(p,'LINEA'):'',bingo=e==='TERMINADA'?premios(p,'BINGO'):'';
   $('resultado').hidden=!(linea||e==='TERMINADA'||e==='CANCELADA');
   $('rtitulo').textContent=e==='TERMINADA'?(bingo?'¡Bingo!':'Partida terminada sin bingo'):e==='CANCELADA'?'Partida cancelada':'¡Línea!';
-  $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea].filter(Boolean).join('\n');
+  $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea,e==='TERMINADA'&&alAcumulado(d)].filter(Boolean).join('\n');
   // Venta
   const abierta=e==='ABIERTA';$('venta').hidden=!abierta;$('nada').hidden=!!p&&!['TERMINADA','CANCELADA'].includes(e);
   if(abierta){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;const tope=6-mios;cantidad=Math.max(1,Math.min(cantidad,tope));

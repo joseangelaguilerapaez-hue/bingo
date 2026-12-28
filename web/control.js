@@ -26,7 +26,7 @@ Juego.pintar=d=>{
   const linea=p?.linea_cantada?premios(p,'LINEA'):'',bingo=e==='TERMINADA'?premios(p,'BINGO'):'';
   $('resultado').hidden=!(linea||e==='TERMINADA'||e==='CANCELADA');
   $('rtitulo').textContent=e==='TERMINADA'?(bingo?'¡Bingo!':'Partida terminada sin bingo'):e==='CANCELADA'?'Partida cancelada':'¡Línea!';
-  $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea].filter(Boolean).join('\n');
+  $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea,e==='TERMINADA'&&alAcumulado(d)].filter(Boolean).join('\n');
   const abierta=e==='ABIERTA';$('venta').hidden=!abierta;
   if(abierta){pintarCuenta();$('aqui').hidden=mia()&&Canto.suena();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;$('vinfo').textContent=`A ${euros(p.precio)} el cartón. ${p.vendidos?`Van ${cuantos(p.vendidos,'cartón','cartones')} de ${cuantos(p.jugadores,'jugador','jugadores')}.`:'Todavía no ha comprado nadie.'}`;
     const reglas=[['Línea','lo que gastó el ganador, hasta un tercio'],['Al acumulado',`${p.porcentaje} % del resto`],['Bingo','todo lo demás'],['El acumulado se gana',`en ${p.limite} bolas o menos`],['Despistes',p.despistes?.limite?`${p.despistes.limite} por jugador`:'no hay']];

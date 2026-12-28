@@ -72,5 +72,7 @@ function premios(partida,tipo){
   const [g,tarde]=ganan(partida.cantes.filter(c=>c.tipo===tipo&&c.correcto));if(!g.length)return'';
   const cada=g.length>1?' cada uno':'',bote=g.filter(c=>Number(c.acumulado));
   return`${lista(g.map(conNumero))}: ${euros(g[0].premio)}${cada}${bote.length?`. Acumulado para ${lista(bote.map(c=>c.nombre))}: ${euros(bote[0].acumulado)}${bote.length>1?' cada uno':''}`:''}${tarde.length?`. ${lista(tarde.map(conNumero))}, más tarde`:''}`}
+// Al acabar: lo que ha entrado en el acumulado y en cuánto se queda.
+const alAcumulado=d=>'Acumulado: '+(Number(d.partida.al_acumulado)?`entran ${euros(d.partida.al_acumulado)} y queda en`:'se queda en')+` ${euros(d.acumulado)}`;
 
 // ===== FIN DEL ARCHIVO web/comun.js =====
