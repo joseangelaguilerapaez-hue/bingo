@@ -14,6 +14,7 @@ y el gestor del juego y los motes (`docs/motes.md`): migraciones `0006` y `0007`
 Por último, la voz propia: migración `0008` y sitio de Nginx (`08dc20e`). Pendiente de probar con un micrófono de verdad.
 Esa noche, los cartones en automático y los despistes (`docs/partidas.md`): migración `0009` (`3835fc2`).
 Y el nombre completo y «Mi cuenta»: migración `0010` (`2356930`).
+El 28-12-2026, arreglo de Nginx para la voz propia: `/api/voz` se desviaba y no abría «Motes de las bolas» (`74caff5`).
 
 | Qué | Dónde |
 |---|---|
