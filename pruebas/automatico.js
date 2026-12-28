@@ -35,7 +35,7 @@ const bien=()=>{const s=new Set(Juego.datos.partida.bolas);return[...document.qu
 ok(await ana.evaluate(bien),'se tachan solos');
 await jefe.waitForTimeout(300);await jefe.click('#parar');await pasa(luis,()=>Juego.datos.partida.estado==='PARADA'&&!!Juego.datos.partida.bolas.length,'parada');await foto(ana,'puesto');
 // Luis se despista: le sobra uno y le faltan los que hayan salido.
-await jefe.click('#seguir');await pasa(luis,()=>{const s=new Set(Juego.datos.partida.bolas);return[...document.querySelectorAll('.carton button')].filter(b=>s.has(+b.textContent)).length>=2},'a Luis le han salido dos');await jefe.click('#parar');await jefe.waitForSelector('#seguir:not([disabled])');await pasa(luis,()=>Juego.datos.partida.estado==='PARADA'||Juego.datos.partida.estado==='ESPERA','parada otra vez');
+await jefe.click('#seguir');await pasa(luis,()=>{const s=new Set(Juego.datos.partida.bolas);return[...document.querySelectorAll('.carton button')].filter(b=>s.has(+b.textContent)).length>=2},'a Luis le han salido dos');await jefe.click('#parar');await jefe.waitForSelector('#seguir:not([disabled])');await pasa(luis,n=>Juego.datos.partida.estado!=='EN_JUEGO'&&Juego.datos.partida.bolas.length===n,'parada otra vez',await jefe.evaluate(()=>Juego.datos.partida.bolas.length));
 const [faltan,sobra]=await luis.evaluate(()=>{const s=new Set(Juego.datos.partida.bolas),t=[...document.querySelectorAll('.carton button')],m=t.find(b=>!s.has(+b.textContent));m.click();return[t.filter(b=>s.has(+b.textContent)).map(b=>+b.textContent),+m.textContent]});
 ok(await luis.textContent('#despiste')==='Me he despistado (2)','dice cuántos quedan');
 // Se guarda, pero la respuesta se pierde: al repetir no gasta otro.

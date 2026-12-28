@@ -3,7 +3,10 @@
 [hidden]{display:none!important}
 body{margin:0 auto;max-width:640px;padding:14px;background:var(--rojo);color:#fff;font:16px/1.4 system-ui,sans-serif}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-h1{font-size:21px;font-weight:600;margin:0}
+h1{font-size:21px;font-weight:600;line-height:1.2;margin:0}
+header h1{flex:1;min-width:0;font-size:clamp(14px,4.4vw,21px)}
+.logo{display:block;flex:none;width:clamp(96px,28vw,132px);height:auto}
+header button,header .boton{flex:none}
 h2{font-size:19px;margin:0 0 10px;overflow-wrap:anywhere}
 main{display:grid;gap:14px}
 button,.boton,input{font:inherit;min-height:46px;border-radius:12px}
