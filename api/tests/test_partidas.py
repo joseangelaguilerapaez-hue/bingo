@@ -800,6 +800,7 @@ def test_por_la_api(motor, mesa):
         r = ana.get("/partida").json()
         assert r["partida"]["estado"] == "TERMINADA"
         assert r["partida"]["cantes"][0]["premio"] == "1.35" and r["saldo"] == "4.85"
+        assert r["partida"]["al_acumulado"] == "0.15"
         mov = ana.get("/yo/movimientos").json()["movimientos"]
         assert [x["tipo"] for x in mov] == ["PREMIO", "CARTONES", "BIZUM"]
         assert [x["anulable"] for x in mov] == [False, False, True]

@@ -54,6 +54,8 @@ Las reglas las decidió José ese día.
 `movimientos_monedero.partida_id` une cada compra y cada premio con su partida; esos movimientos no
 se pueden anular a mano.
 
+Al terminar, el resultado enseña también lo que ha entrado en el acumulado y en cuánto queda.
+
 Totales de `partidas`: `recaudado`, `premio_linea`, `premio_bingo`, `al_acumulado` y
 `premio_acumulado` (lo que se llevaron del acumulado). La base no deja terminar una partida si
 `recaudado` no es `premio_linea + premio_bingo + al_acumulado`. En una cancelada, `recaudado` es 0.
