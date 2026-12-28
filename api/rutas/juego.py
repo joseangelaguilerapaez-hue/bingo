@@ -26,6 +26,9 @@ class Reglas(BaseModel):
     control: UUID
     motes: bool = True
     despistes: int = Field(default=3, ge=0, le=90)
+    segundos_pesca: int = Field(default=0, ge=0, le=600)
+    ayuda_pesca: bool = False
+    infografia_pesca: bool = True
 
 
 class Pantalla(BaseModel):
@@ -41,6 +44,12 @@ class Compra(BaseModel):
 
 class Despiste(BaseModel):
     orden: int = Field(ge=1, le=90)
+
+
+class PescaNueva(BaseModel):
+    """Cuántos números tenía delante al pulsar."""
+
+    vistas: int = Field(ge=0, le=90)
 
 
 class Automatico(BaseModel):
@@ -80,6 +89,12 @@ def cantar(partida_id: IdPartida, datos: CanteNuevo, usuario: Actual, base: Base
     return _guardar(base, usuario) | {"correcto": correcto}
 
 
+@rutas.post("/partidas/{partida_id}/pescas")
+def pescar(partida_id: IdPartida, datos: PescaNueva, usuario: Actual, base: Base):
+    dicho = p.pescar(base, partida_id, usuario.id, datos.vistas)
+    return _guardar(base, usuario) | dicho
+
+
 @rutas.post("/partidas/{partida_id}/despistes")
 def despistarse(partida_id: IdPartida, datos: Despiste, usuario: Actual, base: Base):
     p.despistarse(base, partida_id, usuario.id, datos.orden)
@@ -97,6 +112,7 @@ def abrir(datos: Reglas, admin: Admin, base: Base):
     p.abrir(
         base, admin.id, datos.precio, datos.porcentaje, datos.limite, datos.segundos, datos.minutos,
         str(datos.control), datos.motes, datos.despistes,
+        datos.segundos_pesca, datos.ayuda_pesca, datos.infografia_pesca,
     )
     return _guardar(base, admin)
 

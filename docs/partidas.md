@@ -27,6 +27,22 @@ Las reglas las decidió José ese día.
   las reglas de siempre: gana la bola más temprana. El cante es del jugador: como al pulsar el botón, valen todos sus cartones.
   Antes de empezar se pone y se quita gratis. Con la partida en marcha, quitarlo gasta siempre un despiste (uno por pulsación, sean uno
   o todos), porque deja los cartones bien tachados; sin despistes, sigue puesto hasta que acabe.
+- **Pescar:** a quien le falta un solo número para línea (o, ya cantada, para bingo) tiene que decirlo con el botón «Pescar» (José, 28-12-2026).
+  El servidor comprueba que es verdad (tabla `pescas`, migración `0011`); si le falta más de uno, se lo dice solo a él y no cuenta. Quien
+  completa sin haberlo dicho pierde el turno: pulsa Pescar y puede cantar desde el número siguiente; mientras, otro se puede adelantar. Con
+  los 90 fuera ya no hay siguiente y se puede cantar. Basta decirlo una vez para la línea y otra para el bingo; si luego pesca con más
+  números, puede volver a decirlo. Los cartones en automático lo dicen solos. Si el número sale justo al pulsar y su pantalla aún no lo
+  enseñaba, lo ha dicho a tiempo. Sin la ayuda a la pesca, el móvil no avisa de que se está pescando, ni nunca de que se ha olvidado decirlo.
+- **Quién pesca:** todas las pantallas dicen cuántos jugadores pescan, y por delante cae una bola con cara por cada número con el que pesca
+  quien lo dice: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
+  chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario.
+  Es la **infografía de pesca**: se puede quitar al abrir la partida (`infografia_pesca`; de fábrica, sí) y entonces solo queda el
+  «Pescando: N». Cuánto se ven también se elige (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
+  al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
+  En los móviles con «reducir movimiento» no caen: aparecen quietas 5 segundos.
+- **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, no): parpadean en rojo vivo los cartones a los que les falta
+  un número para línea o, ya cantada, para bingo, y en verde la fila donde está. Cuenta lo que ha salido, no lo tachado. No dice que se
+  pesca: hay que pulsar igual.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
@@ -35,7 +51,7 @@ Las reglas las decidió José ese día.
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
 - Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`).
-- Precio, porcentaje, límite, segundos y despistes quedan fijos al abrir la venta.
+- Precio, porcentaje, límite, segundos, despistes y lo de la pesca quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
 
@@ -48,6 +64,7 @@ Las reglas las decidió José ese día.
 | `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su dueño y la compra |
 | `cantes` | Quién cantó qué, con cuántas bolas, con qué número lo completó, si era correcto y cuánto cobró |
 | `despistes` | Cuántas veces ha pulsado cada jugador «Me he despistado» |
+| `pescas` | Quién ha dicho que pesca, para qué, con qué números y con cuántas bolas fuera |
 | `acumulado` | El saldo del acumulado: una sola fila |
 | `movimientos_acumulado` | Su histórico, que no se puede editar ni borrar |
 
@@ -94,6 +111,8 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 | `/control` | Control: abrir la partida, cantar los números, premios. Solo administradores |
 | `/admin.html` | Usuarios, monederos, mensajes y motes |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |
+
+El logotipo (`web/logo.webp`) va arriba a la izquierda en las cuatro.
 
 Al abrir `/` sale antes la presentación de Bingo Compadres: lluvia de bolas, monedas y billetes, y el logo. Una vez por
 pestaña; se queda hasta pulsar «Jugar» y se quita sola si hay partida en marcha. Es en 3D (`web/tres/compadres.js`, con

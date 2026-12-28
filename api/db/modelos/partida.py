@@ -29,6 +29,7 @@ class Partida(Base):
         CheckConstraint("limite_bolas BETWEEN 15 AND 90", name="ck_partidas_limite"),
         CheckConstraint("segundos_espera BETWEEN 3 AND 60", name="ck_partidas_espera"),
         CheckConstraint("limite_despistes BETWEEN 0 AND 90", name="ck_partidas_despistes"),
+        CheckConstraint("segundos_pesca BETWEEN 0 AND 600", name="ck_partidas_segundos_pesca"),
         CheckConstraint(
             "(estado = 'ESPERA') = (espera_tipo IS NOT NULL)"
             " AND (espera_tipo IS NULL) = (espera_hasta IS NULL)",
@@ -63,6 +64,18 @@ class Partida(Base):
     # Cuántas veces puede pulsar cada jugador «Me he despistado». Con 0, no hay botón.
     limite_despistes: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=3, server_default="3"
+    )
+    # Las bolas de quien pesca, cayendo por la pantalla.
+    infografia_pesca: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    # Cuánto se ven. Con 0, mientras pesque.
+    segundos_pesca: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
+    # Los cartones que pescan parpadean, con la fila que pesca en verde.
+    ayuda_pesca: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
     # Se canta cada número con su mote.
     con_motes: Mapped[bool] = mapped_column(
@@ -198,6 +211,37 @@ class Cante(Base):
         Numeric(10, 2), nullable=False, default=Decimal("0.00"), server_default="0"
     )
     creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class Pesca(Base):
+    """
+    Un jugador ha dicho que pesca: le falta un solo número para línea o para bingo.
+
+    Si luego pesca con números nuevos y lo vuelve a decir, es otra fila.
+    """
+
+    __tablename__ = "pescas"
+    __table_args__ = (
+        CheckConstraint("tipo IN ('LINEA', 'BINGO')", name="ck_pescas_tipo"),
+        CheckConstraint("bola BETWEEN 0 AND 90", name="ck_pescas_bola"),
+        Index("ix_pescas_partida", "partida_id", "tipo", "usuario_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), nullable=False
+    )
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
+    )
+    tipo: Mapped[str] = mapped_column(String(5), nullable=False)
+    # Cuántas bolas habían salido al decirlo. Se puede cantar desde la siguiente.
+    bola: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Con cuáles pesca. Vacío si lo dice cuando ya lo tiene completo.
+    numeros: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger), nullable=False)
+    creada_en: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
 

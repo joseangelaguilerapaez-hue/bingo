@@ -16,6 +16,7 @@ Esa noche, los cartones en automático y los despistes (`docs/partidas.md`): mig
 Y el nombre completo y «Mi cuenta»: migración `0010` (`2356930`).
 El 28-12-2026, arreglo de Nginx para la voz propia: `/api/voz` se desviaba y no abría «Motes de las bolas» (`74caff5`).
 El mismo día, la web deja de usar respuestas guardadas por el navegador (`0802474`) y el resultado enseña el acumulado (`79c96b5`).
+Después, la presentación en 3D al entrar (`f732b1e`). Pendiente de ver en móviles reales.
 
 | Qué | Dónde |
 |---|---|

@@ -11,7 +11,8 @@ body{margin:0;background:var(--rojo);color:#fff;font:16px/1.4 Rubik,system-ui,sa
 main{max-width:1240px;margin:0 auto;padding:12px 14px 24px;display:grid;gap:12px}
 h1{font:400 22px/1.1 "Lilita One",Rubik,sans-serif;margin:0}
 .cabeza{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.cuenta{font-weight:600;font-variant-numeric:tabular-nums}
+.logo{flex:none;width:92px;height:auto}.cabeza h1{flex:1}
+.cuenta{flex:none;font-weight:600;font-variant-numeric:tabular-nums}
 .salida{display:flex;align-items:center;gap:16px}
 .bola{flex:none;width:clamp(124px,36vw,300px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,#fff6cf 0 6%,var(--amarillo) 34%,#e2a400 100%);display:grid;place-items:center;box-shadow:0 8px 0 var(--hondo)}
 .bola b{width:66%;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--tinta);display:grid;place-items:center;font:400 clamp(50px,15vw,124px)/1 "Lilita One",Rubik,sans-serif}
@@ -46,7 +47,7 @@ select{font:600 16px Rubik,sans-serif;min-height:44px;border-radius:10px;border:
 @media(prefers-reduced-motion:reduce){.bola.sale{animation:none}}
 </style></head><body>
 <main>
-<div class="cabeza"><h1 id="titulo">Bingo con los amigos</h1><span class="cuenta" id="cuenta">0 de 90</span></div>
+<div class="cabeza"><img class="logo" src="logo.webp" width="480" height="355" alt="Bingo Compadres"><h1 id="titulo">Bingo con los amigos</h1><span class="cuenta" id="cuenta">0 de 90</span></div>
 <div class="lado">
 <div class="salida"><div class="bola" id="bola"><b id="numero">–</b></div>
 <div><p id="aviso" role="status">Pulsa Empezar y sube el volumen</p><ul class="previas" id="previas" aria-label="Números anteriores"></ul></div></div>
