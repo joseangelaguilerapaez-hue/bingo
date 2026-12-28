@@ -1,10 +1,11 @@
 // Quien dice que pesca, sale en todas las pantallas: una bola con cara por cada número con el que pesca,
-// que cae por delante de la partida. En el bocadillo, con cuántas pesca; en el cartel, quién es.
+// que pasa por delante de toda la pantalla. Si se tocan, chocan y salen en diagonal. La que se pierde por abajo vuelve
+// por arriba, y por un lado, por el contrario, durante 20 segundos. En el bocadillo, con cuántas pesca; en el cartel, quién es.
 // Después de comun.js. Los dibujos (pesca/0.webp… 4.webp) son tiras de 10 fotogramas, un color cada una.
 'use strict';
 const Pesca=(()=>{
-  const DIBUJOS=5,CARRILES=[.5,.12,.88,.3,.7],JUNTAS=10;
-  let partida=0,visto=0,cola=[],reloj=0,turno=0,listas=false,vuelve=false;
+  const DIBUJOS=5,CARRILES=[.5,.12,.88,.3,.7],VIDA=20000,JUNTAS=10,MUCHAS=4,quieto=matchMedia('(prefers-reduced-motion: reduce)');
+  let partida=0,linea=false,visto=0,cola=[],reloj=0,turno=0,vivas=[],giro=0,antes=0,listas=false,vuelve=false;
   const caja=nodo('div');caja.id='pescas';caja.setAttribute('aria-hidden','true');document.body.append(caja);
   // Con el móvil bloqueado no se pregunta: lo que se haya dicho mientras no cae al volver.
   document.addEventListener('visibilitychange',()=>{vuelve=true});
@@ -12,14 +13,40 @@ const Pesca=(()=>{
   function suelta(){reloj=0;if(!cola.length)return;
     if(caja.childElementCount<JUNTAS){const{numero,cuantas,nombre}=cola.shift(),b=nodo('div',null,'pesca'),c=nodo('div',null,'cara'),g=nodo('p','pesco con','globo');
       c.style.backgroundImage=`url(pesca/${numero%DIBUJOS}.webp)`;c.append(nodo('b',numero));g.append(nodo('b',cuantas));b.append(c,g,nodo('p',nombre,'cartel'));
-      b.style.setProperty('--x',CARRILES[turno++%CARRILES.length]);b.onanimationend=e=>{if(e.target===b)b.remove()};caja.append(b)}
+      caja.append(b);echa(b,CARRILES[turno++%CARRILES.length])}
     reloj=setTimeout(suelta,cola.length>6?700:950)}
-  function limpiar(){cola=[];caja.replaceChildren()}
+  // Cada bola cae a su paso. «t» es el ancho del dibujo; «x» e «y», su esquina de arriba a la izquierda.
+  function echa(b,carril){
+    const ancho=caja.clientWidth,alto=caja.clientHeight,t=b.offsetWidth,x=carril*(ancho-t);
+    if(quieto.matches){b.style.left=x+'px';setTimeout(()=>b.remove(),5000);return}
+    const muchas=vivas.length+cola.length>=MUCHAS,v=(alto+t)/7*(muchas?.75+Math.random()*.6:1);
+    vivas.push({b,t,x,y:-b.offsetHeight,vx:muchas?(Math.random()-.5)*110:0,vy:v,paso:v,nace:performance.now(),ya:new Set()});mueve();
+    if(!giro){antes=performance.now();giro=requestAnimationFrame(cuadro)}}
+  function mueve(){for(const o of vivas)o.b.style.transform=`translate(${o.x}px,${o.y}px)`}
+  function cuadro(h){
+    const s=Math.max(0,Math.min(.05,(h-antes)/1000)),ancho=caja.clientWidth,alto=caja.clientHeight;antes=h;
+    for(const o of vivas){o.x+=o.vx*s;o.y+=o.vy*s}
+    for(let i=0;i<vivas.length;i++)for(let j=i+1;j<vivas.length;j++)choca(vivas[i],vivas[j]);
+    // Fuera del todo, con su bocadillo y su cartel. Si ya ha estado bastante, o hay otras esperando, no vuelve.
+    vivas=vivas.filter(o=>{
+      const abajo=o.y>=alto+o.t*.45,izq=o.x<=-o.t*1.1,der=o.x>=ancho+o.t*.1;if(!abajo&&!izq&&!der)return true;
+      if(cola.length||h-o.nace>VIDA){o.b.remove();return false}
+      if(abajo)o.y=-o.b.offsetHeight;else o.x=izq?ancho+o.t*.09:-o.t*1.09;
+      o.ya.clear();return true});
+    mueve();giro=vivas.length?requestAnimationFrame(cuadro):0}
+  // Dos que se tocan se separan en diagonal, cada una hacia su lado, sin dejar de caer. Entre ellas, una vez.
+  function choca(a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,toca=a.t*.8;if(dx*dx+dy*dy>toca*toca||a.ya.has(b))return;
+    a.ya.add(b);b.ya.add(a);const lado=Math.abs(dx)>1?Math.sign(dx):Math.random()<.5?-1:1;
+    for(const[o,d]of[[a,-lado],[b,lado]]){o.vx=d*o.paso*(.7+Math.random()*.5);o.vy=o.paso*(.55+Math.random()*.35);
+      o.b.classList.remove('golpe');void o.b.offsetWidth;o.b.classList.add('golpe')}}
+  function limpiar(){cola=[];vivas=[];caja.replaceChildren()}
   return{limpiar,
     // «sale»: si esa pantalla lo enseña ahora. Lo que se dijo antes de entrar, o sin mirar, no se repite.
     mirar(p,sale=true){
       const l=p?.pescas??[],ultima=l.at(-1)?.id??0;if(p?.pescas)preparar();
-      if(p?.id!==partida){partida=p?.id;visto=ultima;limpiar();return}
+      if(p?.id!==partida){partida=p?.id;linea=!!p?.linea_cantada;visto=ultima;limpiar();return}
+      if(!!p?.linea_cantada!==linea){linea=!linea;limpiar()} // las de la línea ya no pescan
       if(!sale||document.hidden||vuelve||['TERMINADA','CANCELADA'].includes(p?.estado))limpiar();
       else for(const x of l)if(x.id>visto)for(const numero of x.numeros)cola.push({numero,cuantas:x.numeros.length,nombre:x.nombre});
       if(!document.hidden)vuelve=false;visto=Math.max(visto,ultima);if(cola.length&&!reloj)suelta()},

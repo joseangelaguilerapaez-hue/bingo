@@ -34,7 +34,8 @@ Las reglas las decidió José ese día.
   números, puede volver a decirlo. Los cartones en automático lo dicen solos. Si el número sale justo al pulsar y su pantalla aún no lo
   enseñaba, lo ha dicho a tiempo. El móvil no avisa de que se está pescando ni de que se ha olvidado decirlo.
 - **Quién pesca:** todas las pantallas dicen cuántos jugadores pescan, y por delante cae una bola con cara por cada número con el que pesca
-  quien lo acaba de decir: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`).
+  quien lo acaba de decir: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
+  chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario, durante 20 segundos.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
