@@ -27,6 +27,7 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r api/requirements.txt pytest httpx
+      - run: which nginx || (sudo apt-get update -q && sudo apt-get install -yq nginx-light)
       - run: cd api && pytest -v
 
 # ===== FIN DEL ARCHIVO .github/workflows/ci.yml =====
