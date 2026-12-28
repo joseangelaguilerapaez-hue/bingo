@@ -52,6 +52,10 @@ const cante=(id,nombre,tipo,numero,premio,mio,x)=>({id,nombre,mio,tipo,correcto:
  await pon({infografia_pesca:false},{automaticos:[false,true]});await foto('automatico','#ayudas','.caja:last-child',{todos:'#ayudas .marca',despiste:'#despiste',solo:['.solo',1]});
  await pon(null,{cartones:[],automaticos:[],saldo:'10.00',mensajes:[{id:1,tipo:'PREGUNTA',texto:'¿Jugamos el sábado a las nueve?',opciones:[],varias:false}]});await p.waitForSelector('#mensaje[open]');{const c=await p.locator('#mensaje').boundingBox();await p.screenshot({path:D+'mensaje.png',clip:{x:0,y:c.y-24,width:360,height:c.height+48}});puntos.mensaje={alto:+((c.height+48)/360).toFixed(3)}}
  await pon(null,{cartones:[],automaticos:[],saldo:'10.00'});await p.click('#irmicuenta');await p.waitForSelector('#movimientos li');await foto('micuenta','#mctitulo','#movimientos');
+ // La pantalla grande, que canta los números.
+ {const c=await b.newContext({viewport:{width:1100,height:700},deviceScaleFactor:1.6}),q=await c.newPage();q.on('pageerror',e=>console.log('ERR',e.message));await q.goto(U+'admin.html');await q.fill('#fentrada [name=nombre]','Jefe');await q.fill('#fentrada [name=pin]','482915');await q.click('#fentrada button');await q.waitForSelector('#lista:not([hidden])');
+ datos={acumulado:'14.20',saldo:'0.00',mensajes:[],cartones:[],automaticos:[],partida:{...PARTIDA,pescando:2,infografia_pesca:false,control:'otra',ventas:[['Ana',2],['Carmen',6],['Luis',4],['Paco',6]].map(([nombre,cartones])=>({nombre,cartones}))}};
+ await q.route('**/api/partida',r=>r.fulfill({json:datos}));await q.goto(U+'control.html');await q.waitForTimeout(2500);await q.evaluate(()=>{document.querySelector('#estado').textContent='27 de 90'});await q.screenshot({path:D+'control.png',clip:{x:0,y:0,width:1100,height:662}});puntos.control={alto:.602};console.log('control')}
  await p.close();if(!process.env.SIN_PORTADA)await portada();
  fs.writeFileSync(D+'puntos.json',JSON.stringify(puntos,null,1)+'\n');await b.close()})().catch(e=>{console.error(e);process.exit(1)});
 

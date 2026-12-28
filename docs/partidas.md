@@ -114,8 +114,8 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 
 El logotipo (`web/logo.webp`) va arriba a la izquierda en las cuatro.
 
-La guía del jugador está en `guias/guia-del-jugador.pdf`. Se hace con `guias/capturas.js` (fotos de la web de verdad, con jugadores
-inventados) y `guias/hacer.js` (texto y diseño en `guias/jugador.html`). Si cambia una regla o una pantalla, hay que rehacerla.
+La guía del jugador está en `guias/guia-del-jugador.pdf` y la presentación del juego en `guias/presentacion.pdf`. Se hacen con `guias/capturas.js` (fotos de la web de verdad, con jugadores
+inventados) y `guias/hacer.js` (textos en `guias/jugador.html` y `guias/presentacion.html`, diseño en `guias/estilo.css`). Si cambia una regla o una pantalla, hay que rehacerlas.
 
 Al abrir `/` sale antes la presentación de Bingo Compadres: lluvia de bolas, monedas y billetes, y el logo. Una vez por
 pestaña; se queda hasta pulsar «Jugar» y se quita sola si hay partida en marcha. Es en 3D (`web/tres/compadres.js`, con
