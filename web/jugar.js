@@ -147,12 +147,12 @@ $('pescar').onclick=()=>accion(async()=>{const d=await Juego.hacer('pescas',{vis
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
 
-// El administrador dirige la partida desde aquí, sin dejar de jugar. El gestor del juego solo la para y la sigue.
+// El administrador y el gestor del juego dirigen la partida desde aquí, sin dejar de jugar. Se abre en la pantalla de control.
 let mando=false,bajando=null;
 const cargarGuion=src=>new Promise((si,no)=>{const s=document.createElement('script');s.src=src;s.onload=si;s.onerror=()=>{s.remove();no(new Fallo('No se ha podido cargar la voz. Recarga la página y vuelve a probar.'))};document.head.append(s)});
 async function dirigir(){
   if(!await conVoz())return;
-  mando=Juego.siempre=true;$('mando').hidden=$('lavoz').hidden=$('elritmo').hidden=false;$('ircontrol').hidden=!yo.es_administrador}
+  mando=Juego.siempre=true;$('mando').hidden=$('lavoz').hidden=$('elritmo').hidden=false}
 async function conVoz(){
   try{await(bajando??=cargarGuion('voz-datos.js').then(()=>cargarGuion('voz.js')))}catch(x){bajando=null;avisar(x.message);return false}
   cantando=()=>Canto.canta||hablando;muestra=()=>Juego.datos?.partida?.bolas.at(-1)??73;return true}
@@ -168,7 +168,7 @@ function pintarMando(p,e){
     // Si canta otra pantalla y está parada, sigue ella.
   const b=$('arriba');hace=!quieta?'parar':e==='PARADA'&&otra?'alli':'seguir';b.hidden=!viva;b.textContent=quieta?'Seguir':'Parar';b.className=quieta?'principal':'oscuro';b.disabled=$(hace).disabled||hace==='alli'&&todas;
   $('parada').hidden=!quieta;if(!quieta)return;
-  $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada||!yo.es_administrador;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas||!yo.es_administrador;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
+  $('repetir').disabled=!n;$('cancelar').hidden=p.linea_cantada;$('cancelar').disabled=ocupado;$('cerrar').hidden=!todas;$('cerrar').disabled=ocupado;pintarTablero(p.bolas)}
 $('parar').onclick=()=>{Canto.detener();accion(Canto.parar)};
 $('seguir').onclick=()=>{preparar();accion(Canto.seguir)};
 let hace='parar';$('arriba').onclick=()=>$(hace).click();

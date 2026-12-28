@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 
 from db.modelos import Monedero, MovimientoMonedero, TipoMovimiento, Usuario
-from rutas.acceso import Actual, Base, administrador
+from rutas.acceso import Actual, Base, administrador, dirige
 from servicios import monedero as m
 from servicios import partidas as p
 from servicios import usuarios as u
@@ -62,9 +62,9 @@ class Retirada(Operacion):
     importe: Decimal | None = Field(description="Vacío: todo el saldo.")
 
 
-@rutas.get("/administrador", status_code=204)
-def es_administrador():
-    """La consulta Nginx antes de servir la pantalla de control."""
+@propias.get("/administrador", status_code=204, dependencies=[Depends(dirige)])
+def abre_el_control():
+    """La consulta Nginx antes de servir la pantalla de control. También vale el gestor del juego."""
 
 
 @rutas.get("/usuarios")

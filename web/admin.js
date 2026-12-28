@@ -93,7 +93,7 @@ function anular(m){const u=ficha,clave=crypto.randomUUID();ventana({titulo:'Anul
 // Usuarios
 const NOMBRE=v=>['nombre','Usuario (corto: con él entra y se le ve jugando)',{maxlength:60,autocomplete:'off',required:true},v],COMPLETO=v=>['nombre_completo','Nombre completo (opcional)',{maxlength:120,autocomplete:'off'},v],DESCRIPCION=v=>['descripcion','Descripción (opcional, solo la ves tú)',{maxlength:150,autocomplete:'off'},v],
   WHATSAPP=v=>['whatsapp','WhatsApp (obligatorio)',{type:'tel',maxlength:30,autocomplete:'off',required:v!==null,placeholder:'600 000 000'},v],EMAIL=v=>['email','Correo (opcional)',{type:'email',maxlength:254,autocomplete:'off'},v],
-  GESTOR=v=>['gestor_juego','Gestor del juego: puede parar y seguir la partida',{type:'checkbox'},v],
+  GESTOR=v=>['gestor_juego','Gestor del juego: abre, canta y cancela las partidas',{type:'checkbox'},v],
   ADMIN=v=>['es_administrador','Es administrador',{type:'checkbox'},v];
 $('nuevo').onclick=()=>ventana({titulo:'Nuevo usuario',boton:'Crear',campos:[NOMBRE(),COMPLETO(),WHATSAPP(),EMAIL(),DESCRIPCION(),['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}],GESTOR(false),ADMIN(false)],
   accion:async v=>{const u=await api('POST','/usuarios',v);return refrescar(u.id,`Creado ${u.nombre}. Su código para el Bizum es ${u.codigo}.`)}});

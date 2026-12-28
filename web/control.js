@@ -58,6 +58,7 @@ $('cancelar').onclick=()=>{if(confirm(PREGUNTA_CANCELAR))accion(()=>Juego.hacer(
 $('cerrar').onclick=()=>{if(confirm(PREGUNTA_CERRAR))accion(()=>Juego.hacer('cerrar'))};
 
 (async()=>{for(;;){try{await Juego.pedir('GET','/partida');break}catch(x){if(x.codigo===401)return;avisar(x.message);await esperar(3000)}}
+  api('GET','/yo').then(u=>{$('iradmin').hidden=!u.es_administrador}).catch(()=>{});
   avisar('');$('cargando').hidden=true;$('mesa').hidden=false;Juego.seguir()})();
 
 // ===== FIN DEL ARCHIVO web/control.js =====

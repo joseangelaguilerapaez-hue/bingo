@@ -36,7 +36,7 @@ server {
     location = / { return 302 /jugar.html; }
     location = /control.html { return 302 /control; }
 
-    # Pantalla de control: solo con sesión de administrador.
+    # Pantalla de control: solo con sesión de administrador o de gestor del juego.
     location = /control {
         auth_request /_administrador;
         error_page 401 403 = @entrar;

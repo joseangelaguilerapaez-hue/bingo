@@ -97,9 +97,12 @@ def _importe(valor) -> Decimal:
     return valor.quantize(Decimal("0.01"))
 
 
-def _comprobar_administrador(sesion, usuario_id):
+def _comprobar_autor(sesion, usuario_id, de_partida: bool):
+    """El dinero lo toca un administrador. El gestor del juego, solo al cancelar una partida."""
     usuario = None if usuario_id is None else sesion.get(Usuario, usuario_id)
-    if usuario is None or not usuario.activo or not usuario.es_administrador:
+    if usuario is None or not usuario.activo or not (
+        usuario.es_administrador or de_partida and usuario.gestor_juego
+    ):
         raise ErrorMonedero("Solo un administrador puede hacer esto.")
 
 
@@ -108,7 +111,7 @@ def _anotar(
     anula_a_id=None, partida_id=None,
 ):
     if tipo in SOLO_ADMINISTRADOR:
-        _comprobar_administrador(sesion, autor_id)
+        _comprobar_autor(sesion, autor_id, partida_id is not None)
 
     # Bloqueado hasta el final de la transacción: dos operaciones a la vez van en fila.
     monedero = sesion.scalar(

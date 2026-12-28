@@ -70,8 +70,8 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
         camino, metodo = re.sub(r"{.*?}", "1", ruta[0]), ruta[1]
         assert cliente().request(metodo, camino, json={}).status_code == 401, ruta
         if ruta not in propias:
-            # El gestor solo para, sigue y saca números. Nada de administración.
-            suyas = ruta[0].rpartition("/")[2] in ("parar", "seguir", "bola")
+            # El gestor lleva las partidas y abre la pantalla de control. Nada de administración.
+            suyas = ruta[0].startswith("/partidas") or ruta[0] == "/administrador"
             assert (gestor.request(metodo, camino, json={}).status_code == 403) is not suyas, ruta
         if ruta not in propias:
             assert jugador.request(metodo, camino, json={}).status_code == 403, ruta

@@ -93,8 +93,9 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 - El administrador puede jugar y dirigir con un solo móvil: en su pantalla de juego, debajo de «Administración»,
   tiene Parar y Seguir (y un botón junto a la bola, siempre a la vista), y la voz suena ahí. Al parar salen repetir, cancelar y el tablero; al seguir se quitan.
   Si canta otra pantalla (la tele), puede pararla y que siga ella, o cantar aquí.
-- Un usuario marcado como gestor del juego (`usuarios.gestor_juego`) tiene ahí también Parar, Seguir, repetir y el tablero,
-  y puede cantar desde su móvil. No puede abrir, cancelar ni cerrar partidas, ni entrar en administración o control.
+- Un usuario marcado como gestor del juego (`usuarios.gestor_juego`) dirige la partida igual que el administrador (José, 28-12-2026): la abre
+  con sus reglas en la pantalla de control, la canta, la para, la cancela (se devuelve el dinero) y la cierra. No entra en administración: ni
+  usuarios, ni monederos, ni mensajes, ni motes.
 - Los demás tienen ahí un altavoz: su móvil dice los números y los cantes según salen. Empieza apagado (en la misma
   habitación sonarían varios a destiempo) y se recuerda en ese móvil.
 - Pasar del juego al control en la misma pestaña conserva quién canta. Si estaba cantando, la partida se para y hay que pulsar Seguir.
@@ -107,8 +108,8 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 
 | Dirección | Qué es |
 |---|---|
-| `/` (`jugar.html`) | Jugador: comprar, seguir la partida y cantar. En «Mi cuenta», su monedero, sus datos y su PIN; la partida sigue por detrás. El administrador juega aquí y además la dirige |
-| `/control` | Control: abrir la partida, cantar los números, premios. Solo administradores |
+| `/` (`jugar.html`) | Jugador: comprar, seguir la partida y cantar. En «Mi cuenta», su monedero, sus datos y su PIN; la partida sigue por detrás. El administrador y el gestor juegan aquí y además la dirigen |
+| `/control` | Control: abrir la partida, cantar los números, premios. Administradores y gestores del juego |
 | `/admin.html` | Usuarios, monederos, mensajes y motes |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |
 

@@ -141,7 +141,7 @@ sudo bash /srv/bingo/codigo/despliegue/instalar_web.sh
 Debe terminar con `200` y `401`. Si algo falla, deja Nginx como estaba.
 
 - `/` lleva a la pantalla del jugador. `/control` es la pantalla de control: Nginx pregunta a la API y solo
-  la abre con sesión de administrador.
+  la abre con sesión de administrador o de gestor del juego.
 - Los intentos de entrar están limitados por dirección.
 
 <!-- ===== FIN DEL ARCHIVO docs/despliegue.md ===== -->

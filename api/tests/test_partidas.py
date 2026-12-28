@@ -392,6 +392,21 @@ def test_cancelar_devuelve_todo(mesa):
         p.cancelar(s, partida.id, admin)
 
 
+def test_el_gestor_cancela_sin_tocar_monederos(mesa):
+    s, admin, jugador = mesa
+    ana, gema = jugador(), jugador()
+    s.get(Usuario, gema).gestor_juego = True
+    partida = p.abrir(s, gema, D("0.50"), 10, 60, 10)
+    comprar(s, partida, ana, 2)
+    p.cancelar(s, partida.id, gema)
+    s.commit()
+    assert (saldo(s, ana), partida.estado) == (100, "CANCELADA")
+    monedero = s.scalar(select(Monedero.id).where(Monedero.usuario_id == ana))
+    for hacer in (m.ingresar_bizum, lambda s_, mon, imp, quien, clave: m.retirar(s_, mon, quien, clave, imp)):
+        with pytest.raises(ErrorBingo, match="Solo un administrador"):
+            hacer(s, monedero, D("5"), gema, uuid4())
+
+
 def test_codigo_descripcion_y_numero_del_dia(mesa):
     s, admin, _ = mesa
     vistas = []
