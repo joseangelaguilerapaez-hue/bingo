@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><title>Bingo Compadres: guía del jugador</title>
+<style>
+@font-face{font-family:Compadres;src:url(../web/lilita-one.woff2)}
+@page{size:120mm 169.6mm;margin:0}
+:root{--rojo:#b3122c;--hondo:#8a0c20;--oro:#ffd23f;--noche:#17235f;--tinta:#2b0a10;--claro:#fff4d6}
+*{box-sizing:border-box}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:15px/1.45 Inter,system-ui,sans-serif;color:var(--tinta);background:#777}
+.pag{width:120mm;height:169.6mm;position:relative;overflow:hidden;background:#fff;break-after:page;display:flex;flex-direction:column;margin:0 auto}
+.pag:last-child{break-after:auto}
+.cab{background:var(--rojo);color:#fff;padding:20px 26px 16px;display:flex;align-items:center;min-height:86px;position:relative}
+.cab h2{font:28px/1.05 Compadres;margin:0;max-width:290px}
+.azul .cab{background:var(--noche)}.oro .cab{background:var(--oro);color:var(--tinta)}
+.cab .bola{position:absolute;right:16px;top:12px}
+.txt{padding:16px 26px 0;flex:1;min-height:0;display:flex;flex-direction:column;gap:11px}
+.txt>*{margin:0}
+.pie{padding:0 26px 13px;font-size:11.5px;color:#7a5b60;display:flex;justify-content:space-between}
+h3{font:19px/1.15 Compadres;color:var(--rojo)}.azul h3{color:var(--noche)}
+a{color:inherit}
+.bola{--t:112px;width:var(--t);aspect-ratio:288/222;background:0 0/1000% 100%;display:block}
+.bola b{position:absolute;left:50%;top:80.5%;transform:translate(-50%,-50%);font:calc(var(--t)*.175)/1 Compadres;color:var(--tinta)}
+.txt>figure{margin:0 auto}figure{position:relative;width:var(--w,300px);border-radius:12px;box-shadow:0 0 0 2px var(--tinta)}
+figure img{display:block;width:100%;border-radius:12px}
+.n{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--oro);color:var(--tinta);border:2px solid var(--tinta);font:700 12px/1 Inter;flex:none}
+figure .n{position:absolute;transform:translate(-50%,-50%)}
+.ley{list-style:none;padding:0;display:grid;gap:7px 14px;font-size:13.5px;line-height:1.35}.dos{grid-template-columns:1fr 1fr}
+.ley li{display:flex;gap:7px}.ley .n{margin-top:-1px}
+.pasos{list-style:none;padding:0;counter-reset:p;display:grid;gap:10px}
+.pasos li{counter-increment:p;display:grid;grid-template-columns:34px 1fr;gap:11px;align-items:start}
+.pasos li::before{content:counter(p);width:34px;height:34px;border-radius:50%;background:var(--rojo);color:#fff;font:19px/34px Compadres;text-align:center}
+.azul .pasos li::before{background:var(--noche)}
+.ojo{background:var(--claro);border-radius:12px;padding:11px 14px}
+.ojo b:first-child{color:var(--hondo)}
+.lista{padding-left:19px;display:grid;gap:7px}
+table.d{width:100%;border-collapse:collapse}.d td{padding:8px 0;border-bottom:1.5px solid #ead9c0;vertical-align:top}.d td:last-child{text-align:right;font:19px/1.2 Compadres;white-space:nowrap;padding-left:12px}.d small{display:block;font-size:13px;line-height:1.35}
+.indice{list-style:none;padding:0;display:grid;gap:0}.indice a{display:flex;justify-content:space-between;text-decoration:none;padding:5.5px 0;border-bottom:1.5px solid #ead9c0;font-weight:600}.indice b{font:18px/1.2 Compadres;color:var(--rojo)}
+dl{display:grid;gap:11px}dt{font-weight:700;color:var(--hondo)}dd{margin:1px 0 0}
+.motes{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}.motes li{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px}.motes b{width:38px;height:38px;flex:none;border-radius:50%;background:#fff;border:5px solid var(--oro);box-shadow:0 0 0 1.5px var(--tinta);display:grid;place-items:center;font:15px/1 Compadres}
+.botones{display:grid;gap:10px}.boton{display:inline-block;border-radius:9px;padding:2px 9px;font-weight:700;font-size:13.5px;line-height:1.4;white-space:nowrap}
+.bp{background:#fff;box-shadow:inset 0 0 0 1.5px var(--tinta)}.bl{background:var(--noche);color:#fff}.bb{background:var(--oro)}.bh{background:var(--hondo);color:#fff}
+.portada{background:var(--rojo)}.portada img{position:absolute;top:0;left:0;width:100%;height:92%;object-fit:cover;object-position:top}
+.portada div{position:absolute;left:0;right:0;bottom:0;background:var(--rojo);color:#fff;padding:18px 26px 22px;text-align:center;border-top:5px solid var(--oro)}
+.portada h1{font:38px/1 Compadres;margin:0 0 6px}.portada p{margin:0;font-size:16px}
+.fin{background:var(--rojo);color:#fff;align-items:center;justify-content:center;text-align:center;padding:30px;gap:20px}.fin h2{font:36px/1.05 Compadres;margin:0}.fin p{margin:0;font-size:17px}.fin .web{background:var(--oro);color:var(--tinta);border-radius:14px;padding:12px 16px;font:20px/1.1 Compadres;text-decoration:none}
+.pareja{display:flex;position:relative}.pareja .bola{position:relative;--t:180px}.pareja .bola+.bola{margin-left:-28px}
+</style></head><body>
+
+<section class="pag portada"><img src="img/portada.jpg" alt="Bingo Compadres, tu bingo familiar"><div><h1>Guía del jugador</h1><p>Para quien no ha jugado nunca</p></div></section>
+
+<section class="pag" id="minuto"><div class="cab"><h2>El juego en un minuto</h2><i class="bola" data-c="4">14</i></div><div class="txt">
+<p>Bingo Compadres es un bingo para jugar con la familia y los amigos, cada uno con su móvil. No hay que instalar nada.</p>
+<ol class="pasos">
+<li><span><b>Entra</b> con tu usuario y tu PIN, y <b>mete dinero</b> por Bizum (página <a href="#dinero"><b data-de="dinero"></b></a>).</span></li>
+<li><span><b>Compra cartones</b> antes de que la cuenta atrás llegue a cero.</span></li>
+<li><span><b>Tacha</b> en tus cartones los números que vayan saliendo.</span></li>
+<li><span><b>Pulsa Pescar</b> cuando te falte un solo número. Es obligatorio.</span></li>
+<li><span><b>Canta</b> línea o bingo cuando lo completes. Se hace pulsando su botón.</span></li>
+<li><span><b>Cobra.</b> El premio llega solo a tu saldo.</span></li></ol>
+<p class="ojo"><b>Lo que más se olvida:</b> decir que pescas. Si completas sin haberlo dicho, pierdes el turno. Está en la página <a href="#pescar"><b data-de="pescar"></b></a>.</p>
+</div></section>
+
+<section class="pag oro" id="indice"><div class="cab"><h2>Qué hay en esta guía</h2><i class="bola" data-c="1">46</i></div><div class="txt"><ul class="indice" id="lindice"></ul></div></section>
+
+<section class="pag" id="bingo" data-t="Qué es la línea y qué es el bingo"><div class="cab"><h2>La línea y el bingo</h2><i class="bola" data-c="2">22</i></div><div class="txt">
+<p>Van saliendo números del 1 al 90, al azar y sin repetirse. Este es un cartón, con sus 15 números en tres filas de cinco:</p>
+<figure data-foto="carton"></figure>
+<h3>Línea</h3><p>Los cinco números de <b>una fila</b>. En la foto, a la fila de abajo solo le falta el 90. Hay una línea en cada partida.</p>
+<h3>Bingo</h3><p>Los <b>quince números</b> del cartón. Con el bingo se acaba la partida.</p>
+<p class="ojo"><b>Los huecos no cuentan.</b> Solo hay que completar los números. La línea tiene que ser de un mismo cartón: no se juntan filas ni números de varios.</p>
+</div></section>
+
+<section class="pag" id="premios" data-t="Qué se gana"><div class="cab"><h2>Qué se gana</h2><i class="bola" data-c="0">50</i></div><div class="txt">
+<p>El dinero de los premios es el que pagan los jugadores por sus cartones. Por ejemplo, con 40 cartones a 0,50 € hay <b>20 €</b>. Si la línea la gana Ana, que compró dos cartones:</p>
+<table class="d"><tr><td><b>Línea</b><small>Recupera lo que gastó en sus cartones de esa partida. Nunca más de un tercio de lo recaudado.</small></td><td>1,00 €</td></tr>
+<tr><td><b>Acumulado</b><small>Una parte de lo que queda se guarda para otro día. Aquí, el 10 %.</small></td><td>1,90 €</td></tr>
+<tr><td><b>Bingo</b><small>Todo lo demás.</small></td><td>17,10 €</td></tr></table>
+<h3>El acumulado</h3><p>Es una hucha que crece de partida en partida. Quien canta bingo cuando han salido <b>60 bolas o menos</b> se lleva, además de su premio, lo que tenía la hucha antes de esa partida.</p>
+<p class="ojo"><b>Mira siempre la pantalla de compra.</b> El precio y el límite de bolas pueden cambiar en cada partida.</p>
+</div></section>
+
+<section class="pag azul" id="entrar" data-t="Entrar"><div class="cab"><h2>Entrar</h2><i class="bola" data-c="3">8</i></div><div class="txt">
+<p>Abre esta dirección en el navegador del móvil y pulsa <b>Jugar</b>:<br><a href="https://bingo.meteoarchidona.com"><b>bingo.meteoarchidona.com</b></a></p>
+<figure data-foto="entrar" data-n="usuario pin boton" style="--w:210px"></figure>
+<ol class="ley"><li><i class="n">1</i><span><b>Usuario.</b> El nombre corto que te ha dado el administrador. Es el que ven los demás.</span></li><li><i class="n">2</i><span><b>PIN.</b> Seis cifras. Son solo tuyas: no se las digas a nadie.</span></li><li><i class="n">3</i><span><b>Entrar</b>, y ya estás dentro.</span></li></ol>
+<p class="ojo"><b>¿Aún no tienes usuario, o has olvidado el PIN?</b> Pídeselo al administrador, quien organiza el bingo.</p>
+</div></section>
+
+<section class="pag azul" id="icono" data-t="Ponerlo como una aplicación"><div class="cab"><h2>Ponlo como una aplicación</h2><i class="bola" data-c="0">15</i></div><div class="txt">
+<p>Así tendrás un icono en el móvil y no habrá que escribir la dirección cada vez.</p>
+<h3>En un iPhone</h3><ol class="pasos"><li><span>Abre el bingo con <b>Safari</b>.</span></li><li><span>Toca el botón de <b>compartir</b>, el cuadrado con una flecha hacia arriba.</span></li><li><span>Elige <b>Añadir a pantalla de inicio</b>.</span></li></ol>
+<h3>En un Android</h3><ol class="pasos"><li><span>Abre el bingo con <b>Chrome</b>.</span></li><li><span>Toca los <b>tres puntos</b> de la esquina.</span></li><li><span>Elige <b>Añadir a pantalla de inicio</b>.</span></li></ol>
+<p>Los nombres pueden cambiar un poco según el móvil.</p>
+</div></section>
+
+<section class="pag azul" id="dinero" data-t="Tu dinero y Mi cuenta"><div class="cab"><h2>Tu dinero</h2><i class="bola" data-c="4">49</i></div><div class="txt">
+<h3>Meter dinero</h3><p>Pide su teléfono al administrador y hazle un <b>Bizum</b>. En el concepto pon <b>tu código</b>: está en Mi cuenta y empieza por BIN. Tu saldo sube cuando el Bizum quede apuntado.</p>
+<h3>Sacar dinero</h3><p>Díselo al administrador. Puedes sacar una parte o todo.</p>
+<h3>Mi cuenta</h3><p>Está arriba, junto a Salir. Puedes mirarla en plena partida. Tiene:</p>
+<ul class="lista"><li><b>Mi monedero:</b> tu saldo y tu código.</li><li><b>Mis datos:</b> tu nombre completo, WhatsApp y correo. Solo los veis tú y el administrador.</li><li><b>Cambiar mi PIN.</b> Hazlo la primera vez.</li><li><b>Movimientos:</b> lo que entra y sale.</li></ul>
+<p class="ojo"><b>¿Algo no te cuadra?</b> Mira los movimientos y díselo al administrador.</p>
+</div></section>
+
+<section class="pag azul" id="micuenta"><div class="cab"><h2>Mi cuenta, por dentro</h2><i class="bola" data-c="1">41</i></div><div class="txt"><figure data-foto="micuenta" style="--w:238px"></figure></div></section>
+
+<section class="pag" id="comprar" data-t="Comprar cartones"><div class="cab"><h2>Comprar cartones</h2><i class="bola" data-c="1">6</i></div><div class="txt">
+<p>Cuando el administrador abre una partida, aparece sola en tu pantalla.</p>
+<figure data-foto="comprar" data-n="saldo acumulado cuenta cantidad boton" style="--w:222px"></figure>
+<ol class="ley"><li><i class="n">1</i><span><b>Tu saldo.</b> El dinero que tienes para jugar.</span></li><li><i class="n">2</i><span><b>Acumulado.</b> Lo que hay ahora en la hucha.</span></li><li><i class="n">3</i><span><b>Cuenta atrás.</b> En cero, o antes, empieza y ya no se vende.</span></li><li><i class="n">4</i><span><b>Cuántos.</b> Con <b>−</b> y <b>+</b>. Seis como mucho.</span></li><li><i class="n">5</i><span><b>Comprar.</b> Te dice lo que cuesta. Se paga de tu saldo.</span></li></ol>
+<p>No se pueden devolver. Si la partida se cancela, el dinero vuelve solo a tu saldo.</p>
+</div></section>
+
+<section class="pag" id="pantalla" data-t="La pantalla de juego"><div class="cab"><h2>La pantalla: arriba</h2><i class="bola" data-c="3">33</i></div><div class="txt">
+<figure data-foto="arriba" data-n="cuenta saldo acumulado bola previas altavoz mote pescar linea bingo pescando" style="--w:248px"></figure>
+<ol class="ley dos"><li><i class="n">1</i><span><b>Mi cuenta.</b> Tu dinero y tus datos.</span></li><li><i class="n">2</i><span><b>Tu saldo.</b></span></li><li><i class="n">3</i><span><b>Acumulado.</b></span></li><li><i class="n">4</i><span><b>El último número.</b></span></li><li><i class="n">5</i><span><b>Los anteriores</b> y cuántos han salido.</span></li><li><i class="n">6</i><span><b>Altavoz.</b> Para oír los números.</span></li><li><i class="n">7</i><span><b>El mote</b> del número.</span></li><li><i class="n">8</i><span><b>Pescar.</b> Cuando te falta uno.</span></li><li><i class="n">9</i><span><b>¡Línea!</b> Para cantarla.</span></li><li><i class="n">10</i><span><b>¡Bingo!</b> Para cantarlo.</span></li><li><i class="n">11</i><span><b>Cuántos</b> están pescando.</span></li></ol>
+</div></section>
+
+<section class="pag" id="pantalla2"><div class="cab"><h2>La pantalla: tus cartones</h2><i class="bola" data-c="2">77</i></div><div class="txt">
+<figure data-foto="abajo" data-n="todos despiste carton solo salidos" style="--w:236px"></figure>
+<ol class="ley"><li><i class="n">1</i><span><b>Automático en todos.</b> Tus cartones se juegan solos.</span></li><li><i class="n">2</i><span><b>Me he despistado.</b> Corrige lo que llevas mal tachado.</span></li><li><i class="n">3</i><span><b>Tu cartón.</b> Toca un número para tacharlo.</span></li><li><i class="n">4</i><span><b>Automático</b> solo en ese cartón.</span></li><li><i class="n">5</i><span><b>Números que han salido.</b> Tócalo para ver la lista.</span></li></ol>
+</div></section>
+
+<section class="pag azul" id="tachar" data-t="Tachar los números"><div class="cab"><h2>Tachar los números</h2><i class="bola" data-c="4">9</i></div><div class="txt">
+<p>Cuando salga un número que tengas, <b>tócalo en tu cartón</b> y quedará tachado. Si te equivocas, tócalo otra vez.</p>
+<p>El bingo no te avisa de los que se te pasan. Cuando tachas una fila entera, se pone azul.</p>
+<p class="ojo"><b>Lo que vale es lo que ha salido, no lo que has tachado.</b> Si tienes la línea y no te has dado cuenta, nadie te lo dirá. Y si tachas de más, no ganarás por eso: al cantar se comprueba.</p>
+<h3>«Me he despistado»</h3>
+<p>Si te has perdido, pulsa ese botón. Deja tachado justo lo que ha salido y te dice cuántos te faltaban o te sobraban.</p>
+<ul class="lista"><li>Cada vez gasta un <b>despiste</b>. Lo normal es tener <b>tres</b> por partida: el botón dice cuántos te quedan.</li><li>Si lo llevabas todo bien, no gasta ninguno.</li><li>Solo corrige lo tachado. No canta por ti.</li></ul>
+</div></section>
+
+<section class="pag oro" id="pescar" data-t="Pescar"><div class="cab"><h2>Pescar es obligatorio</h2><i class="bola" data-c="2">47</i></div><div class="txt">
+<p><b>Pescas</b> cuando te falta <b>un solo número</b> para la línea o, cuando la línea ya está cantada, para el bingo. En ese momento tienes que pulsar <span class="boton bp">Pescar</span>.</p>
+<figure data-foto="pescar" style="--w:202px"></figure>
+<ul class="lista"><li>Lo normal es que todos vean caer una bola, con tu nombre, por cada número que esperas. Aquí, Luis espera dos, el 22 y el 77: por eso pone «pesco con 2».</li><li>Se dice <b>una vez para la línea</b> y <b>otra para el bingo</b>.</li><li>Si pulsas Pescar y te falta más de uno, sale un aviso que solo ves tú. No pasa nada.</li></ul>
+</div></section>
+
+<section class="pag oro" id="olvido"><div class="cab"><h2>¿Y si no lo dices?</h2><i class="bola" data-c="1">31</i></div><div class="txt">
+<p><b>Pierdes el turno.</b> Si completas la línea o el bingo sin haber dicho que pescabas:</p>
+<ol class="pasos"><li><span>Todavía no puedes cantar.</span></li><li><span>Pulsa <span class="boton bp">Pescar</span> en cuanto te des cuenta.</span></li><li><span>Espera a que salga <b>un número más</b> y canta.</span></li></ol>
+<p>Mientras tanto, otro jugador se te puede adelantar y llevarse el premio.</p>
+<h3>Ayuda a la pesca</h3><p>En algunas partidas el administrador activa esta ayuda. El cartón al que le falta un número <b>parpadea en rojo</b>, y la fila donde está, <b>en verde</b>:</p>
+<figure data-foto="ayuda" style="--w:236px"></figure>
+<p>Es solo un aviso: tienes que pulsar Pescar igual.</p>
+</div></section>
+
+<section class="pag" id="cantar" data-t="Cantar línea y bingo"><div class="cab"><h2>Cantar</h2><i class="bola" data-c="3">88</i></div><div class="txt">
+<p>Cuando completes, pulsa <span class="boton bl">¡Línea!</span> o <span class="boton bb">¡Bingo!</span>. Si está bien, los números se paran y verás esto, con los segundos que quedan:</p>
+<figure data-foto="cantada" style="--w:240px"></figure>
+<p>Si el que canta es otro, verás esto. Si tú también la tienes, <b>canta antes de que acaben los segundos</b>. Suelen ser 10.</p>
+<figure data-foto="otro" style="--w:240px"></figure>
+<h3>¿Quién gana si cantan varios?</h3>
+<p>Quien <b>completó primero</b> su línea o su bingo, no quien pulsó más rápido. Si fue con el mismo número, se reparte.</p>
+<p class="ojo"><b>¿Has cantado por error?</b> Los demás se enteran, pero no pierdes nada y la partida sigue.</p>
+</div></section>
+
+<section class="pag" id="final"><div class="cab"><h2>Cuando acaba</h2><i class="bola" data-c="0">90</i></div><div class="txt">
+<p>Después de la línea se sigue jugando a por el bingo con los mismos cartones. Tras el bingo sale el resultado, con quién ha ganado, con qué número y cuánto:</p>
+<figure data-foto="resultado" style="--w:290px"></figure>
+<p>Los premios entran en tu saldo al momento. No tienes que pedirlos.</p>
+<h3>Si ha salido otro número</h3><p>Puedes cantar aunque ya haya salido alguno más, siempre que nadie se te haya adelantado.</p>
+<h3>Si nadie canta bingo</h3><p>Cuando han salido los 90 números y nadie lo canta, ese dinero va al acumulado.</p>
+</div></section>
+
+<section class="pag azul" id="automatico" data-t="Jugar en automático"><div class="cab"><h2>Jugar en automático</h2><i class="bola" data-c="0">60</i></div><div class="txt">
+<p>Un cartón en automático <b>se tacha, pesca y canta solo</b>, aunque tengas el móvil apagado. Viene bien si tienes muchos cartones o te vas a levantar.</p>
+<figure data-foto="automatico" data-n="todos solo" style="--w:190px"></figure>
+<ol class="ley"><li><i class="n">1</i><span><b>En todos</b> tus cartones a la vez.</span></li><li><i class="n">2</i><span><b>Solo en uno.</b> Los demás los juegas tú.</span></li></ol>
+<ul class="lista"><li>Antes de empezar, se pone y se quita gratis.</li><li>Con la partida en marcha, quitarlo <b>gasta un despiste</b>. Si no te quedan, sigue puesto hasta el final.</li><li>En la partida siguiente empiezas otra vez a mano.</li></ul>
+</div></section>
+
+<section class="pag" id="voz" data-t="La voz y los motes"><div class="cab"><h2>La voz y los motes</h2><i class="bola" data-c="2">22</i></div><div class="txt">
+<p>Lo normal es que los números los cante una sola pantalla, para todos. Si no la oyes o juegas desde tu casa, <b>toca el altavoz</b> y tu móvil también los dirá.</p>
+<p>Al encenderlo aparece abajo del todo el apartado <b>Voz</b>, donde puedes cambiar la voz y el idioma.</p>
+<h3>Los motes</h3><p>Como en los bingos de toda la vida, cada número tiene su mote. Sale escrito debajo de la bola y la voz lo dice en español:</p>
+<ul class="motes"><li><b>22</b>los dos patitos</li><li><b>15</b>la niña bonita</li><li><b>33</b>la edad de Cristo</li><li><b>44</b>los tacones</li><li><b>77</b>las banderas</li><li><b>11</b>las banderillas</li><li><b>25</b>Navidad</li><li><b>90</b>el abuelo</li></ul>
+<p>Pueden cambiar: el administrador puede poner los suyos.</p>
+</div></section>
+
+<section class="pag" id="mensajes" data-t="Mensajes y preguntas"><div class="cab"><h2>Mensajes y preguntas</h2><i class="bola" data-c="3">28</i></div><div class="txt">
+<p>El administrador puede avisaros de algo o preguntaros, por ejemplo, qué día jugáis. Sale en una ventana al abrir el bingo.</p>
+<figure data-foto="mensaje" style="--w:226px"></figure>
+<ul class="lista"><li>Elige y pulsa <b>Enviar respuesta</b>. Piénsalo bien: <b>no se puede cambiar</b>.</li><li>Con <b>Más tarde</b> se guarda en un botón azul, arriba, que dice «1 mensaje pendiente».</li><li>Mientras juegas no sale ninguno, para no taparte los números.</li></ul>
+</div></section>
+
+<section class="pag oro" id="dudas" data-t="Preguntas frecuentes"><div class="cab"><h2>Preguntas frecuentes</h2><i class="bola" data-c="2">12</i></div><div class="txt"><dl>
+<div><dt>Me ha entrado una llamada. ¿Pierdo los cartones?</dt><dd>No. La partida sigue sin ti. Al volver estarán ahí: pulsa «Me he despistado» para ponerte al día.</dd></div>
+<div><dt>Pone «Sin conexión: reintentando…»</dt><dd>Suele ser tu internet. No cierres nada: en cuanto vuelva, seguirá solo.</dd></div>
+<div><dt>He comprado y ha fallado la conexión. ¿Compro otra vez?</dt><dd>Mira primero si tienes los cartones. Si están, ya los has pagado, y solo una vez.</dd></div>
+<div><dt>No puedo comprar</dt><dd>O no te llega el saldo, o ya tienes seis cartones, o la partida ha empezado. Si ha empezado, espera a la siguiente.</dd></div>
+<div><dt>¿Puedo seguir en otro móvil?</dt><dd>Sí, entra con tu usuario. Los cartones estarán, pero lo que tachaste a mano se queda en el primero.</dd></div>
+</dl></div></section>
+
+<section class="pag oro" id="dudas2"><div class="cab"><h2>Más preguntas</h2><i class="bola" data-c="1">71</i></div><div class="txt"><dl>
+<div><dt>¿Alguien elige los números?</dt><dd>No. Los saca el ordenador al azar, uno a uno, durante la partida.</dd></div>
+<div><dt>¿Los demás ven mis cartones?</dt><dd>No. Cada uno ve solo los suyos. De ti solo saben lo que pescas y lo que cantas. El administrador ve también cuántos has comprado.</dd></div>
+<div><dt>Las bolas que caen me tapan los cartones</dt><dd>Puedes tachar y pulsar debajo de ellas. Si molestan mucho, el administrador puede quitarlas en la siguiente partida.</dd></div>
+<div><dt>He hecho bingo con 61 bolas. ¿Me llevo el acumulado?</dt><dd>Si el límite era 60 y lo completaste con la bola 60 o antes, sí: hay una bola de margen para cantar. Si lo completaste con la 61, no.</dd></div>
+<div><dt>He pulsado Línea y no me deja</dt><dd>Lee el aviso que sale abajo. Casi siempre es que no habías dicho que pescabas.</dd></div>
+</dl></div></section>
+
+<section class="pag fin"><div class="pareja"><i class="bola" data-c="4">14</i><i class="bola" data-c="2">22</i></div><h2>¡Ya puedes jugar!</h2><p>Entra, compra tus cartones<br>y acuérdate de pescar.</p><a class="web" href="https://bingo.meteoarchidona.com">bingo.meteoarchidona.com</a></section>
+
+</body></html>
+
+<!-- ===== FIN DEL ARCHIVO guias/jugador.html ===== -->
