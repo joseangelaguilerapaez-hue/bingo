@@ -39,6 +39,7 @@ Las reglas las decidió José ese día.
   Es la **infografía de pesca**: se puede quitar al abrir la partida (`infografia_pesca`; de fábrica, sí) y entonces solo queda el
   «Pescando: N». Cuánto se ven también se elige (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
   al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
+  En los móviles con «reducir movimiento» no caen: aparecen quietas 5 segundos.
 - **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, no): parpadean en rojo vivo los cartones a los que les falta
   un número para línea o, ya cantada, para bingo, y en verde la fila donde está. Cuenta lo que ha salido, no lo tachado. No dice que se
   pesca: hay que pulsar igual.

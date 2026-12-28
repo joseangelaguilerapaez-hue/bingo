@@ -20,7 +20,7 @@ const Pesca=(()=>{
   // Entran por donde haya más sitio: por arriba o, si hay muchas, una de cada tres en diagonal por un lado.
   function echa(b,numero,nombre){
     const ancho=caja.clientWidth,alto=caja.clientHeight,t=b.offsetWidth,sale=-b.offsetHeight;
-    if(quieto.matches){b.style.left=[.5,0,1][turno++%3]*(ancho-t)+'px';setTimeout(()=>b.remove(),5000);return}
+    if(quieto.matches){b.es={numero,nombre};b.style.left=[.5,0,1][turno++%3]*(ancho-t)+'px';setTimeout(()=>b.remove(),5000);return}
     const muchas=vivas.length+cola.length>=MUCHAS,v=(alto+t)/7*(muchas?.75+Math.random()*.6:1);
     const lado=muchas&&turno++%3===2,sitios=Array.from({length:8},()=>lado?{x:Math.random()<.5?-t:ancho,y:Math.random()*alto*.6}:{x:Math.random()*(ancho-t),y:sale});
     const hueco=s=>Math.min(1e9,...vivas.map(o=>Math.hypot(o.x-s.x,o.y-s.y))),{x,y}=sitios.reduce((a,s)=>hueco(s)>hueco(a)?s:a);
@@ -35,7 +35,7 @@ const Pesca=(()=>{
     vivas=vivas.filter(o=>{
       const abajo=o.y>=alto+o.t*.45,izq=o.x<=-o.t*1.1,der=o.x>=ancho+o.t*.1;if(!abajo&&!izq&&!der)return true;
       if(h-o.nace>vida){o.b.remove();return false}
-      if(cola.length&&vivas.length>=JUNTAS){o.b.remove();cola.push({numero:o.numero,nombre:o.nombre,cuantas:+o.b.querySelector('.globo b').textContent});return false} // se turnan
+      if(vida===Infinity&&cola.length&&vivas.length>=JUNTAS){o.b.remove();cola.push({numero:o.numero,nombre:o.nombre,cuantas:+o.b.querySelector('.globo b').textContent});return false} // se turnan
       if(abajo)o.y=-o.b.offsetHeight;else o.x=izq?ancho+o.t*.09:-o.t*1.09;
       o.ya.clear();return true});
     mueve();giro=vivas.length?requestAnimationFrame(cuadro):0}
@@ -46,7 +46,7 @@ const Pesca=(()=>{
     for(const[o,d]of[[a,-lado],[b,lado]]){o.vx=d*o.paso*(.7+Math.random()*.5);o.vy=o.paso*(.55+Math.random()*.35);
       o.b.classList.remove('golpe');void o.b.offsetWidth;o.b.classList.add('golpe')}}
   function limpiar(){cola=[];vivas=[];caja.replaceChildren()}
-  const quita=f=>{cola=cola.filter(o=>!f(o));vivas=vivas.filter(o=>{if(!f(o))return true;o.b.remove();return false})};
+  const quita=f=>{cola=cola.filter(o=>!f(o));for(const b of[...caja.children])if(b.es&&f(b.es))b.remove();vivas=vivas.filter(o=>{if(!f(o))return true;o.b.remove();return false})};
   return{limpiar,
     // «sale»: si esa pantalla lo enseña ahora. Las que duran unos segundos no se repiten al entrar o al volver a mirar;
     // las que no tienen límite están mientras alguien pesque.
