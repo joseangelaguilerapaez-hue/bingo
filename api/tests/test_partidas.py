@@ -121,8 +121,8 @@ def comprar(s, partida, usuario, cantidad, casillas=None):
 
 def ya_pescan(s, partida):
     """Todos han dicho a tiempo que pescan, para lo que sea."""
-    for u in s.scalars(select(Carton.usuario_id).where(Carton.partida_id == partida.id).distinct()).all():
-        s.add_all(Pesca(partida_id=partida.id, usuario_id=u, tipo=t, bola=0, numeros=[]) for t in ("LINEA", "BINGO"))
+    for c in s.scalars(select(Carton).where(Carton.partida_id == partida.id)).all():
+        s.add_all(Pesca(partida_id=partida.id, usuario_id=c.usuario_id, carton_id=c.id, tipo=t, bola=0, numeros=[]) for t in ("LINEA", "BINGO"))
     s.flush()
 
 
@@ -164,6 +164,7 @@ def test_el_ejemplo_de_los_20_euros(mesa):
     partida = abrir(s, admin)
     for u in gente:
         comprar(s, partida, u, 4, A if u == gente[0] else None)
+    s.execute(text("UPDATE cartones SET automatico = false"))  # aquí solo canta quien se dice
     antes = p.acumulado(s)
     p.empezar(s, partida.id)
     salen(s, partida, [1, 10, 20, 30, 40])
@@ -359,8 +360,8 @@ def test_comprar(mesa):
     with pytest.raises(ErrorBingo, match="anterior sí se guardó"):
         p.comprar(s, partida.id, ana, 1, clave)
     s.rollback()
-    with pytest.raises(ErrorBingo, match="6 cartones como máximo"):
-        p.comprar(s, partida.id, ana, 3, uuid4())
+    with pytest.raises(ErrorBingo, match="No caben más de 100"):
+        p.comprar(s, partida.id, ana, 97, uuid4())
     s.rollback()
     p.comprar(s, partida.id, ana, 2, uuid4())
     with pytest.raises(ErrorBingo, match="saldo suficiente"):
@@ -522,7 +523,7 @@ def test_a_la_vez(motor, mesa):
     with ThreadPoolExecutor(8) as hilos:
         list(hilos.map(en_su_sesion(lambda o, i: p.comprar(o, pid, gente[i % 6], 2, uuid4())), range(30)))
         s.expire_all()
-        assert all(len(p.cartones_de(s, partida.id, u)) == 6 for u in gente)
+        assert all(len(p.cartones_de(s, partida.id, u)) == 10 for u in gente)
         p.empezar(s, partida.id)
         s.commit()
         list(hilos.map(en_su_sesion(lambda o, _: p.sacar_bola(o, pid, 1)), range(8)))
@@ -652,30 +653,30 @@ def test_pescar(mesa):
     comprar(s, partida, luis, 1, B)
 
     def ve(u):
-        d = p.situacion(s, s.get(Usuario, u))["partida"]
-        return d["pescando"], d["pesco"], [x["numeros"] for x in d["pescas"]]
+        d = p.situacion(s, s.get(Usuario, u))
+        return d["partida"]["pescando"], any(d["pescan"]), [x["numeros"] for x in d["partida"]["pescas"]]
 
     with pytest.raises(ErrorBingo, match="no se está jugando"):
-        p.pescar(s, partida.id, ana, 0)
+        p.pescar(s, partida.id, ana, 0, 0)
     p.empezar(s, partida.id)
-    with pytest.raises(ErrorBingo, match="No tienes cartones"):
-        p.pescar(s, partida.id, jugador(), 0)
+    with pytest.raises(ErrorBingo, match="No tienes ese cartón"):
+        p.pescar(s, partida.id, jugador(), 0, 0)
     salen(s, partida, [1, 10, 20], pescan=False)
-    assert p.pescar(s, partida.id, ana, 3) == {"pesca": False, "nueva": False, "tarde": None}
+    assert p.pescar(s, partida.id, ana, 0, 3) == {"pesca": False, "nueva": False, "tarde": None}
     d = p.situacion(s, s.get(Usuario, ana))["partida"]
-    de_fabrica = {"segundos_pesca": 0, "ayuda_pesca": False, "infografia_pesca": True}
+    de_fabrica = {"segundos_pesca": 0, "ayuda_pesca": True, "infografia_pesca": True}
     assert {k: d[k] for k in de_fabrica} == de_fabrica
     assert ve(ana) == (0, False, [])
     salen(s, partida, [1, 10, 20, 30, 41, 50, 60, 70], pescan=False)
-    assert p.pescar(s, partida.id, ana, 8) == {"pesca": True, "nueva": True, "tarde": None}
-    assert p.pescar(s, partida.id, ana, 8)["nueva"] is False, "repetido"
+    assert p.pescar(s, partida.id, ana, 0, 8) == {"pesca": True, "nueva": True, "tarde": None}
+    assert p.pescar(s, partida.id, ana, 0, 8)["nueva"] is False, "repetido"
     assert ve(ana) == (1, True, [[40, 80]]) and ve(luis) == (1, False, [[40, 80]])
     # Sale el 40 y los dos tienen línea: Ana lo había dicho y Luis no.
     salen(s, partida, [1, 10, 20, 30, 41, 50, 60, 70, 40], pescan=False)
     with pytest.raises(ErrorBingo, match="no habías dicho que pescabas"):
         p.cantar(s, partida.id, luis, "LINEA")
-    assert p.pescar(s, partida.id, luis, 9) == {"pesca": True, "nueva": True, "tarde": "LINEA"}
-    with pytest.raises(ErrorBingo, match="Has dicho tarde"):
+    assert p.pescar(s, partida.id, luis, 0, 9) == {"pesca": True, "nueva": True, "tarde": "LINEA"}
+    with pytest.raises(ErrorBingo, match="has dicho tarde"):
         p.cantar(s, partida.id, luis, "LINEA")
     assert not s.scalar(select(func.count()).where(Cante.partida_id == partida.id)), "no queda apuntado"
     assert ve(luis)[0] == 2
@@ -690,7 +691,7 @@ def test_pescar(mesa):
     salen(s, partida, suyos[:-1], pescan=False)
     # Pulsa justo cuando sale el último, que su pantalla aún no enseñaba: a tiempo.
     salen(s, partida, suyos, pescan=False)
-    assert p.pescar(s, partida.id, ana, 14) == {"pesca": True, "nueva": True, "tarde": None}
+    assert p.pescar(s, partida.id, ana, 0, 14) == {"pesca": True, "nueva": True, "tarde": None}
     assert ve(luis) == (1, False, [[51]])
     assert p.cantar(s, partida.id, ana, "BINGO")
     pasa_la_espera(s, partida)
@@ -706,15 +707,71 @@ def test_pescar_tarde(mesa):
     p.empezar(s, partida.id)
     # Ya tenía la línea sin decirlo y pulsa viendo 5, cuando acaba de salir la 6: esa es su siguiente.
     salen(s, partida, [1, 10, 20, 30, 40, 2], pescan=False)
-    assert p.pescar(s, partida.id, ana, 5)["tarde"] is None
+    assert p.pescar(s, partida.id, ana, 0, 5)["tarde"] is None
     assert p.cantar(s, partida.id, ana, "LINEA")
     # Luis también la tiene, pero no lo dijo y Ana se ha adelantado.
     for _ in range(2):
         with pytest.raises(ErrorBingo, match="otro se ha adelantado"):
             p.cantar(s, partida.id, luis, "LINEA")
-        assert p.pescar(s, partida.id, luis, 6)["tarde"] == "LINEA"
+        assert p.pescar(s, partida.id, luis, 0, 6)["tarde"] == "LINEA"
     pasa_la_espera(s, partida)
     assert saldo(s, luis) == D("99.50") and saldo(s, ana) > D("99.50")
+
+
+def test_se_pesca_carton_a_carton(mesa):
+    s, admin, jugador = mesa
+    ana, luis = jugador(), jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, ana, 1, B)
+    comprar(s, partida, luis, 1)
+    p.empezar(s, partida.id)
+    # A los dos les falta uno: el 40 y, a B, el 40 y el 82. Lo dice solo con el primero.
+    linea_a, linea_b = [41, 50, 60, 70, 80], [42, 52, 62, 72, 82]
+    salen(s, partida, linea_a[:-1] + linea_b[:-1], pescan=False)
+    assert p.pescar(s, partida.id, ana, 0, 8)["nueva"]
+    mira = lambda u: p.situacion(s, s.get(Usuario, u))
+    assert mira(ana)["pescan"] == [True, False] and mira(luis)["pescan"] == [False]
+    assert mira(luis)["partida"]["pescando"] == 1
+    # Completa el segundo, con el que no lo dijo: no vale lo del primero.
+    salen(s, partida, linea_a[:-1] + linea_b, pescan=False)
+    with pytest.raises(ErrorBingo, match="en el cartón 2, pero no habías dicho que pescabas con él"):
+        p.cantar(s, partida.id, ana, "LINEA")
+    assert p.pescar(s, partida.id, ana, 1, 9)["tarde"] == "LINEA"
+    assert mira(ana)["pescan"] == [True, True] and mira(luis)["partida"]["pescando"] == 2, "cada cartón suma"
+    assert len({x["carton"] for x in mira(luis)["partida"]["pescas"]}) == 2
+    with pytest.raises(ErrorBingo, match="en el cartón 2, pero has dicho tarde"):
+        p.cantar(s, partida.id, ana, "LINEA")
+    # Sale el del primero, que sí lo dijo: canta, y el segundo ya también vale porque es más temprano.
+    salen(s, partida, linea_a[:-1] + linea_b + [80], pescan=False)
+    assert p.cantar(s, partida.id, ana, "LINEA")
+    cante = s.scalar(select(Cante).where(Cante.partida_id == partida.id))
+    assert (cante.orden_completa, cante.numero_completa) == (9, 82)
+    with pytest.raises(ErrorBingo, match="No tienes ese cartón"):
+        p.pescar(s, partida.id, ana, 2, 10)
+
+
+def test_el_automatico_no_pesca_por_los_de_a_mano(mesa):
+    s, admin, jugador = mesa
+    ana = jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, ana, 1, B)
+    p.poner_automatico(s, partida.id, ana, True, 1)
+    p.empezar(s, partida.id)
+    # Le falta uno a cada uno y el automático lo dice solo. Se completa el de a mano, antes.
+    salen(s, partida, [41, 50, 60, 70, 42, 52, 62, 72], pescan=False)
+    p.poner_automatico(s, partida.id, ana, False, 1)
+    p.poner_automatico(s, partida.id, ana, True, 1)
+    assert p.situacion(s, s.get(Usuario, ana))["pescan"] == [False, True]
+    salen(s, partida, [41, 50, 60, 70, 42, 52, 62, 72, 80], pescan=False)
+    with pytest.raises(ErrorBingo, match="en el cartón 1, pero no habías dicho"):
+        p.cantar(s, partida.id, ana, "LINEA")
+    # Completa el automático y canta solo, con su número: el de a mano, sin decirlo, no cuenta.
+    salen(s, partida, [41, 50, 60, 70, 42, 52, 62, 72, 80, 82], pescan=False)
+    p.sacar_bola(s, partida.id, 11)
+    assert partida.estado == "ESPERA"
+    assert s.scalar(select(Cante.numero_completa).where(Cante.partida_id == partida.id)) == 82
 
 
 def test_pescar_en_automatico_y_con_los_90(mesa):
@@ -808,6 +865,34 @@ def test_quitar_el_automatico_gasta_un_despiste(mesa):
     for quien, cual in ((ana, 3), (mirona, None), (mirona, 0)):
         with pytest.raises(ErrorBingo, match="No tienes ese cartón"):
             p.poner_automatico(s, partida.id, quien, True, cual)
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+
+
+def test_del_cuarto_en_adelante_siempre_solos(mesa):
+    s, admin, jugador = mesa
+    ana = jugador()
+    partida = abrir(s, admin)
+    mira = lambda: p.situacion(s, s.get(Usuario, ana))["automaticos"]
+    comprar(s, partida, ana, 2)
+    assert mira() == [False] * 2
+    comprar(s, partida, ana, 10)  # también si se compran en varias veces
+    assert mira() == [False] * 3 + [True] * 9
+    pone = lambda si, cual=None: (p.poner_automatico(s, partida.id, ana, si, cual), s.commit())
+    with pytest.raises(ErrorBingo, match="Del cartón 4 en adelante"):
+        pone(False, 3)
+    s.rollback()
+    pone(True)
+    assert mira() == [True] * 12
+    pone(False)
+    assert mira() == [False] * 3 + [True] * 9
+    p.empezar(s, partida.id)
+    s.commit()
+    pone(False)
+    assert p.situacion(s, s.get(Usuario, ana))["partida"]["despistes"]["usados"] == 0, "no había nada que quitar"
+    with pytest.raises(ErrorBingo, match="Del cartón 4 en adelante"):
+        pone(False, 11)
+    s.rollback()
     p.cancelar(s, partida.id, admin)
     s.commit()
 

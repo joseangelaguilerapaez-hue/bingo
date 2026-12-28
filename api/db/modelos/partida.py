@@ -217,7 +217,7 @@ class Cante(Base):
 
 class Pesca(Base):
     """
-    Un jugador ha dicho que pesca: le falta un solo número para línea o para bingo.
+    Un jugador ha dicho que pesca con un cartón: le falta un solo número para línea o para bingo.
 
     Si luego pesca con números nuevos y lo vuelve a decir, es otra fila.
     """
@@ -235,6 +235,10 @@ class Pesca(Base):
     )
     usuario_id: Mapped[int] = mapped_column(
         ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
+    )
+    # Vacío en las de antes de pescar cartón a cartón (migración 0013).
+    carton_id: Mapped[int | None] = mapped_column(
+        ForeignKey("cartones.id", ondelete="RESTRICT", name="fk_pescas_carton")
     )
     tipo: Mapped[str] = mapped_column(String(5), nullable=False)
     # Cuántas bolas habían salido al decirlo. Se puede cantar desde la siguiente.

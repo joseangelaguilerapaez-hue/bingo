@@ -1,5 +1,6 @@
 // Pantalla del jugador: comprar cartones, tacharlos con el dedo y cantar.
 'use strict';
+const A_MANO=3,TOPE=100; // a partir de A_MANO, los cartones van siempre en automático (api/servicios/partidas.py)
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo;$('irmicuenta').hidden=id!=='juego'}
@@ -29,7 +30,6 @@ Juego.pintar=d=>{
     $('estado').textContent=e==='PARADA'?'Partida parada':b.length?`${b.length} de 90`:'Empezamos…';
     $('previas').replaceChildren(...b.slice(-6,-1).reverse().map(n=>nodo('li',n)));
     pintarMote(p);Pesca.pintar(p);
-    $('pescar').hidden=p.pescando==null;$('pescar').disabled=ocupado||!mios||!b.length;$('pescar').textContent=p.pesco?'Pescando':'Pescar';$('pescar').setAttribute('aria-pressed',!!p.pesco);
     $('linea').textContent=p.linea_cantada?'Línea cantada':'¡Línea!';
     const canta=t=>p.cantes.some(c=>c.mio&&c.tipo===t&&c.correcto&&e==='ESPERA');
     $('linea').disabled=ocupado||!mios||!b.length||p.linea_cantada||canta('LINEA')||p.espera?.tipo==='BINGO';
@@ -38,7 +38,7 @@ Juego.pintar=d=>{
   const autos=d.automaticos??[],solos=autos.filter(Boolean).length,todos=mios>0&&solos===mios,x=p?.despistes,q=quedanDespistes(),abiertos=viva||e==='ABIERTA';
   $('cantes').hidden=todos;$('ayudas').hidden=!mios||!abiertos||!d.automaticos;$('automatico').disabled=ocupado||viva&&todos&&!q;
   if(!ocupado){$('automatico').checked=todos;$('automatico').indeterminate=solos>0&&!todos}
-  $('tauto').textContent=!viva||!solos?'Se tachan y se cantan solos':q?'Quitarlo gasta un despiste':'Ya no se puede quitar';
+  $('tauto').textContent=!viva||!autos.slice(0,A_MANO).some(Boolean)?'Se tachan y se cantan solos':q?'Quitarlo gasta un despiste':'Ya no se puede quitar';
   $('despiste').hidden=!viva||todos||!x?.limite;$('despiste').disabled=ocupado||!q;$('despiste').textContent=q?`Me he despistado (${q})`:'Sin más despistes';
   pintarEspera();
   // Lo que ha pasado
@@ -48,9 +48,9 @@ Juego.pintar=d=>{
   $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea,e==='TERMINADA'&&alAcumulado(d)].filter(Boolean).join('\n');
   // Venta
   const abierta=e==='ABIERTA';$('venta').hidden=!abierta;$('nada').hidden=!!p&&!['TERMINADA','CANCELADA'].includes(e);
-  if(abierta){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;const tope=6-mios;cantidad=Math.max(1,Math.min(cantidad,tope));
+  if(abierta){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;const tope=TOPE-mios;cantidad=Math.max(1,Math.min(cantidad,tope));
     $('vinfo').textContent=`Cartón a ${euros(p.precio)}. Van ${cuantos(p.vendidos,'cartón vendido','cartones vendidos')}. El acumulado se gana con bingo en ${p.limite} bolas o menos.`;
-    $('comprar').hidden=!tope;$('vtope').hidden=!!tope;$('vtope').textContent='Ya tienes 6 cartones, el máximo. ¡Suerte!';
+    $('comprar').hidden=!tope;$('vtope').hidden=!!tope;$('vtope').textContent=`No caben más de ${TOPE} cartones por persona. ¡Suerte!`;
     $('cantidad').textContent=cantidad;$('menos').disabled=ocupado||cantidad<=1;$('mas').disabled=ocupado||cantidad>=tope;
     const cuesta=Math.round(p.precio*100)*cantidad,llega=cuesta<=Math.round(d.saldo*100);
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
@@ -73,26 +73,40 @@ setInterval(()=>{pintarEspera();pintarCuenta()},250);
 // Lo tachado («cartón-casilla») se guarda en este móvil, para no perderlo al recargar.
 let dibujo='',marcas=new Set(),claveMarcas='';
 const CLAVE_MARCAS='bingo-tachados';
+// En los huecos, los muñecos de la portada con uno de estos números y de un color. Números y colores van barajados según el
+// cartón: cada uno conserva los suyos. Los de color oscuro llevan la cara blanca.
+const EN_HUECOS=[22,14,74,28,16,12,80,86],SVG='http://www.w3.org/2000/svg',CLAROS=['#ffd23f','#ff8c2b','#8ee03c','#2fd6c3','#5cc4ff','#ff8fc7'],OSCUROS=['#2f45a8','#12874a','#8a3ad1','#e0218a'];
+function munecos(carton){
+  let s=carton.reduce((a,n)=>(a*31+n)%2147483647,7),i=0;const azar=()=>(s=s*48271%2147483647)/2147483647;
+  // Reparte todos antes de repetir, y nunca el mismo dos veces seguidas.
+  const reparte=lista=>{let quedan=[],ultimo;return()=>{if(!quedan.length){quedan=lista.map(x=>[azar(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);if(quedan.at(-1)===ultimo)quedan.reverse()}return ultimo=quedan.pop()}};
+  const numero=reparte(EN_HUECOS),color=reparte([...CLAROS,...OSCUROS]);
+  return()=>{const v=document.createElementNS(SVG,'svg'),u=document.createElementNS(SVG,'use'),t=document.createElementNS(SVG,'text'),c=color();
+    v.setAttribute('viewBox','0 0 100 124');v.setAttribute('aria-hidden','true');v.style.setProperty('--c',c);v.style.setProperty('--k',OSCUROS.includes(c)?'#fff':'#2b0a10');
+    u.setAttribute('href',i++%2?'#diestro':'#zurdo');t.setAttribute('x',50);t.setAttribute('y',103);t.textContent=numero();v.append(u,t);return v}}
 function pintarCartones(d,estado){
   const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
   if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
   $('cartones').classList.toggle('quietos',!enMarcha());
   const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma!==dibujo){dibujo=firma;
   $('cartones').replaceChildren(...(estado==='CANCELADA'?[]:d.cartones).map((c,i)=>{
-    const t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(cuerpo);
+    const muneco=munecos(c),t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(cuerpo);
     for(let f=0;f<3;f++){const tr=nodo('tr');cuerpo.append(tr);
-      for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';continue}
+      for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';td.append(muneco());continue}
         const b=nodo('button',c[k]);b.type='button';b.dataset.casilla=`${i}-${k}`;b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b);td.append(b)}
       filaCompleta(tr)}
-    const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${i+1} en automático`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
-    caja.append(nodo('p',`Cartón ${i+1}`),l,t);return caja}))}
-  // El automático de cada cartón, a su izquierda. Los que van solos se ponen al día.
+    const pe=nodo('button',null,'pescar');pe.type='button';pe.append(nodo('span'));pe.onclick=()=>pescar(i);
+    const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${i+1} en automático${i<A_MANO?'':', siempre'}`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
+    caja.append(nodo('p',`Cartón ${i+1}${i<A_MANO?'':' · siempre en automático'}`),l,t,pe);caja.classList.toggle('fijo',i>=A_MANO);return caja}))}
+  // El automático de cada cartón, a su izquierda, y su pesca, a la derecha. Los que van solos se ponen al día y pescan solos.
   const viva=enMarcha(),q=quedanDespistes();
   [...$('cartones').children].forEach((caja,i)=>{const si=!!d.automaticos?.[i],a=caja.querySelector('input');caja.classList.toggle('va-solo',si);if(!ocupado)a.checked=si;
-    a.disabled=ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q});
+    a.disabled=i>=A_MANO||ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q;
+    const pe=caja.querySelector('.pescar'),ya=!!d.pescan?.[i],t=ya?'¡Pescando!':si?'Pesca solo':'Estoy pescando';pe.hidden=!d.pescan;pe.disabled=ocupado||si||!viva||!p.bolas.length;pe.setAttribute('aria-pressed',ya);
+    if(pe.textContent!==t){pe.firstChild.textContent=t;pe.setAttribute('aria-label',`${t}, cartón ${i+1}`)}});
   if(viva||estado==='TERMINADA')corregir(b=>vaSolo(b));
   ayudarAPescar(p,viva)}
-// Ayuda a la pesca, si se eligió al abrir la partida: parpadea el cartón al que le falta un número y, en verde, la fila donde está.
+// Ayuda a la pesca, si se eligió al abrir la partida: parpadea en rojo el cartón al que le falta un número y, en verde, la fila donde está con sus números.
 // Cuenta lo que ha salido, no lo tachado.
 function ayudarAPescar(p,viva){
   const salidos=new Set(p?.bolas);
@@ -102,7 +116,7 @@ function ayudarAPescar(p,viva){
 const vaSolo=b=>!!Juego.datos.automaticos?.[+b.dataset.casilla.split('-')[0]];
 // Los números que faltan por tachar y los que sobran. «corregir» deja tachado justo lo que ha salido.
 function malTachados(cuales=()=>true){const salidos=new Set(Juego.datos.partida.bolas);
-  return[...$('cartones').querySelectorAll('button')].filter(cuales).map(b=>({b,n:+b.textContent,falta:salidos.has(+b.textContent)})).filter(x=>x.falta!==marcas.has(x.b.dataset.casilla))}
+  return[...$('cartones').querySelectorAll('.carton button')].filter(cuales).map(b=>({b,n:+b.textContent,falta:salidos.has(+b.textContent)})).filter(x=>x.falta!==marcas.has(x.b.dataset.casilla))}
 function corregir(cuales){const f=malTachados(cuales);for(const x of f)marcar(x.b,x.falta);if(f.length)guardarMarcas();return f}
 function filaCompleta(tr){tr.classList.toggle('linea',!tr.querySelector('[aria-pressed=false]'))}
 function tachar(b){if(!enMarcha()||vaSolo(b))return;marcar(b,!marcas.has(b.dataset.casilla));guardarMarcas()}
@@ -112,7 +126,7 @@ const quedanDespistes=()=>{const x=Juego.datos?.partida?.despistes;return x?Math
 // Quitarlo en plena partida gasta un despiste: si no, ponerlo y quitarlo corregiría los cartones gratis.
 // «cual»: un cartón (0, 1, 2…) o, sin él, todos.
 function cambiarAutomatico(casilla,cual){
-  const activo=casilla.checked,q=quedanDespistes(),que=cual===undefined?'en todos los cartones':`en el cartón ${cual+1}`;
+  const activo=casilla.checked,q=quedanDespistes(),que=cual===undefined?!activo&&Juego.datos.cartones.length>A_MANO?`en los ${A_MANO} primeros cartones`:'en todos los cartones':`en el cartón ${cual+1}`;
   if(enMarcha()&&!confirm(!activo?`¿Quitar el automático ${que}? Gasta un despiste. Te ${q>1?'quedan':'queda'} ${q}.`:`¿Poner el automático ${que}? `+(q?'Quitarlo antes de que acabe la partida gasta un despiste.':'No te quedan despistes: no podrás quitarlo hasta que acabe la partida.'))){Juego.pintar(Juego.datos);return}
   accion(()=>Juego.hacer('automatico',{activo,carton:cual}))}
 $('automatico').onchange=e=>cambiarAutomatico(e.target);
@@ -141,9 +155,9 @@ $('bcomprar').onclick=()=>accion(async()=>{
     if(Juego.datos.partida?.id!==p||Juego.datos.cartones.length<=antes)throw x;
     cantidad=1;avisarUnRato('Cartones comprados, aunque la conexión ha fallado. ¡Suerte!')}});
 const cantar=tipo=>accion(async()=>{const d=await Juego.hacer('cantes',{tipo},4000);if(!d.correcto)avisarUnRato(`No tienes ${NOMBRES[tipo]} todavía. La partida sigue.`)});
-// Decir que se pesca es obligatorio: sin haberlo dicho antes de que salga el número, se pierde el turno.
-$('pescar').onclick=()=>accion(async()=>{const d=await Juego.hacer('pescas',{vistas:Juego.datos.partida.bolas.length},4000),l=d.tarde==='LINEA';
-  avisarUnRato(d.tarde?`Ya tenías ${l?'la línea':'el bingo'} y no habías dicho que pescabas: pierdes el turno. ${d.partida.espera?.tipo===d.tarde?'Otro se ha adelantado.':'Podrás cantar cuando salga el número siguiente.'}`:!d.pesca?'Todavía no pescas: te falta más de un número.':d.nueva?'Has dicho que pescas. ¡Suerte!':'Ya habías dicho que pescas.')});
+// Decir que se pesca es obligatorio y va cartón a cartón: sin haberlo dicho antes de que salga el número, se pierde el turno.
+const pescar=cual=>accion(async()=>{const d=await Juego.hacer('pescas',{carton:cual,vistas:Juego.datos.partida.bolas.length},4000),l=d.tarde==='LINEA',que=`Cartón ${cual+1}: `;
+  avisarUnRato(que+(d.tarde?`ya tenías ${l?'la línea':'el bingo'} y no habías dicho que pescabas. Pierdes el turno. ${d.partida.espera?.tipo===d.tarde?'Otro se ha adelantado.':'Podrás cantar cuando salga el número siguiente.'}`:!d.pesca?'todavía no pescas, te falta más de un número.':d.nueva?'has dicho que pescas. ¡Suerte!':'ya habías dicho que pescas.'))});
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
 
