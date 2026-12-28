@@ -45,6 +45,9 @@
 .va-solo .carton button{cursor:default}
 .fijo .solo{cursor:default}
 .carton td{padding:0}
+/* Los muñecos de los huecos: pequeños, para que no se confundan con los números. */
+.hueco svg{display:block;width:100%;height:42px;pointer-events:none}
+.hueco text{font:34px Compadres,system-ui,sans-serif;text-anchor:middle;fill:var(--tinta)}
 .carton td button{display:block;width:100%;min-height:44px;padding:0;text-align:center;font-weight:700;font-size:18px;background:#fff;color:var(--tinta);border-radius:5px;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .carton [aria-pressed=true]{background:linear-gradient(to top left,transparent 47%,var(--rojo) 47% 53%,transparent 53%),var(--oro)}
 .carton .linea button{background:linear-gradient(to top left,transparent 47%,var(--oro) 47% 53%,transparent 53%),var(--noche);color:#fff}

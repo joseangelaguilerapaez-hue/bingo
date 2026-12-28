@@ -18,6 +18,8 @@ Las reglas las decidió José ese día.
   después: al cantar casi siempre ha salido ya otra. Se gana el que había antes de esa partida.
 - **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
   avisa de errores u olvidos si no se lo piden. Lo tachado se guarda solo en ese móvil y no cuenta para el premio.
+- **Huecos del cartón:** llevan los muñecos de la portada, el amarillo y el azul, con el 22, 14, 74, 28, 16, 12, 80 u 86 al azar
+  (José, 28-12-2026). Solo adornan: cada cartón conserva los suyos (`munecos` en `web/jugar.js`).
 - **Me he despistado:** botón que deja tachado justo lo que ha salido y dice cuántos faltaban y cuántos sobraban (José, 27-12-2026).
   Solo toca lo tachado en ese móvil: no canta. Cada jugador tiene un número por partida (3 si no se cambia al abrirla; con 0 no hay botón).
   Los cuenta el servidor (tabla `despistes`, migración `0009`). Si estaba todo bien, no gasta.

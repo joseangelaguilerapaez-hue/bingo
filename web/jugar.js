@@ -73,15 +73,22 @@ setInterval(()=>{pintarEspera();pintarCuenta()},250);
 // Lo tachado («cartón-casilla») se guarda en este móvil, para no perderlo al recargar.
 let dibujo='',marcas=new Set(),claveMarcas='';
 const CLAVE_MARCAS='bingo-tachados';
+// En los huecos, los muñecos de la portada con uno de estos números. Salen barajados según el cartón: cada uno conserva los suyos.
+const EN_HUECOS=[22,14,74,28,16,12,80,86],SVG='http://www.w3.org/2000/svg';
+function munecos(carton){
+  let s=carton.reduce((a,n)=>(a*31+n)%2147483647,7),i=0;const azar=()=>(s=s*48271%2147483647)/2147483647,quedan=[];
+  return()=>{if(!quedan.length)quedan.push(...EN_HUECOS.map(n=>[azar(),n]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]));
+    const v=document.createElementNS(SVG,'svg'),u=document.createElementNS(SVG,'use'),t=document.createElementNS(SVG,'text');
+    v.setAttribute('viewBox','0 0 100 124');v.setAttribute('aria-hidden','true');u.setAttribute('href',i++%2?'#azul':'#amarillo');t.setAttribute('x',50);t.setAttribute('y',103);t.textContent=quedan.pop();v.append(u,t);return v}}
 function pintarCartones(d,estado){
   const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
   if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
   $('cartones').classList.toggle('quietos',!enMarcha());
   const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma!==dibujo){dibujo=firma;
   $('cartones').replaceChildren(...(estado==='CANCELADA'?[]:d.cartones).map((c,i)=>{
-    const t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(cuerpo);
+    const muneco=munecos(c),t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(cuerpo);
     for(let f=0;f<3;f++){const tr=nodo('tr');cuerpo.append(tr);
-      for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';continue}
+      for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';td.append(muneco());continue}
         const b=nodo('button',c[k]);b.type='button';b.dataset.casilla=`${i}-${k}`;b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b);td.append(b)}
       filaCompleta(tr)}
     const pe=nodo('button',null,'pescar');pe.type='button';pe.append(nodo('span'));pe.onclick=()=>pescar(i);
