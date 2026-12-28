@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');
 const ok=(c,t)=>{console.log((c?'ok   ':'FALLO ')+t);if(!c)process.exitCode=1};
 const U=`http://localhost:${process.env.PUERTO||8191}/`;
 (async()=>{const b=await chromium.launch();fs.mkdirSync(__dirname+'/capturas',{recursive:true});
-const nueva=async pagina=>{const p=await(await b.newContext({viewport:{width:360,height:760}})).newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>ok(false,'error de página: '+e.message));
+const nueva=async pagina=>{const p=await(await b.newContext({viewport:{width:360,height:760}})).newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>ok(false,'error de página: '+e.message));await p.addInitScript(()=>sessionStorage.setItem('presentacion','1'));
   await p.addInitScript(()=>{window.dichos=[];window.SpeechSynthesisUtterance=function(t){this.text=t};Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],addEventListener(){},cancel(){},speak(u){dichos.push(u.text);setTimeout(()=>u.onstart(),1);setTimeout(()=>u.onend(),15)}}})});
   await p.goto(U+pagina);return p};
 const foto=(p,n)=>p.screenshot({path:`${__dirname}/capturas/auto-${n}.png`,fullPage:true});

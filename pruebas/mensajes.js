@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const fs=require('fs');
 const ok=(c,t)=>{console.log((c?'ok   ':'FALLO ')+t);if(!c)process.exitCode=1};
 const U=`http://localhost:${process.env.PUERTO||8191}/`;
 (async()=>{const b=await chromium.launch();fs.mkdirSync(__dirname+'/capturas',{recursive:true});
-const nueva=async pagina=>{const p=await(await b.newContext({viewport:{width:360,height:740}})).newPage();p.setDefaultTimeout(10000);p.on('pageerror',e=>ok(false,'error de página: '+e.message));await p.goto(U+pagina);return p};
+const nueva=async pagina=>{const p=await(await b.newContext({viewport:{width:360,height:740}})).newPage();p.setDefaultTimeout(10000);p.on('pageerror',e=>ok(false,'error de página: '+e.message));await p.addInitScript(()=>sessionStorage.setItem('presentacion','1'));await p.goto(U+pagina);return p};
 const foto=(p,n,entera=true)=>p.screenshot({path:`${__dirname}/capturas/mensajes-${n}.png`,fullPage:entera});
 const pasa=async(p,f,t,a)=>ok(await p.waitForFunction(f,a).then(()=>true,()=>false),t);
 const entra=async(p,n,pin)=>{await p.fill('#fentrada [name=nombre]',n);await p.fill('#fentrada [name=pin]',pin);await p.click('#fentrada button')};
@@ -49,8 +49,16 @@ await ana.locator('.carton button').first().click();ok(await ana.locator('.carto
 await post(`/partidas/${d.partida.id}/cancelar`);await sale(ana,'¿Qué días os vienen bien?');await ana.locator('#mopciones label').nth(1).click();await ana.locator('#mopciones label').nth(2).click();await ana.click('#msi');await pasa(ana,()=>document.querySelector('#aviso').textContent.startsWith('Respuesta enviada'),'encuesta contestada');
 await jefe.locator('#enviado .amensajes').click();await foto(jefe,'lista');await jefe.locator('#mensajes button').first().click();await pasa(jefe,()=>/Han contestado 1 de 2/.test(document.querySelector('#mestado').textContent)&&document.querySelectorAll('#recuento li')[1].textContent.includes('por la tarde</i>: 1Ana'),'recuento con nombres');await foto(jefe,'encuesta-admin');
 await jefe.click('#retirarlo');await jefe.click('#vsi');await pasa(luis,()=>!document.querySelector('#mensaje').open,'retirada: desaparece');ok(await jefe.isVisible('#comunicar'),'aún se puede comunicar');
+// Presentación: tapa la página hasta pulsar «Jugar», y los mensajes esperan.
+{await post('/mensajes',{clave:crypto.randomUUID(),tipo:'INFORMATIVO',texto:'Tras la presentación'});
+const p=await ana.context().newPage();p.on('pageerror',e=>ok(false,'presentación, error de página: '+e.message));await p.setViewportSize({width:360,height:740});await p.goto(U+'jugar.html');await p.waitForSelector('#presentacion.lista');
+const cubre=()=>p.evaluate(()=>[[20,20],[180,300],[340,700]].every(([x,y])=>document.elementFromPoint(x,y)?.closest('#presentacion')));
+ok(await cubre(),'la presentación tapa la página');await p.waitForTimeout(7500);ok(await cubre()&&!await p.evaluate(()=>document.querySelector('#mensaje').open),'se queda hasta pulsar, y los mensajes esperan');
+for(const [w,h]of[[320,568],[740,360],[1280,800],[360,740]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(150);ok(await p.evaluate(()=>['svg','button'].every(s=>{const r=document.querySelector('#presentacion '+s).getBoundingClientRect();return r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth})),`presentación: cabe a ${w}×${h}`);if(w!==320)await p.screenshot({path:`${__dirname}/capturas/presentacion-${w}.png`})}
+await p.click('#presentacion button');await p.waitForSelector('#presentacion',{state:'detached'});ok(await p.isVisible('#juego'),'«Jugar» abre la página del jugador');await p.waitForFunction(()=>document.querySelector('#mensaje').open).then(()=>ok(true,'y entonces sale el mensaje'),()=>ok(false,'y entonces sale el mensaje'));
+await p.reload();await p.waitForSelector('#juego:not([hidden])');ok(await p.locator('#presentacion').count()===0,'al recargar no se repite');await p.close();await ana.click('#msi').catch(()=>{})}
 // Si en otra pestaña entra otra persona, esta se cierra en vez de actuar en su nombre.
-const pestana=await ana.context().newPage();await pestana.goto(U+'jugar.html');await pestana.click('#salir');await entra(pestana,'Luis <b>','730164');await pestana.waitForSelector('#juego:not([hidden])');await pasa(ana,()=>!document.querySelector('#entrada').hidden,'la pestaña de Ana pide entrar');await pestana.close();
+const pestana=await ana.context().newPage();await pestana.addInitScript(()=>sessionStorage.setItem('presentacion','1'));await pestana.goto(U+'jugar.html');await pestana.click('#salir');await entra(pestana,'Luis <b>','730164');await pestana.waitForSelector('#juego:not([hidden])');await pasa(ana,()=>!document.querySelector('#entrada').hidden,'la pestaña de Ana pide entrar');await pestana.close();
 for(const [p,x]of[[ana,320],[jefe,320],[jefe,1280]]){await p.setViewportSize({width:x,height:740});ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'cabe a '+x)}
 await b.close()})().catch(e=>{console.log('ROTO',e.message);process.exit(1)});
 // ===== FIN DEL ARCHIVO pruebas/mensajes.js =====

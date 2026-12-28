@@ -95,4 +95,8 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 | `/admin.html` | Usuarios, monederos, mensajes y motes |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |
 
+Al abrir `/` sale antes la presentación (`web/presentacion.js`): lluvia de bolas, monedas y billetes y el logo
+de Bingo Compadres. Una vez por pestaña; se queda hasta pulsar «Jugar», y se quita sola si hay partida en marcha. La letra
+es Lilita One (`web/lilita-one.woff2`, licencia en `docs/lilita-one-licencia.txt`).
+
 <!-- ===== FIN DEL ARCHIVO docs/partidas.md ===== -->
