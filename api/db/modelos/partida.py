@@ -65,7 +65,11 @@ class Partida(Base):
     limite_despistes: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=3, server_default="3"
     )
-    # Cuánto se ven las bolas de quien pesca. Con 0, mientras pesque.
+    # Las bolas de quien pesca, cayendo por la pantalla.
+    infografia_pesca: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
+    # Cuánto se ven. Con 0, mientras pesque.
     segundos_pesca: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=0, server_default="0"
     )

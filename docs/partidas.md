@@ -36,7 +36,8 @@ Las reglas las decidió José ese día.
 - **Quién pesca:** todas las pantallas dicen cuántos jugadores pescan, y por delante cae una bola con cara por cada número con el que pesca
   quien lo dice: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
   chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario.
-  Cuánto se ven se elige al abrir la partida (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
+  Es la **infografía de pesca**: se puede quitar al abrir la partida (`infografia_pesca`; de fábrica, sí) y entonces solo queda el
+  «Pescando: N». Cuánto se ven también se elige (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
   al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
 - **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, no): parpadean en rojo vivo los cartones a los que les falta
   un número para línea o, ya cantada, para bingo, y en verde la fila donde está. Cuenta lo que ha salido, no lo tachado. No dice que se

@@ -54,10 +54,11 @@
           <label>Acumulado hasta la bola <input name="limite" type="number" min="15" max="90" required></label>
           <label>Segundos para cantar <input name="segundos" type="number" min="3" max="60" required></label>
           <label>Despistes por jugador <input name="despistes" type="number" min="0" max="90" required></label>
-          <label>Segundos de las bolas al pescar (0: sin límite) <input name="segundos_pesca" type="number" min="0" max="600" required></label>
+          <label>Segundos de la infografía de pesca (0: sin límite) <input name="segundos_pesca" type="number" min="0" max="600" required></label>
         </div>
         <label class="marca"><input type="checkbox" name="motes" checked> Cantar los números con su mote</label>
         <label class="marca"><input type="checkbox" name="ayuda_pesca"> <span>Ayuda a la pesca: parpadean los cartones a los que les falta un número</span></label>
+        <label class="marca"><input type="checkbox" name="infografia_pesca" checked> <span>Infografía de pesca: caen por la pantalla las bolas de quien pesca</span></label>
         <p class="error" role="alert" hidden></p>
         <button class="principal">Nueva partida</button>
       </form>

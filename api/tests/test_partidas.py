@@ -648,7 +648,8 @@ def test_pescar(mesa):
     salen(s, partida, [1, 10, 20], pescan=False)
     assert p.pescar(s, partida.id, ana, 3) == {"pesca": False, "nueva": False, "tarde": None}
     d = p.situacion(s, s.get(Usuario, ana))["partida"]
-    assert (d["segundos_pesca"], d["ayuda_pesca"]) == (0, False), "de fábrica"
+    de_fabrica = {"segundos_pesca": 0, "ayuda_pesca": False, "infografia_pesca": True}
+    assert {k: d[k] for k in de_fabrica} == de_fabrica
     assert ve(ana) == (0, False, [])
     salen(s, partida, [1, 10, 20, 30, 41, 50, 60, 70], pescan=False)
     assert p.pescar(s, partida.id, ana, 8) == {"pesca": True, "nueva": True, "tarde": None}
@@ -886,8 +887,9 @@ def test_por_la_api(motor, mesa):
         yo = {"control": reglas["control"]}
         for mal in ({"precio": "0"}, {"precio": "0.555"}, {"limite": 91}, {"segundos": 0}, {"porcentaje": 101}, {"segundos_pesca": 601}):
             assert jefe.post("/partidas", json=reglas | mal).status_code == 422
-        r = jefe.post("/partidas", json=reglas | {"segundos_pesca": 25, "ayuda_pesca": True}).json()
-        assert (r["partida"]["segundos_pesca"], r["partida"]["ayuda_pesca"]) == (25, True)
+        pesca = {"segundos_pesca": 25, "ayuda_pesca": True, "infografia_pesca": False}
+        r = jefe.post("/partidas", json=reglas | pesca).json()
+        assert {k: r["partida"][k] for k in pesca} == pesca
         ruta = f"/partidas/{r['partida']['id']}"
         r = ana.post(f"{ruta}/cartones", json={"cantidad": 3, "clave": str(uuid4())}).json()
         assert (r["saldo"], len(r["cartones"])) == ("3.50", 3) and "ventas" not in r["partida"]

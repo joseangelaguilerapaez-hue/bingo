@@ -1,6 +1,7 @@
 // Quien dice que pesca, sale en todas las pantallas: una bola con cara por cada número con el que pesca,
 // que pasa por delante de toda la pantalla. Si se tocan, chocan y salen en diagonal. La que se pierde por abajo vuelve
-// por arriba, y por un lado, por el contrario: mientras pesque o los segundos elegidos al abrir la partida. En el bocadillo, con cuántas pesca; en el cartel, quién es.
+// por arriba, y por un lado, por el contrario: mientras pesque o los segundos elegidos al abrir la partida.
+// En el bocadillo, con cuántas pesca; en el cartel, quién es.
 // Después de comun.js. Los dibujos (pesca/0.webp… 4.webp) son tiras de 10 fotogramas, un color cada una.
 'use strict';
 const Pesca=(()=>{
@@ -50,6 +51,7 @@ const Pesca=(()=>{
     // «sale»: si esa pantalla lo enseña ahora. Las que duran unos segundos no se repiten al entrar o al volver a mirar;
     // las que no tienen límite están mientras alguien pesque.
     mirar(p,sale=true){
+      if(p?.infografia_pesca===false){p={...p,pescas:null};dichas.clear()} // se eligió no verlas al abrir la partida
       if(p?.pescas)preparar();
       if(p?.id!==partida||!!p?.linea_cantada!==linea){limpiar();dichas.clear();vuelve||=p?.id!==partida;partida=p?.id;linea=!!p?.linea_cantada}
       vida=p?.segundos_pesca?p.segundos_pesca*1000:Infinity;

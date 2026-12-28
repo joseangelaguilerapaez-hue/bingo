@@ -1,6 +1,6 @@
 """
 Pescar: a quien le falta un solo número para línea o para bingo tiene que decirlo antes de cantar.
-Cuánto se ven sus bolas y si los cartones ayudan a verlo se elige al abrir cada partida.
+Si se ven sus bolas, cuánto, y si los cartones ayudan a verlo se elige al abrir cada partida.
 """
 
 import sqlalchemy as sa
@@ -24,6 +24,10 @@ def upgrade():
     op.add_column(
         "partidas",
         sa.Column("ayuda_pesca", sa.Boolean, nullable=False, server_default=sa.false()),
+    )
+    op.add_column(
+        "partidas",
+        sa.Column("infografia_pesca", sa.Boolean, nullable=False, server_default=sa.true()),
     )
     op.create_table(
         "pescas",
@@ -50,6 +54,7 @@ def upgrade():
 
 def downgrade():
     op.drop_table("pescas")
+    op.drop_column("partidas", "infografia_pesca")
     op.drop_column("partidas", "ayuda_pesca")
     op.drop_column("partidas", "segundos_pesca")
 
