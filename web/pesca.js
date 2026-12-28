@@ -1,4 +1,4 @@
-// Quien dice que pesca, sale en todas las pantallas: una bola con cara por cada número con el que pesca,
+// Quien dice que pesca, sale en todas las pantallas: una bola con cara por cada cartón y número con el que pesca,
 // que pasa por delante de toda la pantalla. Si se tocan, chocan y salen en diagonal. La que se pierde por abajo vuelve
 // por arriba, y por un lado, por el contrario: mientras pesque o los segundos elegidos al abrir la partida.
 // En el bocadillo, con cuántas pesca; en el cartel, quién es.
@@ -12,19 +12,19 @@ const Pesca=(()=>{
   document.addEventListener('visibilitychange',()=>{vuelve=true});
   function preparar(){if(listas)return;listas=true;for(let i=0;i<DIBUJOS;i++)new Image().src=`pesca/${i}.webp`}
   function suelta(){reloj=0;if(!cola.length)return;
-    if(caja.childElementCount<JUNTAS){const{numero,cuantas,nombre}=cola.shift(),b=nodo('div',null,'pesca'),c=nodo('div',null,'cara'),g=nodo('p','pesco con','globo');
+    if(caja.childElementCount<JUNTAS){const{numero,cuantas,nombre,carton}=cola.shift(),b=nodo('div',null,'pesca'),c=nodo('div',null,'cara'),g=nodo('p','pesco con','globo');
       c.style.backgroundImage=`url(pesca/${numero%DIBUJOS}.webp)`;c.append(nodo('b',numero));g.append(nodo('b',cuantas));b.append(c,g,nodo('p',nombre,'cartel'));
-      caja.append(b);echa(b,numero,nombre)}
+      caja.append(b);echa(b,{numero,nombre,carton})}
     reloj=setTimeout(suelta,cola.length>6?1100:1500)}
   // Cada bola cae a su paso. «t» es el ancho del dibujo; «x» e «y», su esquina de arriba a la izquierda.
   // Entran por donde haya más sitio: por arriba o, si hay muchas, una de cada tres en diagonal por un lado.
-  function echa(b,numero,nombre){
+  function echa(b,es){
     const ancho=caja.clientWidth,alto=caja.clientHeight,t=b.offsetWidth,sale=-b.offsetHeight;
-    if(quieto.matches){b.es={numero,nombre};b.style.left=[.5,0,1][turno++%3]*(ancho-t)+'px';setTimeout(()=>b.remove(),5000);return}
+    if(quieto.matches){b.es=es;b.style.left=[.5,0,1][turno++%3]*(ancho-t)+'px';setTimeout(()=>b.remove(),5000);return}
     const muchas=vivas.length+cola.length>=MUCHAS,v=(alto+t)/7*(muchas?.75+Math.random()*.6:1);
     const lado=muchas&&turno++%3===2,sitios=Array.from({length:8},()=>lado?{x:Math.random()<.5?-t:ancho,y:Math.random()*alto*.6}:{x:Math.random()*(ancho-t),y:sale});
     const hueco=s=>Math.min(1e9,...vivas.map(o=>Math.hypot(o.x-s.x,o.y-s.y))),{x,y}=sitios.reduce((a,s)=>hueco(s)>hueco(a)?s:a);
-    vivas.push({b,numero,nombre,t,x,y,vx:lado?(x<0?1:-1)*v*.6:muchas?(Math.random()-.5)*110:0,vy:lado?v*.6:v,paso:v,nace:performance.now(),ya:new Set()});mueve();
+    vivas.push({b,...es,t,x,y,vx:lado?(x<0?1:-1)*v*.6:muchas?(Math.random()-.5)*110:0,vy:lado?v*.6:v,paso:v,nace:performance.now(),ya:new Set()});mueve();
     if(!giro){antes=performance.now();giro=requestAnimationFrame(cuadro)}}
   function mueve(){for(const o of vivas)o.b.style.transform=`translate(${o.x}px,${o.y}px)`}
   function cuadro(h){
@@ -35,7 +35,7 @@ const Pesca=(()=>{
     vivas=vivas.filter(o=>{
       const abajo=o.y>=alto+o.t*.45,izq=o.x<=-o.t*1.1,der=o.x>=ancho+o.t*.1;if(!abajo&&!izq&&!der)return true;
       if(h-o.nace>vida){o.b.remove();return false}
-      if(vida===Infinity&&cola.length&&vivas.length>=JUNTAS){o.b.remove();cola.push({numero:o.numero,nombre:o.nombre,cuantas:+o.b.querySelector('.globo b').textContent});return false} // se turnan
+      if(vida===Infinity&&cola.length&&vivas.length>=JUNTAS){o.b.remove();cola.push({numero:o.numero,nombre:o.nombre,carton:o.carton,cuantas:+o.b.querySelector('.globo b').textContent});return false} // se turnan
       if(abajo)o.y=-o.b.offsetHeight;else o.x=izq?ancho+o.t*.09:-o.t*1.09;
       o.ya.clear();return true});
     mueve();giro=vivas.length?requestAnimationFrame(cuadro):0}
@@ -55,16 +55,17 @@ const Pesca=(()=>{
       if(p?.pescas)preparar();
       if(p?.id!==partida||!!p?.linea_cantada!==linea){limpiar();dichas.clear();vuelve||=p?.id!==partida;partida=p?.id;linea=!!p?.linea_cantada}
       vida=p?.segundos_pesca?p.segundos_pesca*1000:Infinity;
-      // Con qué pesca cada uno: todo lo que ha dicho, menos lo que ya ha salido.
+      // Con qué pesca cada cartón: todo lo que se ha dicho, menos lo que ya ha salido. Dos cartones con el mismo número, dos bolas.
       const salidos=new Set(p?.bolas),pescan=new Map();
-      for(const x of['EN_JUEGO','PARADA','ESPERA'].includes(p?.estado)?p.pescas??[]:[])for(const n of x.numeros)if(!salidos.has(n))pescan.set(x.nombre,(pescan.get(x.nombre)??new Set()).add(n));
-      quita(o=>!pescan.get(o.nombre)?.has(o.numero));
-      for(const o of vivas){const n=String(pescan.get(o.nombre).size),g=o.b.querySelector('.globo b');if(g.textContent!==n)g.textContent=n}
+      for(const x of['EN_JUEGO','PARADA','ESPERA'].includes(p?.estado)?p.pescas??[]:[])for(const n of x.numeros)if(!salidos.has(n)){if(!pescan.has(x.carton))pescan.set(x.carton,{nombre:x.nombre,numeros:new Set()});pescan.get(x.carton).numeros.add(n)}
+      const cuantas={};for(const{nombre,numeros}of pescan.values())cuantas[nombre]=(cuantas[nombre]??0)+numeros.size;
+      quita(o=>!pescan.get(o.carton)?.numeros.has(o.numero));
+      for(const o of vivas){const n=String(cuantas[o.nombre]),g=o.b.querySelector('.globo b');if(g.textContent!==n)g.textContent=n}
       const mira=sale&&!document.hidden,calla=vida<Infinity&&(!mira||vuelve);if(!mira){limpiar();if(vida===Infinity)dichas.clear()}
-      for(const[nombre,numeros]of pescan)for(const numero of numeros){const k=numero+' '+nombre;if(dichas.has(k)||!mira&&!calla)continue;dichas.add(k);if(!calla)cola.push({numero,nombre})}
-      for(const o of cola)o.cuantas=pescan.get(o.nombre).size;
+      for(const[carton,{nombre,numeros}]of pescan)for(const numero of numeros){const k=numero+' '+carton;if(dichas.has(k)||!mira&&!calla)continue;dichas.add(k);if(!calla)cola.push({numero,nombre,carton})}
+      for(const o of cola)o.cuantas=cuantas[o.nombre];
       if(mira)vuelve=false;if(cola.length&&!reloj)suelta()},
-    // Cuántos jugadores pescan ahora mismo.
+    // Cuántos cartones pescan ahora mismo.
     pintar(p){const n=p.pescando;$('pescando').hidden=n==null;const t=`Pescando: ${n}`;if($('pescando').textContent!==t)$('pescando').textContent=t}}})();
 
 // ===== FIN DEL ARCHIVO web/pesca.js =====

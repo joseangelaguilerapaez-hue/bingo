@@ -35,7 +35,7 @@
 #cartones{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
 #cartones:empty{display:none}
 .carton{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px;background:var(--hondo);border-radius:10px;padding:4px}
-.caja{display:grid;grid-template-columns:30px minmax(0,1fr);background:var(--hondo);border-radius:10px;align-content:start}
+.caja{display:grid;grid-template-columns:30px minmax(0,1fr) 34px;background:var(--hondo);border-radius:10px;align-content:start}
 .caja>p{grid-column:1/-1;margin:0;padding-bottom:3px;font-size:14px;font-weight:600;background:var(--rojo)}
 /* El automático de cada cartón: casilla y rótulo en vertical, a su izquierda. */
 .solo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;border-radius:10px 0 0 10px;user-select:none;-webkit-user-select:none}
@@ -117,13 +117,17 @@ select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;paddi
 /* Pescar (pesca.js) */
 #cantes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 #marcha #cantes button{padding:4px;font-size:clamp(17px,5.2vw,20px);line-height:1.15}
-#pescar{background:#fff;color:var(--noche)}
-#pescar[aria-pressed=true]{background:#bfe3ff}
+/* En cada cartón, a su derecha, en vertical. */
+.pescar{margin:4px 3px 4px 0;padding:0;min-height:0;display:grid;place-items:center;border-radius:8px;background:#fff;color:var(--noche);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.pescar[hidden]{display:none}
+.pescar span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;font-weight:700;white-space:nowrap}
+.pescar[aria-pressed=true]{background:#39c6ff;opacity:1}
 #pescando{margin:0;text-align:center;font-weight:700;font-size:18px;line-height:24px;font-variant-numeric:tabular-nums}
 .control #pescando{font-size:clamp(20px,4vw,28px);line-height:1.3;text-align:left}
-/* Ayuda a la pesca. Un parpadeo por segundo: más deprisa puede sentar mal. */
+/* Ayuda a la pesca. Un parpadeo por segundo: más deprisa puede sentar mal. También con «reducir movimiento»: solo cambia
+   el color, no se mueve nada, y quieto no se entendía (José, 28-12-2026). */
 .pescando .carton{animation:avisa 1s steps(1) infinite}
-.pesca-aqui{animation:avisa-fila 1s steps(1) infinite}
+.pesca-aqui,.pesca-aqui button{animation:avisa-fila 1s steps(1) infinite}
 @keyframes avisa{50%{background-color:#ff1744}}
 @keyframes avisa-fila{50%{background-color:#39ff14}}
 #pescas{--t:clamp(108px,30vw,140px);position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none}
@@ -140,7 +144,6 @@ select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;paddi
 .globo::after{content:"";position:absolute;left:10px;bottom:-8px;width:11px;height:11px;background:#fff;border:solid var(--tinta);border-width:0 3px 3px 0;transform:skewX(-20deg) rotate(45deg)}
 .cartel{width:max-content;max-width:100%;margin:2px auto 0;padding:1px 9px;background:var(--noche);color:#fff;border:2px solid #fff;border-radius:8px;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Sin movimiento: aparece quieta y se va. */
-@media(prefers-reduced-motion:reduce){.pescando .carton{animation:none;background-color:#ff1744}.pesca-aqui{animation:none;background-color:#39ff14}}
 @media(prefers-reduced-motion:reduce){.pesca{top:38%;animation:aparece 5s both}.pesca .cara{animation:none}}
 @keyframes aparece{0%,100%{opacity:0}8%,92%{opacity:1}}
 

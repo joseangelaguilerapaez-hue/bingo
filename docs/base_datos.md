@@ -8,6 +8,7 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 `0010` (nombre completo de los usuarios), el mismo día.
 `0011` (pescar, `docs/partidas.md`): el 28-12-2026.
 `0012` (tesorero): el 28-12-2026.
+`0013` (pesca cartón a cartón): preparada el 28-12-2026, sin aplicar todavía en el servidor.
 
 ## 1. Decisiones
 

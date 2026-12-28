@@ -26,24 +26,28 @@ Las reglas las decidió José ese día.
   quitar (José, 28-12-2026). Un cartón en automático se tacha solo y canta el servidor, aunque el
   móvil esté apagado (`cartones.automatico`, migración `0009`). Vale para esa partida: en la siguiente, los 3 primeros empiezan a mano.
   Canta justo antes de sacar el número siguiente, para que se oiga entero el último, o en cuanto otro canta lo mismo. A partir de ahí,
-  las reglas de siempre: gana la bola más temprana. El cante es del jugador: como al pulsar el botón, valen todos sus cartones.
+  las reglas de siempre: gana la bola más temprana. El cante es del jugador: como al pulsar el botón, valen todos los suyos que
+  pescaban.
   Antes de empezar se pone y se quita gratis. Con la partida en marcha, quitarlo gasta siempre un despiste (uno por pulsación, sean uno
   o todos), porque deja los cartones bien tachados; sin despistes, sigue puesto hasta que acabe.
-- **Pescar:** a quien le falta un solo número para línea (o, ya cantada, para bingo) tiene que decirlo con el botón «Pescar» (José, 28-12-2026).
-  El servidor comprueba que es verdad (tabla `pescas`, migración `0011`); si le falta más de uno, se lo dice solo a él y no cuenta. Quien
-  completa sin haberlo dicho pierde el turno: pulsa Pescar y puede cantar desde el número siguiente; mientras, otro se puede adelantar. Con
-  los 90 fuera ya no hay siguiente y se puede cantar. Basta decirlo una vez para la línea y otra para el bingo; si luego pesca con más
-  números, puede volver a decirlo. Los cartones en automático lo dicen solos. Si el número sale justo al pulsar y su pantalla aún no lo
-  enseñaba, lo ha dicho a tiempo. Sin la ayuda a la pesca, el móvil no avisa de que se está pescando, ni nunca de que se ha olvidado decirlo.
-- **Quién pesca:** todas las pantallas dicen cuántos jugadores pescan, y por delante cae una bola con cara por cada número con el que pesca
-  quien lo dice: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
+- **Pescar:** a quien le falta un solo número para línea (o, ya cantada, para bingo) tiene que decirlo antes de cantar, **cartón a cartón**, con
+  el botón «Estoy pescando» que cada uno lleva a su derecha (José, 28-12-2026). Solo vale para ese cartón. El servidor comprueba que es verdad
+  (tabla `pescas`, migraciones `0011` y `0013`); si le falta más de uno, se lo dice solo a él y no cuenta. Quien completa un cartón sin haberlo
+  dicho con él pierde el turno: pulsa su botón y puede cantar desde el número siguiente; mientras, otro se puede adelantar. Con los 90 fuera
+  ya no hay siguiente y se puede cantar. Basta decirlo una vez para la línea y otra para el bingo; si luego ese cartón pesca con más números,
+  se puede volver a pulsar. Los cartones en automático lo dicen solos, y no sirve para los de a mano. Al cantar cuentan solo los cartones que
+  pescaban a tiempo. Si el número sale justo al pulsar y su pantalla aún no lo enseñaba, lo ha dicho a tiempo. Sin la ayuda a la pesca, el
+  móvil no avisa de que se está pescando, ni nunca de que se ha olvidado decirlo.
+- **Quién pesca:** todas las pantallas dicen cuántos cartones pescan, y por delante cae una bola con cara por cada cartón y número con el que
+  se pesca: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
   chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario.
   Es la **infografía de pesca**: se puede quitar al abrir la partida (`infografia_pesca`; de fábrica, sí) y entonces solo queda el
   «Pescando: N». Cuánto se ven también se elige (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
   al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
   En los móviles con «reducir movimiento» no caen: aparecen quietas 5 segundos.
-- **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, no): parpadean en rojo vivo los cartones a los que les falta
-  un número para línea o, ya cantada, para bingo, y en verde la fila donde está. Cuenta lo que ha salido, no lo tachado. No dice que se
+- **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, sí): parpadean en rojo vivo los cartones a los que les falta
+  un número para línea o, ya cantada, para bingo, y en verde la fila donde está, con sus números. Parpadea
+  también en los móviles con «reducir movimiento». Cuenta lo que ha salido, no lo tachado. No dice que se
   pesca: hay que pulsar igual.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.

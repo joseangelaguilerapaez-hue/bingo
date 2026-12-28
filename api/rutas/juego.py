@@ -26,7 +26,7 @@ class Reglas(BaseModel):
     motes: bool = True
     despistes: int = Field(default=3, ge=0, le=90)
     segundos_pesca: int = Field(default=0, ge=0, le=600)
-    ayuda_pesca: bool = False
+    ayuda_pesca: bool = True
     infografia_pesca: bool = True
 
 
@@ -46,8 +46,9 @@ class Despiste(BaseModel):
 
 
 class PescaNueva(BaseModel):
-    """Cuántos números tenía delante al pulsar."""
+    """Con qué cartón (0, 1, 2…) y cuántos números tenía delante al pulsar."""
 
+    carton: int = Field(ge=0, lt=p.MAXIMO_CARTONES)
     vistas: int = Field(ge=0, le=90)
 
 
@@ -90,7 +91,7 @@ def cantar(partida_id: IdPartida, datos: CanteNuevo, usuario: Actual, base: Base
 
 @rutas.post("/partidas/{partida_id}/pescas")
 def pescar(partida_id: IdPartida, datos: PescaNueva, usuario: Actual, base: Base):
-    dicho = p.pescar(base, partida_id, usuario.id, datos.vistas)
+    dicho = p.pescar(base, partida_id, usuario.id, datos.carton, datos.vistas)
     return _guardar(base, usuario) | dicho
 
 
