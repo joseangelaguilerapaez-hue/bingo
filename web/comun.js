@@ -9,7 +9,8 @@ let alCaducar=()=>{}; // cada pantalla decide qué hacer cuando ya no hay sesió
 class Fallo extends Error{constructor(texto,codigo){super(texto);this.codigo=codigo}}
 async function api(metodo,camino,datos,limite=20000){
   let r;
-  try{r=await fetch('api'+camino,{method:metodo,headers:{...datos&&{'Content-Type':datos instanceof Blob?datos.type:'application/json'},...typeof yo!=='undefined'&&yo&&{'X-Usuario':yo.id}},body:datos instanceof Blob?datos:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(limite)})}
+  // no-store: que el navegador no tire de nada guardado, ni siquiera de un desvío antiguo.
+  try{r=await fetch('api'+camino,{method:metodo,cache:'no-store',headers:{...datos&&{'Content-Type':datos instanceof Blob?datos.type:'application/json'},...typeof yo!=='undefined'&&yo&&{'X-Usuario':yo.id}},body:datos instanceof Blob?datos:datos&&JSON.stringify(datos),signal:AbortSignal.timeout(limite)})}
   catch{throw new Fallo('No hay conexión con el bingo. Vuelve a intentarlo.',0)}
   if(r.status===204)return null;
   const j=await r.json().catch(()=>null);
