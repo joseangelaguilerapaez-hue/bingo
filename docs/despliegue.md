@@ -17,6 +17,7 @@ Y el nombre completo y «Mi cuenta»: migración `0010` (`2356930`).
 El 28-12-2026, arreglo de Nginx para la voz propia: `/api/voz` se desviaba y no abría «Motes de las bolas» (`74caff5`).
 El mismo día, la web deja de usar respuestas guardadas por el navegador (`0802474`) y el resultado enseña el acumulado (`79c96b5`).
 Después, la presentación en 3D al entrar (`f732b1e`). Pendiente de ver en móviles reales.
+Por último, el logotipo en la cabecera, pescar, su infografía y la ayuda a la pesca (`docs/partidas.md`): migración `0011` (`70b7ed4`).
 
 | Qué | Dónde |
 |---|---|
