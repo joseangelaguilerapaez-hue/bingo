@@ -1,11 +1,20 @@
 // Presentación: lo primero que se ve al entrar. Sale una vez por pestaña y se queda hasta pulsar «Jugar»; se quita
 // sola si hay una partida en marcha. No para nada de lo que hay detrás.
+// Es en 3D (tres/compadres.js); si el móvil no puede, sale la plana, que está aquí.
 'use strict';
 (()=>{
 let vista=false;try{vista=!!sessionStorage.getItem('presentacion');sessionStorage.setItem('presentacion','1')}catch(e){}
 if(vista)return;
-const raiz=document.createElement('div');raiz.id='presentacion';
-raiz.innerHTML=`<canvas></canvas><i></i>
+const raiz=document.createElement('div');raiz.id='presentacion';raiz.innerHTML='<button class="principal">Jugar</button>';document.body.append(raiz);
+const boton=raiz.querySelector('button');let fuera=false,escena=null;boton.focus({preventScroll:true});
+const jugando=()=>typeof Juego!=='undefined'&&['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
+const vigila=setInterval(()=>{if(jugando())quitar()},300);
+function quitar(){if(fuera)return;fuera=true;clearInterval(vigila);raiz.classList.add('fuera');setTimeout(()=>{escena?.parar();raiz.remove()},350)}
+boton.onclick=quitar;
+
+function plana(){
+if(fuera||raiz.dataset.modo==='plana')return;raiz.dataset.modo='plana';
+boton.insertAdjacentHTML('beforebegin',`<canvas></canvas><i></i>
     <svg viewBox="0 0 640 730" role="img" aria-label="Bingo Compadres, tu bingo familiar"><g transform="translate(60 48)"><g id="p-ba"><path d="M85 170Q30 130 28 62" fill="none" stroke="#2b0a10" stroke-width="42" stroke-linecap="round"/><path d="M85 170Q30 130 28 62" fill="none" stroke="#ffd23f" stroke-width="27" stroke-linecap="round"/></g><g id="p-bb"><path d="M435 170Q490 130 492 62" fill="none" stroke="#2b0a10" stroke-width="42" stroke-linecap="round"/><path d="M435 170Q490 130 492 62" fill="none" stroke="#17235f" stroke-width="27" stroke-linecap="round"/></g><g id="p-a"><g transform="translate(150 190) rotate(-6)"><circle r="120" fill="#ffd23f" stroke="#2b0a10" stroke-width="8"/>
     <path d="M-88 -52A102 102 0 0 1 -38 -95" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" opacity=".55"/>
     <ellipse cx="-30" cy="-62" rx="11" ry="15" fill="#2b0a10"/><ellipse cx="30" cy="-62" rx="11" ry="15" fill="#2b0a10"/>
@@ -16,14 +25,7 @@ raiz.innerHTML=`<canvas></canvas><i></i>
     <ellipse cx="-30" cy="-62" rx="11" ry="15" fill="#fff"/><ellipse cx="30" cy="-62" rx="11" ry="15" fill="#fff"/>
     <path d="M-26 -36Q0 -8 26 -36Z" fill="#fff" stroke="#fff" stroke-width="7" stroke-linejoin="round"/>
     <circle cx="-58" cy="-34" r="12" fill="#ff7b6b" opacity=".75"/><circle cx="58" cy="-34" r="12" fill="#ff7b6b" opacity=".75"/>
-    <circle cy="50" r="50" fill="#fff" stroke="#2b0a10" stroke-width="6"/><text y="70" text-anchor="middle" font-family="Compadres" font-size="58" fill="#2b0a10">22</text></g></g><g id="p-ma"><path d="M34 256L70 240" fill="none" stroke="#2b0a10" stroke-width="42" stroke-linecap="round"/><path d="M34 256L70 240" fill="none" stroke="#17235f" stroke-width="27" stroke-linecap="round"/></g><g id="p-mb"><path d="M486 256L450 240" fill="none" stroke="#2b0a10" stroke-width="42" stroke-linecap="round"/><path d="M486 256L450 240" fill="none" stroke="#ffd23f" stroke-width="27" stroke-linecap="round"/></g></g><g id="p-n1"></g><g id="p-n2"></g><g id="p-lema"><rect x="110" y="630" width="420" height="78" rx="39" fill="#17235f" stroke="#2b0a10" stroke-width="8"/><text x="320" y="684" text-anchor="middle" font-family="Compadres" font-size="44" letter-spacing="1.5" fill="#fff">Tu bingo familiar</text></g></svg>
-    <button class="principal">Jugar</button>`;
-document.body.append(raiz);
-let fuera=false;
-function quitar(){if(fuera)return;fuera=true;raiz.classList.add('fuera');removeEventListener('resize',mide);setTimeout(()=>raiz.remove(),350)}
-raiz.querySelector('button').onclick=quitar;
-const jugando=()=>typeof Juego!=='undefined'&&['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
-
+    <circle cy="50" r="50" fill="#fff" stroke="#2b0a10" stroke-width="6"/><text y="70" text-anchor="middle" font-family="Compadres" font-size="58" fill="#2b0a10">22</text></g></g><g id="p-ma"><path d="M34 256L70 240" fill="none" stroke="#2b0a10" stroke-width="42" stroke-linecap="round"/><path d="M34 256L70 240" fill="none" stroke="#17235f" stroke-width="27" stroke-linecap="round"/></g><g id="p-mb"><path d="M486 256L450 240" fill="none" stroke="#2b0a10" stroke-width="42" stroke-linecap="round"/><path d="M486 256L450 240" fill="none" stroke="#ffd23f" stroke-width="27" stroke-linecap="round"/></g></g><g id="p-n1"></g><g id="p-n2"></g><g id="p-lema"><rect x="110" y="630" width="420" height="78" rx="39" fill="#17235f" stroke="#2b0a10" stroke-width="8"/><text x="320" y="684" text-anchor="middle" font-family="Compadres" font-size="44" letter-spacing="1.5" fill="#fff">Tu bingo familiar</text></g></svg>`);
 const NS='http://www.w3.org/2000/svg',$=i=>raiz.querySelector('#p-'+i),q=(a,b,t)=>Math.min(1,Math.max(0,(t-a)/(b-a)));
 const sal=x=>1-(1-x)**3,reb=x=>x<=0?0:x>=1?1:1+2.7*(x-1)**3+1.7*(x-1)**2;
 let L=[];function nombre(id,t,y,s,c,b,sp){const m=document.createElementNS(NS,'text');m.setAttribute('font-family','Compadres');m.setAttribute('font-size',s);m.setAttribute('letter-spacing',sp);m.textContent=t;$(id).append(m);
@@ -45,7 +47,7 @@ const pon=t=>{
  for(const l of L){const k=reb(q(1.8+l.n*.06,2.15+l.n*.06,t));for(const e of l.e){e.style.visibility=k>0?'':'hidden';e.setAttribute('transform',`translate(${l.cx} ${l.cy}) scale(${Math.max(.01,k)}) translate(${-l.cx} ${-l.cy})`)}}
 }
 // Lluvia: las 90 bolas, barajadas. No se repite ninguna hasta que han salido todas.
-const lz=raiz.querySelector('canvas'),x=lz.getContext('2d'),COL=[['#ffd23f','#2b0a10'],['#17235f','#fff'],['#e8432f','#fff'],['#2f9e62','#fff'],['#3aa0dc','#fff']];
+const lz=raiz.querySelector('canvas'),x=lz.getContext('2d'),COL=[['#ffd23f','#2b0a10'],['#17235f','#fff'],['#e8432f','#fff'],['#2f9e62','#fff'],['#f27a1a','#fff']];
 let bombo=[],dibujos=[],bolas=[],W=0,H=0;
 const saca=()=>{if(!bombo.length){bombo=Array.from({length:90},(_,i)=>i+1);for(let i=89;i>0;i--){const j=Math.random()*(i+1)|0;[bombo[i],bombo[j]]=[bombo[j],bombo[i]]}}return bombo.pop()};
 const LADO=160;function dibuja(n){const c=document.createElement('canvas');c.width=c.height=LADO;const g=c.getContext('2d');g.translate(80,80);
@@ -80,16 +82,26 @@ function llueve(dt){x.clearRect(0,0,W,H);for(const b of bolas){b.y+=b.v*dt;b.f+=
     if(d.m){const k=Math.cos(d.f),e=Math.max(.13,Math.abs(k));x.translate(d.x,d.y);x.rotate(d.a);x.scale(e,1);x.drawImage(d.m.c,-d.r,-d.r,d.r*2,d.r*2)}
     else{x.translate(d.x+Math.sin(d.f)*30,d.y+Math.cos(d.f*2)*6);x.rotate(Math.cos(d.f)*.32);x.scale(1,.72+.28*Math.cos(d.f*1.7));x.drawImage(d.b,-64,-35,128,70)}
     x.restore()}}
-const ESPERA=1.9;
-function ver(){let ini=null,antes=0;mide();siembra();pon(0);
-  const paso=h=>{if(fuera)return;ini??=h;const t=(h-ini)/1000;if(jugando())return quitar();
-    llueve(Math.min(.05,t-antes));antes=t;raiz.querySelector('i').style.opacity=.8*q(ESPERA-.5,ESPERA+.6,t);pon(Math.min(Math.max(0,t-ESPERA),4.6));requestAnimationFrame(paso)};
-  requestAnimationFrame(paso)}
-// Sin la letra no se queda nadie esperando: se entra directamente.
+const ESPERA=1.9;letras();
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)return pon(4.6);
+for(let n=1;n<=90;n++)dibujos[n]=dibuja(n);monedas=MONEDAS.map(moneda);billetes=BILLETES.map(billete);addEventListener('resize',mide);
+let ini=null,antes=0;mide();siembra();pon(0);
+const paso=h=>{if(fuera)return removeEventListener('resize',mide);ini??=h;const t=(h-ini)/1000;
+  llueve(Math.min(.05,t-antes));antes=t;raiz.querySelector('i').style.opacity=.8*q(ESPERA-.5,ESPERA+.6,t);pon(Math.min(Math.max(0,t-ESPERA),4.6));requestAnimationFrame(paso)};
+requestAnimationFrame(paso)}
+
+const antesDe=(ms,p)=>Promise.race([p,new Promise((_,mal)=>setTimeout(mal,ms,Error('tarda')))]);
+const puede3D=()=>{if(matchMedia('(prefers-reduced-motion: reduce)').matches)return false;try{const g=document.createElement('canvas').getContext('webgl2');g?.getExtension('WEBGL_lose_context')?.loseContext();return!!g}catch(e){return false}};
+// Preparar el 3D ocupa al móvil: antes se mira si hay partida en marcha, que entonces no hace falta.
+const seSabe=async()=>{const fin=Date.now()+2500;while(!fuera&&Date.now()<fin&&!(typeof Juego!=='undefined'&&Juego.datos)&&document.getElementById('entrada')?.hidden!==false)await new Promise(r=>setTimeout(r,60));if(jugando())quitar()};
 const letra=new FontFace('Compadres','url(lilita-one.woff2)');
-Promise.race([letra.load(),new Promise((_,mal)=>setTimeout(mal,2500))]).then(()=>{if(fuera)return;document.fonts.add(letra);letras();raiz.classList.add('lista');raiz.querySelector('button').focus({preventScroll:true});
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches){pon(4.6);return}
-  for(let n=1;n<=90;n++)dibujos[n]=dibuja(n);monedas=MONEDAS.map(moneda);billetes=BILLETES.map(billete);addEventListener('resize',mide);ver()}).catch(quitar);
+antesDe(4000,letra.load()).then(async()=>{document.fonts.add(letra);await seSabe();if(fuera)return;
+  if(!puede3D())return plana();
+  try{raiz.classList.add('tres');const sigue=()=>!fuera&&raiz.dataset.modo!=='plana',alFallar=()=>{raiz.classList.remove('tres');plana()};
+    const hecha=await antesDe(9000,import('./tres/compadres.js').then(m=>m.montar({caja:raiz,boton,sigue,alFallar})));
+    if(!hecha)return;escena=hecha;if(fuera)escena.parar();else raiz.dataset.modo??='3d'}
+  catch(e){raiz.classList.remove('tres');plana()}
+}).catch(()=>{}); // sin la letra queda el botón, que es lo que importa
 })();
 
 // ===== FIN DEL ARCHIVO web/presentacion.js =====
