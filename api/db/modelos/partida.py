@@ -202,6 +202,37 @@ class Cante(Base):
     )
 
 
+class Pesca(Base):
+    """
+    Un jugador ha dicho que pesca: le falta un solo número para línea o para bingo.
+
+    Si luego pesca con números nuevos y lo vuelve a decir, es otra fila.
+    """
+
+    __tablename__ = "pescas"
+    __table_args__ = (
+        CheckConstraint("tipo IN ('LINEA', 'BINGO')", name="ck_pescas_tipo"),
+        CheckConstraint("bola BETWEEN 0 AND 90", name="ck_pescas_bola"),
+        Index("ix_pescas_partida", "partida_id", "tipo", "usuario_id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), nullable=False
+    )
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="RESTRICT"), nullable=False
+    )
+    tipo: Mapped[str] = mapped_column(String(5), nullable=False)
+    # Cuántas bolas habían salido al decirlo. Se puede cantar desde la siguiente.
+    bola: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Con cuáles pesca. Vacío si lo dice cuando ya lo tiene completo.
+    numeros: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger), nullable=False)
+    creada_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class Acumulado(Base):
     """El bote que pasa de una partida a otra. Una sola fila."""
 

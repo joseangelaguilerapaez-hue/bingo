@@ -1,4 +1,5 @@
 /* Lo propio de la partida: pantalla del jugador y de control. Se carga después de admin.css. */
+@font-face{font-family:Compadres;src:url(lilita-one.woff2)}
 #sinred{background:var(--noche);border-radius:12px;padding:10px 14px;margin:0 0 14px;font-weight:600}
 #arribaderecha{display:flex;gap:8px}
 #micuenta small{display:block;font-weight:400;font-size:14px;color:var(--gris)}
@@ -111,6 +112,29 @@ select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;paddi
 #nota{grid-column:1/-1;margin:0}
 @media(min-width:900px){.panel{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px}.control #tablero{max-width:calc(100vh - 110px)}}
 @media(prefers-reduced-motion:reduce){.sale{animation:none}}
+
+/* Pescar (pesca.js) */
+#cantes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+#marcha #cantes button{padding:4px;font-size:clamp(17px,5.2vw,20px);line-height:1.15}
+#pescar{background:#fff;color:var(--noche)}
+#pescar[aria-pressed=true]{background:#bfe3ff}
+#pescando{margin:0;text-align:center;font-weight:700;font-size:18px;line-height:24px;font-variant-numeric:tabular-nums}
+.control #pescando{font-size:clamp(20px,4vw,28px);line-height:1.3;text-align:left}
+#pescas{--t:clamp(150px,42vw,190px);position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.control #pescas{--t:clamp(150px,20vw,280px)}
+.pesca{position:absolute;top:0;left:calc(var(--x)*(100% - var(--t)));width:var(--t);animation:cae 7s linear both}
+@keyframes cae{from{transform:translateY(-130%)}to{transform:translateY(102vh)}}
+.cara{width:100%;aspect-ratio:288/222;background:0 0/1000% 100%;position:relative;animation:saluda 1.3s steps(10,jump-none) infinite,mece 2.6s ease-in-out infinite alternate}
+@keyframes saluda{to{background-position:100% 0}}
+@keyframes mece{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.cara b{position:absolute;left:50%;top:80.5%;transform:translate(-50%,-50%);color:var(--tinta);font:calc(var(--t)*.165)/1 Compadres,system-ui,sans-serif}
+.globo{position:absolute;right:0;top:calc(var(--t)*-.26);margin:0;min-width:calc(var(--t)*.46);padding:3px 10px 4px;text-align:center;background:#fff;color:var(--tinta);border:3px solid var(--tinta);border-radius:18px;font-size:13px;line-height:1.1;font-weight:700}
+.globo b{display:block;font:calc(var(--t)*.17)/1 Compadres,system-ui,sans-serif}
+.globo::after{content:"";position:absolute;left:14px;bottom:-9px;width:13px;height:13px;background:#fff;border:solid var(--tinta);border-width:0 3px 3px 0;transform:skewX(-20deg) rotate(45deg)}
+.cartel{width:max-content;max-width:100%;margin:2px auto 0;padding:2px 12px;background:var(--noche);color:#fff;border:2px solid #fff;border-radius:8px;font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Sin movimiento: aparece quieta y se va. */
+@media(prefers-reduced-motion:reduce){.pesca{top:38%;animation:aparece 5s both}.cara{animation:none}}
+@keyframes aparece{0%,100%{opacity:0}8%,92%{opacity:1}}
 
 /* Presentación (presentacion.js) */
 #presentacion{--cielo:#2f74c0;position:fixed;inset:0;z-index:100;background:linear-gradient(#17478f,#4a9be8 42%,#143f82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,3vh,30px);padding:16px;overflow:hidden;transition:opacity .3s}

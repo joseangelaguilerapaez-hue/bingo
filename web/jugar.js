@@ -3,7 +3,7 @@
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo;$('irmicuenta').hidden=id!=='juego'}
-function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=$('altavoz').hidden=true;ponerAltavoz(false);Canto.detener();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
+function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=$('altavoz').hidden=true;ponerAltavoz(false);Canto.detener();Pesca.limpiar();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
 const enMarcha=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
 encendida=()=>enMarcha()||mando&&Canto.encendida();
 alCaducar=()=>{if(yo)fuera('Tu sesión ha caducado: vuelve a entrar.')};
@@ -22,12 +22,14 @@ Juego.pintar=d=>{
   if(p&&p.id!==partidaVista){if(partidaVista)avisar('');partidaVista=p.id;visto=p.cantes.at(-1)?.id??0;cantidad=1}
   if(p)for(const c of p.cantes)if(c.id>visto){visto=c.id;if(!c.correcto)avisarUnRato(c.mio?`No tienes ${NOMBRES[c.tipo]} todavía. La partida sigue.`:`${c.nombre} ha cantado ${NOMBRES[c.tipo]} y no ${c.tipo==='LINEA'?'la':'lo'} tiene. Se sigue jugando.`)}
   if(!encendida())despierta(false);else if(!pantalla)despierta(true);
+  Pesca.mirar(p,!$('juego').hidden);
   // En marcha
   $('marcha').hidden=!viva;
   if(viva){const b=p.bolas,u=b.at(-1);if($('ultima').textContent!==String(u??'–')){$('ultima').textContent=u??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
     $('estado').textContent=e==='PARADA'?'Partida parada':b.length?`${b.length} de 90`:'Empezamos…';
     $('previas').replaceChildren(...b.slice(-6,-1).reverse().map(n=>nodo('li',n)));
-    pintarMote(p);
+    pintarMote(p);Pesca.pintar(p);
+    $('pescar').hidden=p.pescando==null;$('pescar').disabled=ocupado||!mios||!b.length;$('pescar').textContent=p.pesco?'Pescando':'Pescar';$('pescar').setAttribute('aria-pressed',!!p.pesco);
     $('linea').textContent=p.linea_cantada?'Línea cantada':'¡Línea!';
     const canta=t=>p.cantes.some(c=>c.mio&&c.tipo===t&&c.correcto&&e==='ESPERA');
     $('linea').disabled=ocupado||!mios||!b.length||p.linea_cantada||canta('LINEA')||p.espera?.tipo==='BINGO';
@@ -131,6 +133,9 @@ $('bcomprar').onclick=()=>accion(async()=>{
     if(Juego.datos.partida?.id!==p||Juego.datos.cartones.length<=antes)throw x;
     cantidad=1;avisarUnRato('Cartones comprados, aunque la conexión ha fallado. ¡Suerte!')}});
 const cantar=tipo=>accion(async()=>{const d=await Juego.hacer('cantes',{tipo},4000);if(!d.correcto)avisarUnRato(`No tienes ${NOMBRES[tipo]} todavía. La partida sigue.`)});
+// Decir que se pesca es obligatorio: sin haberlo dicho antes de que salga el número, se pierde el turno.
+$('pescar').onclick=()=>accion(async()=>{const d=await Juego.hacer('pescas',{vistas:Juego.datos.partida.bolas.length},4000),l=d.tarde==='LINEA';
+  avisarUnRato(d.tarde?`Ya tenías ${l?'la línea':'el bingo'} y no habías dicho que pescabas: pierdes el turno. ${d.partida.espera?.tipo===d.tarde?'Otro se ha adelantado.':'Podrás cantar cuando salga el número siguiente.'}`:!d.pesca?'Todavía no pescas: te falta más de un número.':d.nueva?'Has dicho que pescas. ¡Suerte!':'Ya habías dicho que pescas.')});
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');
 

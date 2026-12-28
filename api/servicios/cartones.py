@@ -20,12 +20,24 @@ def generar_carton() -> list[int]:
     return casillas
 
 
+def _grupos(tipo: str, cartones: list[list[int]]) -> list[list[int]]:
+    """Lo que hay que completar: cartones enteros o filas."""
+    if tipo == "BINGO":
+        return cartones
+    return [c[i:i + 9] for c in cartones for i in (0, 9, 18)]
+
+
+def le_faltan(tipo: str, cartones: list[list[int]], bolas: list[int]) -> tuple[list[int], bool]:
+    """Los números con los que pesca (le falta solo ese) y si ya tiene alguno completo."""
+    salidos = {0, *bolas}
+    faltan = [set(g) - salidos for g in _grupos(tipo, cartones)]
+    return sorted({n for f in faltan if len(f) == 1 for n in f}), any(not f for f in faltan)
+
+
 def bola_que_completa(tipo: str, cartones: list[list[int]], bolas: list[int]) -> int | None:
     """Con qué bola (su número de orden) se completó la primera línea o el primer bingo."""
     orden = {numero: i for i, numero in enumerate(bolas, 1)}
-    grupos = []
-    for c in cartones:
-        grupos += [c] if tipo == "BINGO" else [c[0:9], c[9:18], c[18:27]]
+    grupos = _grupos(tipo, cartones)
     completos = [
         max(orden[n] for n in g if n) for g in grupos if all(n in orden for n in g if n)
     ]

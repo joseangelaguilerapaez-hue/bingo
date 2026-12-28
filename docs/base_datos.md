@@ -6,6 +6,7 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 `0008` (voz propia, `docs/motes.md`), el mismo día.
 `0009` (cartones en automático y despistes, `docs/partidas.md`), también el 27-12-2026.
 `0010` (nombre completo de los usuarios), el mismo día.
+`0011` (pescar, `docs/partidas.md`): en la rama, sin aplicar todavía.
 
 ## 1. Decisiones
 

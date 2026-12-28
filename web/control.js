@@ -16,7 +16,7 @@ Juego.pintar=d=>{
   const bolas=p&&e!=='CANCELADA'?p.bolas:[],ultima=bolas.at(-1);
   pintarTablero(bolas);
   $('tirada').hidden=!viva;
-  if(viva){pintarMote(p);if($('ultima').textContent!==String(ultima??'–')){$('ultima').textContent=ultima??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
+  Pesca.mirar(p);if(viva){pintarMote(p);Pesca.pintar(p);if($('ultima').textContent!==String(ultima??'–')){$('ultima').textContent=ultima??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
     $('previas').replaceChildren(...bolas.slice(-6,-1).reverse().map(n=>nodo('li',n)));
     const todas=bolas.length>=90;
     $('estado').textContent=e==='ESPERA'?'Comprobando':todas&&!canta?'Ya han salido los 90 números':e==='PARADA'?`Parada · ${bolas.length} de 90`:canta?`${bolas.length} de 90`:p.control&&!mia()?`${bolas.length} de 90 · canta otra pantalla`:'En pausa: pulsa Seguir';

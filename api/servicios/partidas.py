@@ -19,10 +19,10 @@ from sqlalchemy.orm import Session
 
 from db.modelos import (
     Acumulado, BolaPartida, Cante, Carton, Despiste, Monedero, MovimientoAcumulado,
-    MovimientoMonedero, Partida, Usuario,
+    MovimientoMonedero, Partida, Pesca, Usuario,
 )
 from servicios import monedero as m
-from servicios.cartones import AZAR, bola_que_completa, generar_carton
+from servicios.cartones import AZAR, bola_que_completa, generar_carton, le_faltan
 from servicios.errores import ErrorBingo
 from servicios.mensajes import pendientes
 from servicios.motes import de_estas_bolas
@@ -147,6 +147,7 @@ def sacar_bola(sesion, partida_id, orden: int, control: str | None = None) -> No
     quedan = sorted(set(range(1, 91)) - set(partida.bolas))
     partida.detalle.append(BolaPartida(orden=orden, numero=AZAR.choice(quedan)))
     sesion.flush()
+    _pescan_solos(sesion, partida)
 
 
 def cancelar(sesion, partida_id, administrador_id) -> None:
@@ -252,10 +253,99 @@ def cantar(sesion, partida_id, usuario_id: int, tipo: str) -> bool:
     if not cartones:
         raise ErrorBingo("No tienes cartones en esta partida.")
     completa = bola_que_completa(tipo, cartones, partida.bolas)
+    if completa is not None and not _puede_cantar(sesion, partida, usuario_id, tipo):
+        que = "la línea" if tipo == "LINEA" else "el bingo"
+        if partida.estado == "ESPERA":  # no sale otro número antes de repartir
+            raise ErrorBingo(
+                f"Tienes {que}, pero no dijiste a tiempo que pescabas: pierdes el turno y otro"
+                " se ha adelantado."
+            )
+        if _pesco(sesion, partida, usuario_id, tipo):
+            raise ErrorBingo(
+                "Has dicho tarde que pescabas: podrás cantar cuando salga el número siguiente."
+            )
+        raise ErrorBingo(
+            f"Tienes {que}, pero no habías dicho que pescabas. Pulsa Pescar y canta"
+            " cuando salga el número siguiente."
+        )
     _apuntar_cante(sesion, partida, usuario_id, tipo, completa)
     if completa is not None:
         _cantan_solos(sesion, partida)
     return completa is not None
+
+
+def pescar(sesion, partida_id, usuario_id: int, vistas: int) -> dict:
+    """
+    El jugador dice que le falta un solo número. Es obligatorio antes de cantar.
+
+    «vistas» son los números que tenía delante al pulsar: si justo entonces ha salido otro que
+    su pantalla aún no enseñaba, lo ha dicho a tiempo.
+    """
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado not in EN_MARCHA:
+        raise ErrorBingo("Ahora no se está jugando.")
+    cartones = cartones_de(sesion, partida.id, usuario_id)
+    if not cartones:
+        raise ErrorBingo("No tienes cartones en esta partida.")
+    bola = len(partida.bolas)
+    tipos = ["BINGO"] if partida.premio_linea is not None else ["LINEA", "BINGO"]
+    if vistas == bola - 1 and any(
+        any(le_faltan(t, cartones, partida.bolas[:vistas])) for t in tipos
+    ):
+        bola = vistas
+    pesca = nueva = False
+    for tipo in tipos:
+        numeros, completo = le_faltan(tipo, cartones, partida.bolas[:bola])
+        if numeros or completo:
+            pesca = True
+            nueva |= _apuntar_pesca(sesion, partida, usuario_id, tipo, bola, numeros)
+    # Ya lo tenía completo y no lo había dicho: pierde el turno.
+    tarde = next((
+        t for t in tipos
+        if le_faltan(t, cartones, partida.bolas)[1]
+        and not _puede_cantar(sesion, partida, usuario_id, t)
+    ), None)
+    return {"pesca": pesca, "nueva": nueva, "tarde": tarde}
+
+
+def _pesco(sesion, partida: Partida, usuario_id: int, tipo: str) -> list[Pesca]:
+    return list(sesion.scalars(
+        select(Pesca)
+        .where(Pesca.partida_id == partida.id, Pesca.usuario_id == usuario_id, Pesca.tipo == tipo)
+        .order_by(Pesca.id)
+    ))
+
+
+def _puede_cantar(sesion, partida: Partida, usuario_id: int, tipo: str) -> bool:
+    """Dijo que pescaba antes del último número. Con los 90 fuera ya no hay siguiente que esperar."""
+    salidas = len(partida.bolas)
+    return salidas >= 90 or any(
+        p.bola < salidas for p in _pesco(sesion, partida, usuario_id, tipo)
+    )
+
+
+def _apuntar_pesca(
+    sesion, partida: Partida, usuario_id: int, tipo: str, bola: int, numeros: list[int]
+) -> bool:
+    """La guarda si dice algo nuevo: la primera vez o si pesca con números que no había dicho."""
+    antes = _pesco(sesion, partida, usuario_id, tipo)
+    if antes and set(numeros) <= {n for p in antes for n in p.numeros}:
+        return False
+    sesion.add(Pesca(
+        partida_id=partida.id, usuario_id=usuario_id, tipo=tipo, bola=bola, numeros=numeros
+    ))
+    sesion.flush()
+    return True
+
+
+def _pescan_solos(sesion, partida: Partida) -> None:
+    """Los cartones en automático dicen solos que pescan, en cuanto les falta un número."""
+    solos = _solos(sesion, partida)
+    for tipo in ["BINGO"] if partida.premio_linea is not None else ["LINEA", "BINGO"]:
+        for usuario_id, suyos in solos.items():
+            numeros, completo = le_faltan(tipo, suyos, partida.bolas)
+            if numeros or completo:
+                _apuntar_pesca(sesion, partida, usuario_id, tipo, len(partida.bolas), numeros)
 
 
 def despistarse(sesion, partida_id, usuario_id: int, orden: int) -> None:
@@ -309,6 +399,8 @@ def poner_automatico(
     for c in cambian:
         c.automatico = activo
     sesion.flush()
+    if activo and partida.estado in EN_MARCHA:
+        _pescan_solos(sesion, partida)
     if activo and partida.estado == "ESPERA":
         _cantan_solos(sesion, partida)  # todavía está a tiempo
 
@@ -322,6 +414,18 @@ def _cartones(sesion, partida_id: int, usuario_id: int) -> list[Carton]:
     ))
 
 
+def _solos(sesion, partida: Partida) -> dict[int, list[list[int]]]:
+    """Los cartones en automático, por jugador."""
+    solos: dict[int, list[list[int]]] = {}
+    for usuario_id, casillas in sesion.execute(
+        select(Carton.usuario_id, Carton.casillas)
+        .where(Carton.partida_id == partida.id, Carton.automatico)
+        .order_by(Carton.usuario_id, Carton.id)
+    ):
+        solos.setdefault(usuario_id, []).append(casillas)
+    return solos
+
+
 def _cantan_solos(sesion, partida: Partida) -> bool:
     """
     Cantan los cartones en automático que lo tengan: durante una espera, lo mismo que se cantó.
@@ -332,13 +436,7 @@ def _cantan_solos(sesion, partida: Partida) -> bool:
         tipos = [partida.espera_tipo]
     else:
         tipos = ["BINGO"] if partida.premio_linea is not None else ["LINEA", "BINGO"]
-    solos: dict[int, list[list[int]]] = {}
-    for usuario_id, casillas in sesion.execute(
-        select(Carton.usuario_id, Carton.casillas)
-        .where(Carton.partida_id == partida.id, Carton.automatico)
-        .order_by(Carton.usuario_id, Carton.id)
-    ):
-        solos.setdefault(usuario_id, []).append(casillas)
+    solos = _solos(sesion, partida)
     for tipo in tipos:
         ya = set(sesion.scalars(
             select(Cante.usuario_id).where(
@@ -349,6 +447,8 @@ def _cantan_solos(sesion, partida: Partida) -> bool:
         alguno = False
         for usuario_id, suyos in solos.items():
             if usuario_id in ya or bola_que_completa(tipo, suyos, partida.bolas) is None:
+                continue
+            if not _puede_cantar(sesion, partida, usuario_id, tipo):
                 continue
             todos = cartones_de(sesion, partida.id, usuario_id)
             completa = bola_que_completa(tipo, todos, partida.bolas)
@@ -539,6 +639,16 @@ def situacion(sesion, usuario: Usuario) -> dict:
         .where(Cante.partida_id == partida.id)
         .order_by(Cante.id)
     ).all()
+    # Solo lo que está en juego: la línea o, cuando ya se ha cantado, el bingo.
+    pescas = sesion.execute(
+        select(Pesca, Usuario.nombre)
+        .join(Usuario, Usuario.id == Pesca.usuario_id)
+        .where(
+            Pesca.partida_id == partida.id,
+            Pesca.tipo == ("LINEA" if partida.premio_linea is None else "BINGO"),
+        )
+        .order_by(Pesca.id)
+    ).all() if partida.estado in EN_MARCHA else []
     vendidos = sum(cuantos for _, cuantos in ventas)
     mios = _cartones(sesion, partida.id, usuario.id)
     datos["cartones"] = [c.casillas for c in mios]
@@ -568,6 +678,12 @@ def situacion(sesion, usuario: Usuario) -> dict:
             "tipo": partida.espera_tipo,
             "quedan": max(0.0, (partida.espera_hasta - _ahora()).total_seconds()),
         },
+        "pescando": len({x.usuario_id for x, _ in pescas}),
+        "pesco": any(x.usuario_id == usuario.id for x, _ in pescas),
+        "pescas": [
+            {"id": x.id, "nombre": nombre, "numeros": x.numeros}
+            for x, nombre in pescas[-30:]
+        ],
         "linea_cantada": partida.premio_linea is not None,
         "vendidos": vendidos,
         "jugadores": len(ventas),

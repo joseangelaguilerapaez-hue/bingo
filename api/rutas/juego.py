@@ -43,6 +43,12 @@ class Despiste(BaseModel):
     orden: int = Field(ge=1, le=90)
 
 
+class PescaNueva(BaseModel):
+    """Cuántos números tenía delante al pulsar."""
+
+    vistas: int = Field(ge=0, le=90)
+
+
 class Automatico(BaseModel):
     """Sin «carton», todos los suyos."""
 
@@ -78,6 +84,12 @@ def comprar(partida_id: IdPartida, datos: Compra, usuario: Actual, base: Base):
 def cantar(partida_id: IdPartida, datos: CanteNuevo, usuario: Actual, base: Base):
     correcto = p.cantar(base, partida_id, usuario.id, datos.tipo)
     return _guardar(base, usuario) | {"correcto": correcto}
+
+
+@rutas.post("/partidas/{partida_id}/pescas")
+def pescar(partida_id: IdPartida, datos: PescaNueva, usuario: Actual, base: Base):
+    dicho = p.pescar(base, partida_id, usuario.id, datos.vistas)
+    return _guardar(base, usuario) | dicho
 
 
 @rutas.post("/partidas/{partida_id}/despistes")
