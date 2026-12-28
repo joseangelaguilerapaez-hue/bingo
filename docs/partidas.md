@@ -32,10 +32,15 @@ Las reglas las decidió José ese día.
   completa sin haberlo dicho pierde el turno: pulsa Pescar y puede cantar desde el número siguiente; mientras, otro se puede adelantar. Con
   los 90 fuera ya no hay siguiente y se puede cantar. Basta decirlo una vez para la línea y otra para el bingo; si luego pesca con más
   números, puede volver a decirlo. Los cartones en automático lo dicen solos. Si el número sale justo al pulsar y su pantalla aún no lo
-  enseñaba, lo ha dicho a tiempo. El móvil no avisa de que se está pescando ni de que se ha olvidado decirlo.
+  enseñaba, lo ha dicho a tiempo. Sin la ayuda a la pesca, el móvil no avisa de que se está pescando, ni nunca de que se ha olvidado decirlo.
 - **Quién pesca:** todas las pantallas dicen cuántos jugadores pescan, y por delante cae una bola con cara por cada número con el que pesca
-  quien lo acaba de decir: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
-  chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario, durante 20 segundos.
+  quien lo dice: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
+  chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario.
+  Cuánto se ven se elige al abrir la partida (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
+  al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
+- **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, no): parpadean en rojo vivo los cartones a los que les falta
+  un número para línea o, ya cantada, para bingo, y en verde la fila donde está. Cuenta lo que ha salido, no lo tachado. No dice que se
+  pesca: hay que pulsar igual.
 - **Cantar:** el jugador pulsa un botón y el servidor comprueba. Si no lo tiene, se avisa y se sigue.
   Si lo tiene, no salen más números y los demás tienen 10 segundos (configurable) para cantar también.
 - Los números que cuentan son los que han salido al cantar: quien no se da cuenta puede cantar
@@ -44,7 +49,7 @@ Las reglas las decidió José ese día.
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
 - Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`).
-- Precio, porcentaje, límite, segundos y despistes quedan fijos al abrir la venta.
+- Precio, porcentaje, límite, segundos, despistes y lo de la pesca quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
 

@@ -29,6 +29,7 @@ class Partida(Base):
         CheckConstraint("limite_bolas BETWEEN 15 AND 90", name="ck_partidas_limite"),
         CheckConstraint("segundos_espera BETWEEN 3 AND 60", name="ck_partidas_espera"),
         CheckConstraint("limite_despistes BETWEEN 0 AND 90", name="ck_partidas_despistes"),
+        CheckConstraint("segundos_pesca BETWEEN 0 AND 600", name="ck_partidas_segundos_pesca"),
         CheckConstraint(
             "(estado = 'ESPERA') = (espera_tipo IS NOT NULL)"
             " AND (espera_tipo IS NULL) = (espera_hasta IS NULL)",
@@ -63,6 +64,14 @@ class Partida(Base):
     # Cuántas veces puede pulsar cada jugador «Me he despistado». Con 0, no hay botón.
     limite_despistes: Mapped[int] = mapped_column(
         SmallInteger, nullable=False, default=3, server_default="3"
+    )
+    # Cuánto se ven las bolas de quien pesca. Con 0, mientras pesque.
+    segundos_pesca: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
+    # Los cartones que pescan parpadean, con la fila que pesca en verde.
+    ayuda_pesca: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
     # Se canta cada número con su mote.
     con_motes: Mapped[bool] = mapped_column(

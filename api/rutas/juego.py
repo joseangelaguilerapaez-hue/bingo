@@ -26,6 +26,8 @@ class Reglas(BaseModel):
     control: UUID
     motes: bool = True
     despistes: int = Field(default=3, ge=0, le=90)
+    segundos_pesca: int = Field(default=0, ge=0, le=600)
+    ayuda_pesca: bool = False
 
 
 class Pantalla(BaseModel):
@@ -109,6 +111,7 @@ def abrir(datos: Reglas, admin: Admin, base: Base):
     p.abrir(
         base, admin.id, datos.precio, datos.porcentaje, datos.limite, datos.segundos, datos.minutos,
         str(datos.control), datos.motes, datos.despistes,
+        datos.segundos_pesca, datos.ayuda_pesca,
     )
     return _guardar(base, admin)
 

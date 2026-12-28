@@ -90,13 +90,21 @@ function pintarCartones(d,estado){
   const viva=enMarcha(),q=quedanDespistes();
   [...$('cartones').children].forEach((caja,i)=>{const si=!!d.automaticos?.[i],a=caja.querySelector('input');caja.classList.toggle('va-solo',si);if(!ocupado)a.checked=si;
     a.disabled=ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q});
-  if(viva||estado==='TERMINADA')corregir(b=>vaSolo(b))}
+  if(viva||estado==='TERMINADA')corregir(b=>vaSolo(b));
+  ayudarAPescar(p,viva)}
+// Ayuda a la pesca, si se eligió al abrir la partida: parpadea el cartón al que le falta un número y, en verde, la fila donde está.
+// Cuenta lo que ha salido, no lo tachado.
+function ayudarAPescar(p,viva){
+  const salidos=new Set(p?.bolas);
+  for(const caja of $('cartones').children){const filas=[...caja.querySelectorAll('tr')],faltan=filas.map(tr=>[...tr.querySelectorAll('button')].filter(b=>!salidos.has(+b.textContent)).length),total=faltan.reduce((a,b)=>a+b,0);
+    const pescan=faltan.map(n=>!!(viva&&p.ayuda_pesca)&&n===1&&(!p.linea_cantada||total===1));
+    caja.classList.toggle('pescando',pescan.some(Boolean));filas.forEach((tr,i)=>tr.classList.toggle('pesca-aqui',pescan[i]))}}
 const vaSolo=b=>!!Juego.datos.automaticos?.[+b.dataset.casilla.split('-')[0]];
 // Los números que faltan por tachar y los que sobran. «corregir» deja tachado justo lo que ha salido.
 function malTachados(cuales=()=>true){const salidos=new Set(Juego.datos.partida.bolas);
   return[...$('cartones').querySelectorAll('button')].filter(cuales).map(b=>({b,n:+b.textContent,falta:salidos.has(+b.textContent)})).filter(x=>x.falta!==marcas.has(x.b.dataset.casilla))}
 function corregir(cuales){const f=malTachados(cuales);for(const x of f)marcar(x.b,x.falta);if(f.length)guardarMarcas();return f}
-function filaCompleta(tr){tr.className=tr.querySelector('[aria-pressed=false]')?'':'linea'}
+function filaCompleta(tr){tr.classList.toggle('linea',!tr.querySelector('[aria-pressed=false]'))}
 function tachar(b){if(!enMarcha()||vaSolo(b))return;marcar(b,!marcas.has(b.dataset.casilla));guardarMarcas()}
 function marcar(b,si){marcas[si?'add':'delete'](b.dataset.casilla);b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'))}
 function guardarMarcas(){try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}

@@ -1,5 +1,6 @@
 """
 Pescar: a quien le falta un solo número para línea o para bingo tiene que decirlo antes de cantar.
+Cuánto se ven sus bolas y si los cartones ayudan a verlo se elige al abrir cada partida.
 """
 
 import sqlalchemy as sa
@@ -13,6 +14,17 @@ depends_on = None
 
 
 def upgrade():
+    op.add_column(
+        "partidas",
+        sa.Column("segundos_pesca", sa.SmallInteger, nullable=False, server_default="0"),
+    )
+    op.create_check_constraint(
+        "ck_partidas_segundos_pesca", "partidas", "segundos_pesca BETWEEN 0 AND 600"
+    )
+    op.add_column(
+        "partidas",
+        sa.Column("ayuda_pesca", sa.Boolean, nullable=False, server_default=sa.false()),
+    )
     op.create_table(
         "pescas",
         sa.Column("id", sa.BigInteger, primary_key=True),
@@ -38,5 +50,7 @@ def upgrade():
 
 def downgrade():
     op.drop_table("pescas")
+    op.drop_column("partidas", "ayuda_pesca")
+    op.drop_column("partidas", "segundos_pesca")
 
 # ===== FIN DEL ARCHIVO api/migraciones/versions/0011_pescas.py =====

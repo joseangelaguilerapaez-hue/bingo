@@ -62,7 +62,7 @@ def dinero_en_juego(sesion: Session) -> Decimal:
 def abrir(
     sesion, administrador_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
     minutos: int = 0, control: str | None = None, motes: bool = True,
-    despistes: int = 3,
+    despistes: int = 3, segundos_pesca: int = 0, ayuda_pesca: bool = False,
 ) -> Partida:
     """Abre la venta. Con «minutos», la partida empieza sola al pasar ese tiempo."""
     if precio != precio.quantize(CENTIMO) or not CERO < precio <= 100:
@@ -79,6 +79,7 @@ def abrir(
     partida = Partida(
         id=siguiente, codigo=f"PAR-{siguiente:04d}", dia=dia, numero_dia=numero,
         control=control, con_motes=motes, limite_despistes=despistes,
+        segundos_pesca=segundos_pesca, ayuda_pesca=ayuda_pesca,
         descripcion=f"{en_madrid:%d/%m/%Y %H:%M} · Partida {numero} del día", empieza_en=empieza,
         estado="ABIERTA", precio_carton=precio, porcentaje_acumulado=porcentaje,
         limite_bolas=limite, segundos_espera=segundos, creada_por_id=administrador_id,
@@ -682,8 +683,10 @@ def situacion(sesion, usuario: Usuario) -> dict:
         "pesco": any(x.usuario_id == usuario.id for x, _ in pescas),
         "pescas": [
             {"id": x.id, "nombre": nombre, "numeros": x.numeros}
-            for x, nombre in pescas[-30:]
+            for x, nombre in pescas
         ],
+        "segundos_pesca": partida.segundos_pesca,
+        "ayuda_pesca": partida.ayuda_pesca,
         "linea_cantada": partida.premio_linea is not None,
         "vendidos": vendidos,
         "jugadores": len(ventas),
