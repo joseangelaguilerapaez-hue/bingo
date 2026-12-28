@@ -19,6 +19,7 @@ El mismo día, la web deja de usar respuestas guardadas por el navegador (`08024
 Después, la presentación en 3D al entrar (`f732b1e`). Pendiente de ver en móviles reales.
 Por último, el logotipo en la cabecera, pescar, su infografía y la ayuda a la pesca (`docs/partidas.md`): migración `0011` (`70b7ed4`).
 Esa noche, el tesorero (`docs/base_datos.md`, sección 5) y el gestor del juego que abre partidas: migración `0012` (`bfac7a5`).
+Después, la pesca cartón a cartón, los cartones sin límite y los muñecos en los huecos: migración `0013` (`b7b8577`).
 
 | Qué | Dónde |
 |---|---|
