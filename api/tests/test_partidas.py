@@ -403,7 +403,7 @@ def test_el_gestor_cancela_sin_tocar_monederos(mesa):
     assert (saldo(s, ana), partida.estado) == (100, "CANCELADA")
     monedero = s.scalar(select(Monedero.id).where(Monedero.usuario_id == ana))
     for hacer in (m.ingresar_bizum, lambda s_, mon, imp, quien, clave: m.retirar(s_, mon, quien, clave, imp)):
-        with pytest.raises(ErrorBingo, match="Solo un administrador"):
+        with pytest.raises(ErrorBingo, match="Solo pueden hacerlo"):
             hacer(s, monedero, D("5"), gema, uuid4())
 
 

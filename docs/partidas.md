@@ -110,7 +110,7 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 |---|---|
 | `/` (`jugar.html`) | Jugador: comprar, seguir la partida y cantar. En «Mi cuenta», su monedero, sus datos y su PIN; la partida sigue por detrás. El administrador y el gestor juegan aquí y además la dirigen |
 | `/control` | Control: abrir la partida, cantar los números, premios. Administradores y gestores del juego |
-| `/admin.html` | Usuarios, monederos, mensajes y motes |
+| `/admin.html` | Usuarios, monederos, mensajes y motes. El tesorero, solo monederos (`docs/base_datos.md`, sección 5) |
 | `/papel.html` | Canta los números para jugar con cartones de papel, sin cuentas ni dinero |
 
 El logotipo (`web/logo.webp`) va arriba a la izquierda en las cuatro.

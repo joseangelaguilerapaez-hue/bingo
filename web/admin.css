@@ -19,6 +19,7 @@ button:disabled{opacity:.55;cursor:default}
 input:not([type=checkbox],[type=radio]),textarea,form select{font:inherit;border-radius:12px;min-height:46px;width:100%;border:1px solid #c9a9ae;padding:8px 12px;background:#fff;color:var(--tinta)}
 :focus-visible{outline:3px solid var(--oro);outline-offset:2px}
 .tarjeta :focus-visible,dialog :focus-visible{outline-color:var(--noche)}
+.tesorero .soloadmin{display:none!important}
 .fila{display:flex;gap:10px;flex-wrap:wrap}
 .fila>*{flex:1 1 140px}
 .tarjeta,dialog{background:var(--papel);color:var(--tinta);border:0;border-radius:16px;padding:18px}

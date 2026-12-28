@@ -73,6 +73,7 @@ def salud():
 
 app.include_router(acceso.rutas)
 app.include_router(administracion.rutas)
+app.include_router(administracion.monederos)
 app.include_router(administracion.propias)
 app.include_router(juego.rutas)
 app.include_router(mensajes.rutas)

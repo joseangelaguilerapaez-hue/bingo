@@ -95,14 +95,15 @@
   <section class="tarjeta">
     <h2>Mi monedero</h2>
     <p id="mcsaldo" class="saldo"></p>
-    <p>Para meter dinero, hazle un Bizum al administrador y pon <b id="codigo"></b> en el concepto.</p>
+    <p id="meter">Para meter dinero, hazle un Bizum <span id="aquien">al administrador</span> y pon <b id="codigo"></b> en el concepto.</p>
+    <p id="lomio" hidden>Eres el tesorero: tu propio monedero lo lleva el administrador. Los demás ven aquí tu WhatsApp, para hacerte el Bizum.</p>
   </section>
   <details><summary>Mis datos</summary><form id="fmisdatos" class="tarjeta">
     <p>Usuario: <b id="miusuario"></b><small>Con él entras y es el que ven los demás. Solo lo cambia el administrador.</small></p>
     <label>Nombre completo <input name="nombre_completo" maxlength="120" autocomplete="name"></label>
     <label>WhatsApp <input name="whatsapp" type="tel" maxlength="30" autocomplete="tel" placeholder="600 000 000" required></label>
     <label>Correo (opcional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>
-    <p><small>Estos datos solo los veis tú y el administrador.</small></p>
+    <p><small>Estos datos los ve el administrador. El tesorero, solo tu nombre y tu WhatsApp.</small></p>
     <p class="error" role="alert" hidden></p>
     <button class="principal">Guardar</button>
   </form></details>

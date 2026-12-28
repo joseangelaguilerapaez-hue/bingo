@@ -1,6 +1,6 @@
-// Pantalla de administración: usuarios y monederos.
+// Pantalla de administración: usuarios y monederos. El tesorero entra aquí y ve solo los monederos.
 'use strict';
-let yo=null,usuarios=[],ficha=null,mensaje=null,turno=0;
+let yo=null,usuarios=[],caja=null,ficha=null,mensaje=null,turno=0;
 
 alCaducar=()=>{if(!yo)return;yo=null;++turno;const dudosa=duda;duda=false;cerrarVentana();mostrar('entrada');
   error($('fentrada'),dudosa?'Tu sesión ha caducado. Vuelve a entrar y comprueba si lo último se guardó; si estabas cambiando tu PIN, prueba también con el nuevo.':'Tu sesión ha caducado: vuelve a entrar. Lo último no se ha guardado.')};
@@ -12,19 +12,23 @@ $('fentrada').onsubmit=async e=>{e.preventDefault();const f=e.target,b=f.querySe
   try{const u=await api('POST','/sesion',{nombre:f.nombre.value,pin:f.pin.value});f.pin.value='';await dentro(u)}
   catch(x){f.pin.value='';error(f,x.message)}finally{b.disabled=false}};
 async function dentro(u){
-  if(!u.es_administrador){location.href='jugar.html';return}
-  yo=u;await verLista();$('ltitulo').focus({preventScroll:true})}
+  if(!u.es_administrador&&!u.tesorero){location.href='jugar.html';return}
+  yo=u;document.body.classList.toggle('tesorero',!u.es_administrador);$('titulo').textContent=u.es_administrador?'Administración':'Monederos';
+  await verLista();$('ltitulo').focus({preventScroll:true})}
 $('salir').onclick=async()=>{try{await api('DELETE','/sesion');yo=null;++turno;usuarios=[];ficha=null;mostrar('entrada')}catch(x){avisar(x.message)}};
 
 // Lista
-async function verLista(){const t=++turno,d=await api('GET','/usuarios');if(t!==turno)return;ficha=mensaje=null;usuarios=d.usuarios;$('total').textContent=euros(d.total);$('reparto').textContent=`Monederos ${euros(d.monederos)} · Acumulado ${euros(d.acumulado)}`+(Number(d.en_juego)?` · Partida en juego ${euros(d.en_juego)}`:'');pintarLista();mostrar('lista')}
+// caja: cuánto dinero hay que tener guardado y quién es el tesorero, si lo hay.
+async function traer(){const d=await api('GET','/usuarios');usuarios=d.usuarios;caja={total:d.total,tesorero:usuarios.find(u=>u.tesorero)};return d}
+const otroGuarda=()=>caja?.tesorero&&caja.tesorero.id!==yo.id?caja.tesorero:null;
+async function verLista(){const t=++turno,d=await traer();if(t!==turno)return;ficha=mensaje=null;$('quienguarda').textContent=otroGuarda()?`Dinero que debe tener guardado ${otroGuarda().nombre}`:'Dinero que debes tener guardado';$('total').textContent=euros(d.total);$('reparto').textContent=`Monederos ${euros(d.monederos)} · Acumulado ${euros(d.acumulado)}`+(Number(d.en_juego)?` · Partida en juego ${euros(d.en_juego)}`:'');pintarLista();mostrar('lista')}
 const llano=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function pintarLista(){const q=llano($('buscar').value.trim());
   const v=usuarios.filter(u=>llano(`${u.nombre} ${u.nombre_completo??''} ${u.codigo} ${u.descripcion??''} ${u.whatsapp??''} ${u.email??''}`).includes(q));
   $('usuarios').replaceChildren(...v.map(u=>{const li=nodo('li'),b=nodo('button',null,u.activo?'':'inactivo'),s=nodo('span',u.nombre);
     s.append(nodo('span',datos(u)));b.append(s,nodo('b',euros(u.saldo)));b.onclick=()=>abrir(u.id);li.append(b);return li}));
   $('vacio').hidden=v.length>0}
-const datos=u=>[u.nombre_completo,u.codigo,!u.whatsapp&&'Falta el WhatsApp',u.descripcion,u.es_administrador?'Administrador':u.gestor_juego&&'Gestor del juego',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
+const datos=u=>[u.nombre_completo,u.codigo,!u.whatsapp&&'Falta el WhatsApp',u.descripcion,u.es_administrador?'Administrador':u.gestor_juego&&'Gestor del juego',u.tesorero&&'Tesorero',!u.activo&&'Desactivado'].filter(Boolean).join(' · ');
 $('buscar').oninput=pintarLista;
 $('volver').onclick=()=>verLista().then(()=>$('ltitulo').focus({preventScroll:true})).catch(x=>avisar(x.message));
 const abrir=id=>verFicha(id).then(()=>$('fnombre').focus({preventScroll:true})).catch(x=>avisar(x.message));
@@ -32,12 +36,13 @@ const abrir=id=>verFicha(id).then(()=>$('fnombre').focus({preventScroll:true})).
 // Ficha
 async function verFicha(id){const t=++turno,d=await api('GET',`/usuarios/${id}/movimientos`);if(t!==turno)return;
   ficha=d.usuario;mensaje=null;const u=ficha;$('fnombre').textContent=u.nombre;$('fdatos').textContent=datos(u);$('fcontacto').textContent=[u.whatsapp&&'WhatsApp '+u.whatsapp,u.email].filter(Boolean).join(' · ');$('fsaldo').textContent=euros(u.saldo);
+  const suyo=!yo.es_administrador&&u.id===yo.id;$('dineros').hidden=suyo;$('lomio').hidden=!suyo;$('nombrar').textContent=u.tesorero?'Quitar de tesorero':'Nombrar tesorero';$('nombrar').hidden=!u.activo;
   $('retirar').disabled=Number(u.saldo)<=0;$('movimientos').replaceChildren();pintarMovimientos(d);$('sinmov').hidden=d.movimientos.length>0;mostrar('ficha')}
 function pintarMovimientos(d){
   $('movimientos').append(...d.movimientos.map(m=>{const li=nodo('li',null,'mov'+(m.anulado?' anulado':'')),s=nodo('span',m.descripcion+(m.anulado?' (anulado)':''));
     s.append(nodo('small',[fecha(m.fecha),m.autor&&'por '+m.autor,m.concepto].filter(Boolean).join(' · ')),nodo('small','Saldo: '+euros(m.saldo_posterior)));
     li.append(s,nodo('b',(m.signo>0?'+':'−')+euros(m.importe),m.signo>0?'sube':''));
-    if(m.anulable){const b=nodo('button','Anular','suave');b.setAttribute('aria-label',`Anular ${m.descripcion} de ${euros(m.importe)}`);b.onclick=()=>anular(m);li.append(b)}
+    if(m.anulable&&(yo.es_administrador||ficha.id!==yo.id)){const b=nodo('button','Anular','suave');b.setAttribute('aria-label',`Anular ${m.descripcion} de ${euros(m.importe)}`);b.onclick=()=>anular(m);li.append(b)}
     return li}));
   $('mas').hidden=!d.hay_mas;$('mas').dataset.antes=d.movimientos.at(-1)?.id??''}
 $('mas').onclick=async()=>{const b=$('mas'),t=turno,antes=b.dataset.antes;b.disabled=true;
@@ -80,12 +85,12 @@ const IMPORTE={inputmode:'decimal',autocomplete:'off',required:true},CONCEPTO=['
 const refrescar=(id,texto)=>({texto,ver:()=>verFicha(id)});
 
 // La clave se crea al abrir la ventana: repetir tras un corte no anota el dinero dos veces.
-$('ingresar').onclick=()=>{const u=ficha,clave=crypto.randomUUID();ventana({titulo:`Bizum de ${u.nombre}`,texto:'Apúntalo cuando ya lo hayas recibido.',boton:'Apuntar',
+$('ingresar').onclick=()=>{const u=ficha,clave=crypto.randomUUID();ventana({titulo:`Bizum de ${u.nombre}`,texto:otroGuarda()?`Apúntalo cuando ya lo haya recibido ${otroGuarda().nombre}, que es el tesorero.`:'Apúntalo cuando ya lo hayas recibido.',boton:'Apuntar',
   campos:[['importe','Importe en euros',IMPORTE],CONCEPTO],
   accion:async v=>{const m=await api('POST',`/usuarios/${u.id}/bizum`,{clave,importe:importe(v.importe),concepto:v.concepto});return refrescar(u.id,`Apuntados ${euros(m.importe)} a ${u.nombre}.`)}})};
 $('retirar').onclick=()=>{const u=ficha,clave=crypto.randomUUID();ventana({titulo:`Retirada de ${u.nombre}`,texto:`Tiene ${euros(u.saldo)}. Para una retirada parcial, cambia el importe.`,boton:'Retirar',
   campos:[['importe','Importe en euros',IMPORTE,u.saldo.replace('.',',')],CONCEPTO],
-  accion:async v=>{const m=await api('POST',`/usuarios/${u.id}/retirada`,{clave,importe:importe(v.importe),concepto:v.concepto});return refrescar(u.id,`Retirados ${euros(m.importe)} de ${u.nombre}. Ahora hazle el Bizum.`)}})};
+  accion:async v=>{const m=await api('POST',`/usuarios/${u.id}/retirada`,{clave,importe:importe(v.importe),concepto:v.concepto});return refrescar(u.id,`Retirados ${euros(m.importe)} de ${u.nombre}. ${otroGuarda()?`Ahora ${otroGuarda().nombre} tiene que hacerle el Bizum.`:'Ahora hazle el Bizum.'}`)}})};
 function anular(m){const u=ficha,clave=crypto.randomUUID();ventana({titulo:'Anular movimiento',texto:`${m.descripcion}: ${euros(m.importe)}, del ${fecha(m.fecha)}. Se anotará otro movimiento que lo deshace.`,boton:'Anular movimiento',
   campos:[['concepto','Motivo (opcional)',{maxlength:200,autocomplete:'off'}]],
   accion:async v=>{await api('POST',`/movimientos/${m.id}/anular`,{clave,concepto:v.concepto});return refrescar(u.id,'Movimiento anulado.')}})}
@@ -101,6 +106,13 @@ $('editar').onclick=()=>{const u=ficha;ventana({titulo:'Cambiar datos',boton:'Gu
   accion:async v=>{await api('PUT',`/usuarios/${u.id}`,v);return refrescar(u.id,'Datos guardados.')}})};
 $('nuevopin').onclick=()=>{const u=ficha;if(u.id===yo.id)return cambiarMiPin();ventana({titulo:`PIN nuevo para ${u.nombre}`,texto:'Se cerrarán sus sesiones y tendrá que entrar con el PIN nuevo.',boton:'Poner PIN',campos:[['pin','PIN de 6 cifras',{...PIN,type:'text',autocomplete:'off'}]],
   accion:async v=>{await api('PUT',`/usuarios/${u.id}/pin`,v);return refrescar(u.id,`PIN cambiado. Díselo a ${u.nombre}.`)}})};
+$('nombrar').onclick=async()=>{const u=ficha,b=$('nombrar');b.disabled=true;
+  try{await traer()}catch(x){avisar(x.message);return}finally{b.disabled=false}
+  if(ficha!==u)return;const t=caja.tesorero,poner=t?.id!==u.id,total=euros(caja.total),hay=Number(caja.total)>0;
+  const pasar=!hay?'':poner?t?`${t.nombre} tiene que pasarle a ${u.nombre} los ${total} que guarda.`:`Pásale los ${total} que hay que tener guardados.`:`${u.nombre} tiene que pasarte los ${total} que guarda.`;
+  ventana({titulo:poner?`Nombrar tesorero a ${u.nombre}`:`Quitar de tesorero a ${u.nombre}`,boton:poner?'Nombrar':'Quitar',
+    texto:[poner?t?`Ahora el tesorero es ${t.nombre}: dejará de serlo.`:'Recibirá los Bizum y llevará los monederos de todos. No verá nada más de la administración.':'Los Bizum volverán a ser para el administrador.',pasar,poner&&`Todos los jugadores verán el WhatsApp de ${u.nombre} en «Mi cuenta», para hacerle el Bizum.`].filter(Boolean).join(' '),
+    accion:async()=>{await api('PUT',`/usuarios/${u.id}/tesorero`,{activo:poner,releva_a:poner?t?.id??null:null});await traer().catch(()=>{caja=null});return refrescar(u.id,`${poner?`${u.nombre} es el tesorero.`:`${u.nombre} ya no es el tesorero.`} ${pasar}`.trim())}})};
 function cambiarMiPin(){const vuelta=ficha?.id;ventana({titulo:'Cambiar mi PIN',boton:'Cambiar',campos:[['pin_actual','PIN actual',{...PIN,autocomplete:'current-password'}],['pin_nuevo','PIN nuevo',PIN],['otra','Repite el PIN nuevo',PIN]],
   accion:async v=>{if(v.pin_nuevo!==v.otra)throw new Fallo('Los dos PIN nuevos no coinciden.');await api('POST','/yo/pin',{pin_actual:v.pin_actual,pin_nuevo:v.pin_nuevo});return{texto:'PIN cambiado.',ver:()=>vuelta?verFicha(vuelta):verLista()}}})}
 $('mipin').onclick=cambiarMiPin;

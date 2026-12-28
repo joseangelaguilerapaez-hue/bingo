@@ -15,7 +15,7 @@ from db.modelos import Monedero, MovimientoMonedero, TipoMovimiento, Usuario
 from servicios.errores import ErrorBingo
 
 IMPORTE_MAXIMO = Decimal("99999999.99")
-SOLO_ADMINISTRADOR = {"BIZUM", "RETIRADA", "ANULA_ENTRADA", "ANULA_SALIDA"}
+A_MANO = {"BIZUM", "RETIRADA", "ANULA_ENTRADA", "ANULA_SALIDA"}
 
 
 class ErrorMonedero(ErrorBingo):
@@ -97,21 +97,29 @@ def _importe(valor) -> Decimal:
     return valor.quantize(Decimal("0.01"))
 
 
-def _comprobar_autor(sesion, usuario_id, de_partida: bool):
-    """El dinero lo toca un administrador. El gestor del juego, solo al cancelar una partida."""
-    usuario = None if usuario_id is None else sesion.get(Usuario, usuario_id)
-    if usuario is None or not usuario.activo or not (
-        usuario.es_administrador or de_partida and usuario.gestor_juego
-    ):
-        raise ErrorMonedero("Solo un administrador puede hacer esto.")
+def _comprobar_autor(sesion, usuario_id, monedero_id, de_partida: bool):
+    """
+    El dinero lo tocan el administrador y el tesorero, que no puede con el suyo.
+    El gestor del juego, solo al cancelar una partida.
+    """
+    # Como está ahora mismo: puede haber dejado el cargo hace un momento.
+    usuario = usuario_id and sesion.get(Usuario, usuario_id, populate_existing=True)
+    if usuario and usuario.activo:
+        if usuario.es_administrador or de_partida and usuario.gestor_juego:
+            return
+        if usuario.tesorero and not de_partida:
+            if sesion.get(Monedero, monedero_id).usuario_id == usuario.id:
+                raise ErrorMonedero("Tu propio monedero lo lleva el administrador.")
+            return
+    raise ErrorMonedero("Solo pueden hacerlo el administrador o el tesorero.")
 
 
 def _anotar(
     sesion, monedero_id, tipo, importe, clave: UUID, autor_id, concepto,
     anula_a_id=None, partida_id=None,
 ):
-    if tipo in SOLO_ADMINISTRADOR:
-        _comprobar_autor(sesion, autor_id, partida_id is not None)
+    if tipo in A_MANO:
+        _comprobar_autor(sesion, autor_id, monedero_id, partida_id is not None)
 
     # Bloqueado hasta el final de la transacción: dos operaciones a la vez van en fila.
     monedero = sesion.scalar(
