@@ -1,5 +1,6 @@
 // Pantalla del jugador: comprar cartones, tacharlos con el dedo y cantar.
 'use strict';
+const A_MANO=3,TOPE=100; // a partir de A_MANO, los cartones van siempre en automático (api/servicios/partidas.py)
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
 function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo;$('irmicuenta').hidden=id!=='juego'}
@@ -38,7 +39,7 @@ Juego.pintar=d=>{
   const autos=d.automaticos??[],solos=autos.filter(Boolean).length,todos=mios>0&&solos===mios,x=p?.despistes,q=quedanDespistes(),abiertos=viva||e==='ABIERTA';
   $('cantes').hidden=todos;$('ayudas').hidden=!mios||!abiertos||!d.automaticos;$('automatico').disabled=ocupado||viva&&todos&&!q;
   if(!ocupado){$('automatico').checked=todos;$('automatico').indeterminate=solos>0&&!todos}
-  $('tauto').textContent=!viva||!solos?'Se tachan y se cantan solos':q?'Quitarlo gasta un despiste':'Ya no se puede quitar';
+  $('tauto').textContent=!viva||!autos.slice(0,A_MANO).some(Boolean)?'Se tachan y se cantan solos':q?'Quitarlo gasta un despiste':'Ya no se puede quitar';
   $('despiste').hidden=!viva||todos||!x?.limite;$('despiste').disabled=ocupado||!q;$('despiste').textContent=q?`Me he despistado (${q})`:'Sin más despistes';
   pintarEspera();
   // Lo que ha pasado
@@ -48,9 +49,9 @@ Juego.pintar=d=>{
   $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea,e==='TERMINADA'&&alAcumulado(d)].filter(Boolean).join('\n');
   // Venta
   const abierta=e==='ABIERTA';$('venta').hidden=!abierta;$('nada').hidden=!!p&&!['TERMINADA','CANCELADA'].includes(e);
-  if(abierta){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;const tope=6-mios;cantidad=Math.max(1,Math.min(cantidad,tope));
+  if(abierta){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;const tope=TOPE-mios;cantidad=Math.max(1,Math.min(cantidad,tope));
     $('vinfo').textContent=`Cartón a ${euros(p.precio)}. Van ${cuantos(p.vendidos,'cartón vendido','cartones vendidos')}. El acumulado se gana con bingo en ${p.limite} bolas o menos.`;
-    $('comprar').hidden=!tope;$('vtope').hidden=!!tope;$('vtope').textContent='Ya tienes 6 cartones, el máximo. ¡Suerte!';
+    $('comprar').hidden=!tope;$('vtope').hidden=!!tope;$('vtope').textContent=`No caben más de ${TOPE} cartones por persona. ¡Suerte!`;
     $('cantidad').textContent=cantidad;$('menos').disabled=ocupado||cantidad<=1;$('mas').disabled=ocupado||cantidad>=tope;
     const cuesta=Math.round(p.precio*100)*cantidad,llega=cuesta<=Math.round(d.saldo*100);
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
@@ -84,12 +85,12 @@ function pintarCartones(d,estado){
       for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';continue}
         const b=nodo('button',c[k]);b.type='button';b.dataset.casilla=`${i}-${k}`;b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b);td.append(b)}
       filaCompleta(tr)}
-    const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${i+1} en automático`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
-    caja.append(nodo('p',`Cartón ${i+1}`),l,t);return caja}))}
+    const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${i+1} en automático${i<A_MANO?'':', siempre'}`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
+    caja.append(nodo('p',`Cartón ${i+1}${i<A_MANO?'':' · siempre en automático'}`),l,t);caja.classList.toggle('fijo',i>=A_MANO);return caja}))}
   // El automático de cada cartón, a su izquierda. Los que van solos se ponen al día.
   const viva=enMarcha(),q=quedanDespistes();
   [...$('cartones').children].forEach((caja,i)=>{const si=!!d.automaticos?.[i],a=caja.querySelector('input');caja.classList.toggle('va-solo',si);if(!ocupado)a.checked=si;
-    a.disabled=ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q});
+    a.disabled=i>=A_MANO||ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q});
   if(viva||estado==='TERMINADA')corregir(b=>vaSolo(b));
   ayudarAPescar(p,viva)}
 // Ayuda a la pesca, si se eligió al abrir la partida: parpadea el cartón al que le falta un número y, en verde, la fila donde está.
@@ -112,7 +113,7 @@ const quedanDespistes=()=>{const x=Juego.datos?.partida?.despistes;return x?Math
 // Quitarlo en plena partida gasta un despiste: si no, ponerlo y quitarlo corregiría los cartones gratis.
 // «cual»: un cartón (0, 1, 2…) o, sin él, todos.
 function cambiarAutomatico(casilla,cual){
-  const activo=casilla.checked,q=quedanDespistes(),que=cual===undefined?'en todos los cartones':`en el cartón ${cual+1}`;
+  const activo=casilla.checked,q=quedanDespistes(),que=cual===undefined?!activo&&Juego.datos.cartones.length>A_MANO?`en los ${A_MANO} primeros cartones`:'en todos los cartones':`en el cartón ${cual+1}`;
   if(enMarcha()&&!confirm(!activo?`¿Quitar el automático ${que}? Gasta un despiste. Te ${q>1?'quedan':'queda'} ${q}.`:`¿Poner el automático ${que}? `+(q?'Quitarlo antes de que acabe la partida gasta un despiste.':'No te quedan despistes: no podrás quitarlo hasta que acabe la partida.'))){Juego.pintar(Juego.datos);return}
   accion(()=>Juego.hacer('automatico',{activo,carton:cual}))}
 $('automatico').onchange=e=>cambiarAutomatico(e.target);

@@ -5,7 +5,8 @@ Las reglas las decidió José ese día.
 
 ## 1. Reglas
 
-- **Cartón:** 0,50 € salvo que el administrador lo cambie en esa partida. Máximo 6 por jugador.
+- **Cartón:** 0,50 € salvo que el administrador lo cambie en esa partida. Cada uno compra los que quiera (José, 28-12-2026; hay un
+  tope técnico de 100 por persona, para que un error no llene la base).
 - **Empieza sola:** al abrir la partida se eligen los minutos y todos ven la cuenta atrás. Se compra
   hasta que llega a cero. «+1 minuto» la alarga y «Empezar ya» la adelanta. Si nadie ha comprado,
   se queda abierta sin cuenta atrás.
@@ -20,9 +21,10 @@ Las reglas las decidió José ese día.
 - **Me he despistado:** botón que deja tachado justo lo que ha salido y dice cuántos faltaban y cuántos sobraban (José, 27-12-2026).
   Solo toca lo tachado en ese móvil: no canta. Cada jugador tiene un número por partida (3 si no se cambia al abrirla; con 0 no hay botón).
   Los cuenta el servidor (tabla `despistes`, migración `0009`). Si estaba todo bien, no gasta.
-- **Automático:** se elige cartón a cartón, con la casilla de su izquierda, o todos con la de arriba (José, 27-12-2026). Así, con 6, se
-  pueden dejar los 3 últimos solos y jugar a mano los 3 primeros. Un cartón en automático se tacha solo y canta el servidor, aunque el
-  móvil esté apagado (`cartones.automatico`, migración `0009`). Vale para esa partida: en la siguiente, los cartones empiezan a mano.
+- **Automático:** se elige cartón a cartón, con la casilla de su izquierda, o todos con la de arriba (José, 27-12-2026). A mano se
+  juegan como mucho los 3 primeros, que son los que caben en la pantalla: del cuarto en adelante van siempre en automático y no se puede
+  quitar (José, 28-12-2026). Un cartón en automático se tacha solo y canta el servidor, aunque el
+  móvil esté apagado (`cartones.automatico`, migración `0009`). Vale para esa partida: en la siguiente, los 3 primeros empiezan a mano.
   Canta justo antes de sacar el número siguiente, para que se oiga entero el último, o en cuanto otro canta lo mismo. A partir de ahí,
   las reglas de siempre: gana la bola más temprana. El cante es del jugador: como al pulsar el botón, valen todos sus cartones.
   Antes de empezar se pone y se quita gratis. Con la partida en marcha, quitarlo gasta siempre un despiste (uno por pulsación, sean uno

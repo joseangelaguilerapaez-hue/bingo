@@ -164,6 +164,7 @@ def test_el_ejemplo_de_los_20_euros(mesa):
     partida = abrir(s, admin)
     for u in gente:
         comprar(s, partida, u, 4, A if u == gente[0] else None)
+    s.execute(text("UPDATE cartones SET automatico = false"))  # aquí solo canta quien se dice
     antes = p.acumulado(s)
     p.empezar(s, partida.id)
     salen(s, partida, [1, 10, 20, 30, 40])
@@ -359,8 +360,8 @@ def test_comprar(mesa):
     with pytest.raises(ErrorBingo, match="anterior sí se guardó"):
         p.comprar(s, partida.id, ana, 1, clave)
     s.rollback()
-    with pytest.raises(ErrorBingo, match="6 cartones como máximo"):
-        p.comprar(s, partida.id, ana, 3, uuid4())
+    with pytest.raises(ErrorBingo, match="No caben más de 100"):
+        p.comprar(s, partida.id, ana, 97, uuid4())
     s.rollback()
     p.comprar(s, partida.id, ana, 2, uuid4())
     with pytest.raises(ErrorBingo, match="saldo suficiente"):
@@ -522,7 +523,7 @@ def test_a_la_vez(motor, mesa):
     with ThreadPoolExecutor(8) as hilos:
         list(hilos.map(en_su_sesion(lambda o, i: p.comprar(o, pid, gente[i % 6], 2, uuid4())), range(30)))
         s.expire_all()
-        assert all(len(p.cartones_de(s, partida.id, u)) == 6 for u in gente)
+        assert all(len(p.cartones_de(s, partida.id, u)) == 10 for u in gente)
         p.empezar(s, partida.id)
         s.commit()
         list(hilos.map(en_su_sesion(lambda o, _: p.sacar_bola(o, pid, 1)), range(8)))
@@ -808,6 +809,34 @@ def test_quitar_el_automatico_gasta_un_despiste(mesa):
     for quien, cual in ((ana, 3), (mirona, None), (mirona, 0)):
         with pytest.raises(ErrorBingo, match="No tienes ese cartón"):
             p.poner_automatico(s, partida.id, quien, True, cual)
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+
+
+def test_del_cuarto_en_adelante_siempre_solos(mesa):
+    s, admin, jugador = mesa
+    ana = jugador()
+    partida = abrir(s, admin)
+    mira = lambda: p.situacion(s, s.get(Usuario, ana))["automaticos"]
+    comprar(s, partida, ana, 2)
+    assert mira() == [False] * 2
+    comprar(s, partida, ana, 10)  # también si se compran en varias veces
+    assert mira() == [False] * 3 + [True] * 9
+    pone = lambda si, cual=None: (p.poner_automatico(s, partida.id, ana, si, cual), s.commit())
+    with pytest.raises(ErrorBingo, match="Del cartón 4 en adelante"):
+        pone(False, 3)
+    s.rollback()
+    pone(True)
+    assert mira() == [True] * 12
+    pone(False)
+    assert mira() == [False] * 3 + [True] * 9
+    p.empezar(s, partida.id)
+    s.commit()
+    pone(False)
+    assert p.situacion(s, s.get(Usuario, ana))["partida"]["despistes"]["usados"] == 0, "no había nada que quitar"
+    with pytest.raises(ErrorBingo, match="Del cartón 4 en adelante"):
+        pone(False, 11)
+    s.rollback()
     p.cancelar(s, partida.id, admin)
     s.commit()
 

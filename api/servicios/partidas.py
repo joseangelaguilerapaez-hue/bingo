@@ -28,7 +28,10 @@ from servicios.mensajes import pendientes
 from servicios.motes import de_estas_bolas
 
 MADRID = ZoneInfo("Europe/Madrid")
-MAXIMO_CARTONES = 6
+# Los que caben a la vez en la pantalla del móvil. Del siguiente en adelante, siempre en automático.
+A_MANO = 3
+# No es una regla del juego: solo evita que un error llene la base.
+MAXIMO_CARTONES = 100
 EN_MARCHA = ("EN_JUEGO", "PARADA", "ESPERA")
 ACABADAS = ("TERMINADA", "CANCELADA")
 CENTIMO = Decimal("0.01")
@@ -208,7 +211,7 @@ def comprar(sesion, partida_id, usuario_id: int, cantidad: int, clave: UUID) -> 
         raise ErrorBingo("Ya no se venden cartones para esta partida.")
     tiene = len(cartones_de(sesion, partida.id, usuario_id))
     if not 1 <= cantidad <= MAXIMO_CARTONES - tiene:
-        raise ErrorBingo(f"Puedes tener {MAXIMO_CARTONES} cartones como máximo.")
+        raise ErrorBingo(f"No caben más de {MAXIMO_CARTONES} cartones por persona.")
     movimiento = m.cobrar_cartones(
         sesion, _monedero_id(sesion, usuario_id), partida.precio_carton * cantidad, clave,
         f"{partida.codigo}: {cantidad} {'cartón' if cantidad == 1 else 'cartones'}",
@@ -220,13 +223,13 @@ def comprar(sesion, partida_id, usuario_id: int, cantidad: int, clave: UUID) -> 
             select(Carton.casillas).where(Carton.partida_id == partida.id)
         )
     }
-    for _ in range(cantidad):
+    for numero in range(tiene, tiene + cantidad):
         while tuple(casillas := generar_carton()) in vendidos:
             pass
         vendidos.add(tuple(casillas))
         sesion.add(Carton(
             partida_id=partida.id, usuario_id=usuario_id, movimiento_id=movimiento.id,
-            casillas=casillas,
+            casillas=casillas, automatico=numero >= A_MANO,
         ))
     sesion.flush()
 
@@ -383,6 +386,7 @@ def poner_automatico(
     """
     Pone o quita el automático de un cartón (0, 1, 2… en el orden de compra) o de todos.
 
+    Solo se quita en los «A_MANO» primeros: los demás van siempre solos.
     Quitarlo durante la partida gasta un despiste, sean uno o todos, porque los deja bien
     tachados. Si no le quedan, siguen en automático hasta que acabe.
     """
@@ -394,6 +398,10 @@ def poner_automatico(
         cartones = cartones[cual:cual + 1]
     if not cartones:
         raise ErrorBingo("No tienes ese cartón en esta partida.")
+    if not activo:
+        if cual is not None and cual >= A_MANO:
+            raise ErrorBingo(f"Del cartón {A_MANO + 1} en adelante van siempre en automático.")
+        cartones = cartones[:A_MANO]
     cambian = [c for c in cartones if c.automatico != activo]
     if not cambian:
         return  # la misma pulsación, repetida

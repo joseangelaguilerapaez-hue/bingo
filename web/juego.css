@@ -43,6 +43,7 @@
 .solo span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;font-weight:600}
 .va-solo .solo{background:var(--oro);color:var(--tinta)}
 .va-solo .carton button{cursor:default}
+.fijo .solo{cursor:default}
 .carton td{padding:0}
 .carton td button{display:block;width:100%;min-height:44px;padding:0;text-align:center;font-weight:700;font-size:18px;background:#fff;color:var(--tinta);border-radius:5px;font-variant-numeric:tabular-nums;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .carton [aria-pressed=true]{background:linear-gradient(to top left,transparent 47%,var(--rojo) 47% 53%,transparent 53%),var(--oro)}
