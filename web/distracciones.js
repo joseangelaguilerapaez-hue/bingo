@@ -19,7 +19,8 @@ const Distracciones=(()=>{
     {id:'primavera',nombre:'Alergia y estornudo'},{id:'melon',nombre:'Melón con mal genio'},{id:'nochebuena',nombre:'Papá Noel atascado'},{id:'arbol',nombre:'Árbol con calambre'},{id:'pollos',nombre:'Pollos asados bailando'},
     {id:'pajarita',nombre:'Pajarita con mal genio'},{id:'alicante',nombre:'Turista y sombrilla'},{id:'portero',nombre:'Portero y llaves'},{id:'leon',nombre:'León sin dentadura'},{id:'tiovivo',nombre:'Caballos de tiovivo'},
     {id:'bomba',nombre:'Bomba con flor'},{id:'velas',nombre:'Tarta y extintor'},{id:'garrote',nombre:'Cavernícola y garrote'},{id:'fuego',nombre:'Bombero y salchicha'},{id:'vampiro',nombre:'Vampiro y picante'},
-    {id:'navaja',nombre:'Navaja y jamón'},{id:'cola',nombre:'Perro y su cola'},{id:'mantel',nombre:'Toro flamenco'},{id:'campana',nombre:'Monaguillo y campana'},{id:'carbon',nombre:'Minero y topo'}];
+    {id:'navaja',nombre:'Navaja y jamón'},{id:'cola',nombre:'Perro y su cola'},{id:'mantel',nombre:'Toro flamenco'},{id:'campana',nombre:'Monaguillo y campana'},{id:'carbon',nombre:'Minero y topo'},
+    {id:'estrella',nombre:'Estrella fugaz y chichón'},{id:'corona',nombre:'Rey y corona grande'},{id:'tacones',nombre:'Tacones y rata'},{id:'tambor',nombre:'Tambor y vecino'},{id:'chistera',nombre:'Mago y conejo'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
