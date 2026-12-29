@@ -18,6 +18,8 @@ const mirar=async()=>{const p=await abre();for(let id;id=cola.shift();){
 await Promise.all(Array.from({length:4},mirar));ok(total>0&&hechos===total,'miradas todas: '+total);
 await p.evaluate(()=>Distracciones.lanzar('no-existe'));ok(await capas()===0,'una que no existe no hace nada');
 const q=await abre({reducedMotion:'reduce'});await q.evaluate(()=>Distracciones.lanzar('patos'));await q.waitForTimeout(300);
+{const c=await abre(),medios=[];for(const[w,h]of[[390,844],[360,640],[1280,800],[740,340]]){await c.setViewportSize({width:w,height:h});await c.evaluate(()=>Distracciones.lanzar('abuelo'));await c.waitForTimeout(700);
+  const r=await c.evaluate(()=>{const r=document.querySelector('#distraccion').firstChild.getBoundingClientRect();return[r.top,r.bottom,(r.top+r.bottom)/2/innerHeight]});medios.push(+r[2].toFixed(2));ok(r[0]>=0&&r[1]<=h&&Math.abs(r[2]-.5)<.08,`centrada en ${w}×${h}: ${r[2].toFixed(2)}`)}await c.close()}
 ok(await q.locator('#distraccion').count()===0,'con «reducir movimiento» no sale');
 await b.close()})().catch(e=>{console.log('ROTO',e.message);process.exit(1)});
 // ===== FIN DEL ARCHIVO pruebas/distracciones.js =====

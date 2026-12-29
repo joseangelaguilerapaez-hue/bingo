@@ -35,7 +35,9 @@ const Distracciones=(()=>{
       t+=Math.max(0,Math.min(.05,(h-antes)/1000));antes=h;
       const ancho=capa.clientWidth,alto=capa.clientHeight,k=Math.max(.38,Math.min(.9,ancho/800)),d=dibujos[id](t,ancho/k);
       if(d.fin){limpiar();return}
-      capa.innerHTML=`<g transform="translate(0 ${alto-10}) scale(${k})">${d.svg}</g>`;requestAnimationFrame(cuadro)};
+      // Centrado: el dibujo mide unos 300. Lo que queda por debajo del suelo se corta, porque algunos entran o se esconden por ahí.
+      const suelo=Math.min(alto-10,Math.round(alto/2+160*k));capa.style.clipPath=`inset(0 0 ${alto-suelo-10}px 0)`;
+      capa.innerHTML=`<g transform="translate(0 ${suelo}) scale(${k})">${d.svg}</g>`;requestAnimationFrame(cuadro)};
     requestAnimationFrame(cuadro)}
 
   // En la partida: sale al acabar la voz de su bola o, si esta pantalla está en silencio, un rato después de aparecer.
