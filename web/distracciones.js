@@ -11,7 +11,8 @@ const Distracciones=(()=>{
     {id:'cama',nombre:'Cama a saltos'},{id:'casita',nombre:'Gato en su casita'},{id:'abuelo',nombre:'Abuelo con bastón'},
     {id:'saco',nombre:'Viejo en el saco'},
     {id:'monjas',nombre:'Monjas a la carrera'},{id:'embarazadas',nombre:'Barrigas que chocan'},
-    {id:'mierda',nombre:'Pisotón y patinazo'},{id:'toro',nombre:'Torero y toro'},{id:'abuela',nombre:'Abuela en moto'}];
+    {id:'mierda',nombre:'Pisotón y patinazo'},{id:'toro',nombre:'Torero y toro'},{id:'abuela',nombre:'Abuela en moto'},
+    {id:'cactus',nombre:'Cactus y globo'},{id:'corazon',nombre:'Corazón enamorado'},{id:'pipa',nombre:'Detective con pipa'},{id:'dama',nombre:'Dama con perrito'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){

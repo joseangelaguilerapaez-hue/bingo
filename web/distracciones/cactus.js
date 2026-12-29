@@ -1,0 +1,37 @@
+// Distracción «cactus»: un cactus y un globo se encuentran, se gustan y se dan un abrazo. Con lo que pinchan las espinas…
+// Lo carga distracciones.js.
+'use strict';
+{
+// ANDAR: lo que avanza por segundo. PUM: cuándo revienta, desde que se encuentran. SIGUE: cuándo echa a andar otra vez.
+const ANDAR=135,PUM=2.1,SIGUE=4,INICIO=-110,f=n=>n.toFixed(1),lim=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),suave=x=>(x=lim(x),x*x*(3-2*x)),B='#2b0a10',VERDE='#5fae5a',VERDE2='#3f8644',CLARO='#93d184',GLOBO='#ffd23f';
+const trazo=(d,c,w)=>`<path d="${d}" stroke="${B}" stroke-width="${w+10}"/><path d="${d}" stroke="${c}" stroke-width="${w}"/>`;
+const corazon=(x,y,g,o)=>`<path d="M0 8 Q-22 -8 -12 -19 Q-3 -25 0 -13 Q3 -25 12 -19 Q22 -8 0 8Z" transform="translate(${f(x)} ${f(y)}) scale(${f(g)})" fill="#ff7eb0" stroke="${B}" stroke-width="4" opacity="${f(o)}"/>`;
+const pua=(x,y,a)=>`<path d="M${x} ${y} l0 -13 M${x} ${y} l-8 -10 M${x} ${y} l8 -10" transform="rotate(${a} ${x} ${y})" stroke="#fff8dc" stroke-width="3.5"/>`;
+function globo(x,y,t,mira,feliz){
+  const v=5*Math.sin(t*3);
+  return`<g transform="translate(${f(x)} ${f(y)}) rotate(${f(v)})"><path d="M0 62 Q${f(16*Math.sin(t*4))} 92 0 120 T${f(9*Math.sin(t*4+1))} 172" stroke="${B}" stroke-width="7"/><path d="M0 62 Q${f(16*Math.sin(t*4))} 92 0 120 T${f(9*Math.sin(t*4+1))} 172" stroke="#fff" stroke-width="3"/><path d="M-9 66 L0 52 L9 66Z" fill="${GLOBO}" stroke="${B}" stroke-width="5"/><path d="M0 56 Q-54 22 -52 -18 Q-46 -66 0 -66 Q46 -66 52 -18 Q54 22 0 56Z" fill="${GLOBO}" stroke="${B}" stroke-width="5.5"/><path d="M-34 -20 Q-32 -44 -12 -51" stroke="#fff6cf" stroke-width="8"/>
+ ${[-24,6].map(k=>feliz?`<path d="M${k-8} -6 q8 -11 16 0" stroke="${B}" stroke-width="5"/>`:`<ellipse cx="${k}" cy="-9" rx="9" ry="11" fill="#fff" stroke="${B}" stroke-width="4"/><circle cx="${f(k+mira*4)}" cy="-8" r="4.5" fill="${B}"/>`).join('')}<path d="M-20 13 q11 11 22 0" stroke="${B}" stroke-width="5"/><circle cx="-38" cy="8" r="6.5" fill="#f08a4b"/><circle cx="20" cy="8" r="6.5" fill="#f08a4b"/></g>`}
+Distracciones.dibujos.cactus=(t,ancho)=>{
+  const xc=ancho/2-75,v=Math.max(ANDAR,(xc-INICIO)/6),t1=(xc-INICIO)/v,d=t-t1,p=d-PUM,s=d-SIGUE,anda=d<0||s>0,vs=Math.max(150,v);
+  const x=d<0?INICIO+v*t:s<0?xc+22*suave((d-1.35)/.65)*(1-suave((p-.9)/.5)):xc+vs*s,ph=(d<0?d*v:s>0?s*vs:0)/104*Math.PI*2+1.57,c=Math.cos(ph),sn=Math.sin(ph);
+  const abraza=suave((d-.95)/.4)*(1-suave((p-1)/.5)),roto=p>=0,triste=suave((p-.9)/.4),brinca=roto&&p<.3?-26*Math.sin(Math.PI*p/.3):0;
+  const pie=(c,s)=>[anda?26*c:0,anda?-14*Math.max(0,-s):0],pierna=(hx,[X,Y])=>`${trazo(`M${hx} -44 L${f(hx+X)} ${f(Y-14)}`,VERDE2,15)}<path d="M${f(hx+X-15)} ${f(Y)} L${f(hx+X-14)} ${f(Y-22)} L${f(hx+X+7)} ${f(Y-22)} Q${f(hx+X+28)} ${f(Y-16)} ${f(hx+X+28)} ${f(Y)}Z" fill="#c98440" stroke="${B}" stroke-width="5"/>`;
+  // Brazos: hacia arriba, como todo cactus; hacia delante, para abrazar.
+  const b1=abraza>0?`M34 -112 Q${f(70+20*abraza)} -104 ${f(78+34*abraza)} ${f(-160+26*abraza)}`:triste>0?`M34 -112 Q${f(74-12*triste)} -104 ${f(78-10*triste)} ${f(-160+88*triste)}`:'M34 -112 Q74 -104 78 -160',b2=triste>0?`M-34 -130 Q${f(-74+12*triste)} -120 ${f(-78+10*triste)} ${f(-184+100*triste)}`:`M-34 -130 Q-74 -120 ${f(-78+150*abraza*.12)} -184`;
+  const mira=d<0?1:roto?(p<.8?0:0):1.2,yg=-152+9*Math.sin(t*2.4),e=Math.min(1,t/t1),xg=ancho+130+(xc+158-ancho-130)*(1-(1-e)*(1-e))-6*suave((d-1.35)/.65);
+  const amor=d>.35&&!roto?[0,1,2,3].map(k=>{const q=(d*.8+k*.25)%1;return corazon(xc+74+(k%2?26:-22)*(1+q),-235-85*q,.7+.5*q,lim(q*6)*(1-q)*lim((d-.35)*4))}).join(''):'';
+  const trozos=roto&&p<1.3?[0,1,2,3,4,5,6,7,8].map(k=>{const a=k*.7,V=230+50*(k%3);return`<path d="M-13 -9 Q4 -18 14 -5 Q7 10 -7 11Z" transform="translate(${f(xg+Math.cos(a)*V*p)} ${f(Math.min(-6,yg+Math.sin(a)*V*p+330*p*p))}) rotate(${f(p*400+k*50)})" fill="${GLOBO}" stroke="${B}" stroke-width="4" opacity="${f(lim((1.3-p)*4))}"/>`}).join(''):'';
+  const pum=roto&&p<.85?`<g transform="translate(${f(xg)} ${f(yg)}) scale(${f(.4+.7*lim(p*12))})" opacity="${f(lim((.85-p)*5))}"><path d="${Array.from({length:20},(_,k)=>{const r=k%2?62:104,a=k*Math.PI/10;return`${k?'L':'M'}${f(r*Math.cos(a))} ${f(r*Math.sin(a))}`}).join(' ')}Z" fill="#fff" stroke="${B}" stroke-width="6"/><text y="19" font-size="56" font-weight="800" text-anchor="middle" fill="${GLOBO}" stroke="${B}" stroke-width="10" paint-order="stroke">¡PUM!</text></g>`:'';
+  const cuerda=roto?(()=>{const X=x+(triste>0?78-10*triste:78+34*abraza)+8,Y=(triste>0?-160+88*triste:-160+26*abraza)-4;return`<path d="M${f(X)} ${f(Y)} Q${f(X+22-14*triste)} ${f(Y+20)} ${f(X+10-22*triste)} ${f(Math.min(-4,Y+54))} T${f(X-6-46*triste)} ${f(Math.min(-3,Y+108))}" stroke="${B}" stroke-width="7"/><path d="M${f(X)} ${f(Y)} Q${f(X+22-14*triste)} ${f(Y+20)} ${f(X+10-22*triste)} ${f(Math.min(-4,Y+54))} T${f(X-6-46*triste)} ${f(Math.min(-3,Y+108))}" stroke="#fff" stroke-width="3"/>`})():'';
+  const q=(t*1.1)%1,lagrima=triste>.5?`<path d="M0 -9 Q9 4 0 8 Q-9 4 0 -9Z" transform="translate(${f(32+6*q)} ${f(-186+92*q)})" fill="#8fd3ff" stroke="${B}" stroke-width="3.5" opacity="${f(lim((1-q)*4))}"/>`:'';
+  const ojo=k=>roto&&triste<=.5?`<circle cx="${k}" cy="-198" r="13" fill="#fff" stroke="${B}" stroke-width="4.5"/><circle cx="${k}" cy="-198" r="3.5" fill="${B}"/>`:abraza>.6?`<path d="M${k-9} -194 q9 -13 18 0" stroke="${B}" stroke-width="5.5"/>`:`<ellipse cx="${k}" cy="-198" rx="10.5" ry="12.5" fill="#fff" stroke="${B}" stroke-width="4.5"/><circle cx="${f(k+(triste>.5?0:mira*4))}" cy="${triste>.5?-192:-197}" r="5" fill="${B}"/>${triste>.5?`<path d="M${k-11} ${k<10?-207:-217} L${k+11} ${k<10?-217:-207}" stroke="${B}" stroke-width="5"/>`:''}`;
+  return{fin:s>0&&x-130>ancho,svg:`<g stroke-linecap="round" stroke-linejoin="round" fill="none"><ellipse cx="${f(x+4)}" cy="0" rx="62" ry="9" fill="#000" opacity=".3"/>${!roto?globo(xg,yg,t,-1,abraza>.6):''}
+ <g transform="translate(${f(x)} ${f(brinca)})">${pierna(-18,pie(-c,-sn))}${pierna(18,pie(c,sn))}<g transform="translate(0 ${f(anda?-3*Math.abs(sn):0)}) rotate(${f(anda?2.5*c:4*abraza)} 0 -50)">${trazo(b2,VERDE,30)}
+ <path d="M-46 -48 Q-54 -120 -46 -204 Q-38 -256 0 -258 Q40 -256 47 -204 Q55 -120 47 -48 Q0 -34 -46 -48Z" fill="${VERDE}" stroke="${B}" stroke-width="6"/><path d="M-22 -52 Q-27 -130 -20 -160 M2 -48 L2 -150 M27 -52 Q31 -130 26 -158 M-20 -236 Q-10 -248 -4 -249" stroke="${VERDE2}" stroke-width="5"/><path d="M-38 -72 Q-44 -140 -37 -200" stroke="${CLARO}" stroke-width="7"/>
+ ${pua(-10,-84,-10)}${pua(14,-112,12)}${pua(36,-76,20)}${pua(-34,-140,-30)}${pua(-46,-190,-80)}${pua(47,-216,75)}${pua(-24,-240,-40)}${pua(38,-140,30)}${pua(-49,-96,-85)}${pua(49,-60,85)}
+ ${[0,72,144,216,288].map(a=>`<ellipse cx="0" cy="-15" rx="9" ry="14" transform="translate(4 ${f(-262+triste*4)}) rotate(${a+triste*18})" fill="#ff5fa2" stroke="${B}" stroke-width="4"/>`).join('')}<circle cx="4" cy="-262" r="8" fill="${GLOBO}" stroke="${B}" stroke-width="4"/>
+ ${ojo(-4)}${ojo(25)}<circle cx="-20" cy="-176" r="8" fill="#ff7eb0" opacity=".75"/><circle cx="40" cy="-176" r="6.5" fill="#ff7eb0" opacity=".75"/>${roto&&triste<=.5?`<ellipse cx="11" cy="-168" rx="7" ry="9" fill="${B}"/>`:triste>.5?`<path d="M0 -166 q11 -11 22 0" stroke="${B}" stroke-width="5"/>`:`<path d="M0 -174 q11 12 22 0" stroke="${B}" stroke-width="5"/>`}
+ ${trazo(b1,VERDE,30)}${lagrima}</g></g>${amor}${trozos}${cuerda}${pum}</g>`}};
+}
+
+// ===== FIN DEL ARCHIVO web/distracciones/cactus.js =====
