@@ -1,0 +1,35 @@
+// Distracción «pipa»: un detective sigue unas huellas con su lupa y su pipa, que echa pompas. Al pararse a pensar, sale una
+// tan grande que se lo lleva volando. Lo carga distracciones.js.
+'use strict';
+{
+// ANDAR: lo que avanza por segundo. SOPLA y HINCHA: cuándo empieza la pompa, desde que se para, y lo que tarda en crecer.
+const ANDAR=125,SOPLA=1.1,HINCHA=1.7,INICIO=-130,f=n=>n.toFixed(1),lim=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),suave=x=>(x=lim(x),x*x*(3-2*x)),B='#2b0a10',PIEL='#f8cba8',GABAN='#d9b57c',GABAN2='#b58d50',ORO='#ffd23f';
+const trazo=(d,c,w)=>`<path d="${d}" stroke="${B}" stroke-width="${w+9}"/><path d="${d}" stroke="${c}" stroke-width="${w}"/>`;
+const pompa=(x,y,r,o=1)=>`<g opacity="${f(o)}"><circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" fill="#bfe9ff" fill-opacity=".45" stroke="${B}" stroke-width="${f(Math.min(6,2+r*.07))}"/><circle cx="${f(x)}" cy="${f(y)}" r="${f(r*.88)}" stroke="#ffc4ee" stroke-width="${f(r*.07)}" opacity=".9"/><path d="M${f(x-r*.62)} ${f(y-r*.12)} Q${f(x-r*.56)} ${f(y-r*.52)} ${f(x-r*.2)} ${f(y-r*.64)}" stroke="#fff" stroke-width="${f(r*.13)}"/></g>`;
+const pierna=(hx,[X,Y,a])=>`${trazo(`M${hx} -84 Q${f(hx+X/2+13)} -44 ${f(hx+X)} ${f(Y-15)}`,'#6f86b5',19)}<g transform="translate(${f(hx+X)} ${f(Y)}) rotate(${f(a)})"><path d="M-15 0 L-14 -18 Q2 -26 9 -15 Q31 -15 32 0Z" fill="#8a4b2a" stroke="${B}" stroke-width="5"/></g>`;
+Distracciones.dibujos.pipa=(t,ancho)=>{
+  const xc=ancho*.42,v=Math.max(ANDAR,(xc-INICIO)/6),t1=(xc-INICIO)/v,d=t-t1,h=d-SOPLA,g=h-HINCHA,anda=d<0,vuela=g>0;
+  const ph=d*v/108*Math.PI*2,c=Math.cos(ph),s=Math.sin(ph),recto=suave(d/.4),V=Math.max(190,ancho/5);
+  const x=anda?INICIO+v*t:xc+(vuela?V*Math.max(0,g-.25)*lim((g-.25)*.9):0),y=vuela?-215*suave(g/2.2)-14*Math.sin(g*3.2)*lim(g):0,r=h>0?10+94*suave(h/HINCHA):0,patalea=vuela?1:0;
+  const pie=(c,s,k)=>anda?[27*c,-15*Math.max(0,-s),0]:vuela?[24*Math.sin(t*13+k),-8-10*Math.abs(Math.cos(t*13+k)),20*Math.sin(t*13+k)]:[k?10:-6,0,0];
+  // Agachado sobre las huellas; al pararse se endereza. El balanceo, cuando cuelga de la pompa.
+  const dobla=26*(1-recto)+(vuela?5*Math.sin(t*3):0),aprieta=h>0&&!vuela;
+  const lupa=recto<1||!vuela?[78-22*recto,-34+4*recto]:[62+18*Math.sin(t*11),-96+14*Math.cos(t*13)];
+  const huellas=Array.from({length:Math.ceil(ancho/54)+1},(_,k)=>{const X=k*54+20;return X<x+70&&!(X>x-26)||X<-20?'':`<g transform="translate(${X} ${k%2?-3:3})" opacity="${f(.55*suave(t/.4)*(vuela?lim(1.6-g):1))}"><ellipse rx="13" ry="5" fill="${B}"/><ellipse cx="-20" rx="6" ry="4" fill="${B}"/></g>`}).join('');
+  const pip=`<path d="M36 -9 Q58 0 62 -4" stroke="${B}" stroke-width="13"/><path d="M36 -9 Q58 0 62 -4" stroke="#4a3a42" stroke-width="5"/><path d="M54 -28 L86 -28 Q88 6 70 6 Q52 6 54 -28Z" fill="#a85a2c" stroke="${B}" stroke-width="5"/><path d="M61 -18 Q61 -4 67 -2" stroke="#e09a5e" stroke-width="5"/><ellipse cx="70" cy="-28" rx="16" ry="5" fill="#4a2410" stroke="${B}" stroke-width="4"/>`;
+  const suyo=k=>`<ellipse cx="${k}" cy="-32" rx="${vuela?11:9.5}" ry="${vuela?12:10.5}" fill="#fff" stroke="${B}" stroke-width="4"/><circle cx="${f(k+(vuela?0:4*(1-recto)+2))}" cy="${f(vuela?-27:-29-7*recto)}" r="4.2" fill="${B}"/>`;
+  // La boca de la pipa, para colocar las pompas: mismo giro que el cuerpo.
+  const rad=dobla*Math.PI/180,hx=8,hy=-128,gira=(X,Y)=>[x+X*Math.cos(rad)-Y*Math.sin(rad),y-86+X*Math.sin(rad)+Y*Math.cos(rad)],bp=gira(hx+70,hy-30);
+  const chicas=!vuela&&h<.1?[0,1,2,3].map(k=>{const q=(t*.7+k/4)%1;return pompa(bp[0]-(anda?v*q*.9:0)+12*Math.sin(q*9+k),bp[1]-12-115*q,5+8*q,lim(q*8)*lim((1-q)*5))}).join(''):'';
+  const letra=(X,Y,s,n,o)=>`<text x="${f(X)}" y="${f(Y)}" font-size="${n}" font-weight="800" text-anchor="middle" fill="${ORO}" stroke="${B}" stroke-width="9" paint-order="stroke" opacity="${f(lim(o))}">${s}</text>`;
+  return{fin:vuela&&x-170>ancho,svg:`<g stroke-linecap="round" stroke-linejoin="round" fill="none">${huellas}<ellipse cx="${f(x+4)}" cy="0" rx="${f(54+y*.12)}" ry="8" fill="#000" opacity=".3"/>
+ <g transform="translate(${f(x)} ${f(y+(anda?-3*Math.abs(s):0))})">${pierna(-10,pie(-c,-s,0))}${pierna(8,pie(c,s,1.7))}<g transform="translate(0 -86) rotate(${f(dobla)})">
+ ${trazo(vuela?`M-8 -76 Q-60 -70 ${f(-62+10*Math.sin(t*14))} ${f(-116+12*Math.cos(t*12))}`:'M-14 -76 Q-62 -44 -36 -14',GABAN2,19)}${vuela?`<circle cx="${f(-62+10*Math.sin(t*14))}" cy="${f(-120+12*Math.cos(t*12))}" r="11" fill="${PIEL}" stroke="${B}" stroke-width="4.5"/>`:''}
+ <path d="M-26 -84 Q0 -96 24 -82 Q36 -34 40 ${f(32-6*patalea)} Q2 ${f(44+8*Math.sin(t*9)*patalea)} -40 ${f(32+6*patalea)} Q-36 -36 -26 -84Z" fill="${GABAN}" stroke="${B}" stroke-width="5.5"/><path d="M-32 -14 L34 -14" stroke="${GABAN2}" stroke-width="11"/><rect x="6" y="-22" width="16" height="16" rx="3" fill="${ORO}" stroke="${B}" stroke-width="3.5"/><path d="M14 -6 L16 34 M12 -82 L14 -24" stroke="${GABAN2}" stroke-width="4.5"/><circle cx="22" cy="-54" r="4" fill="${B}"/><circle cx="25" cy="-36" r="4" fill="${B}"/><path d="M-26 -84 L-6 -62 L6 -88 L20 -62 L28 -84 Q0 -100 -26 -84Z" fill="${GABAN2}" stroke="${B}" stroke-width="4.5"/>
+ <g transform="translate(${hx} ${hy+30}) rotate(${f(vuela?-10:-8*recto)} -4 0)"><path d="M-30 -26 Q-32 -62 4 -62 Q38 -61 36 -26 Q34 6 6 7 Q-27 5 -30 -26Z" fill="${PIEL}" stroke="${B}" stroke-width="5"/><path d="M-31 -38 Q-34 -14 -22 -10 Q-16 -24 -16 -44Z" fill="#8a4b2a" stroke="${B}" stroke-width="4"/><circle cx="-15" cy="-20" r="7.5" fill="${PIEL}" stroke="${B}" stroke-width="4"/>${suyo(7)}${suyo(28)}<path d="M17 -26 Q42 -24 36 -11 Q26 -6 14 -12" fill="#ea9a80" stroke="${B}" stroke-width="4"/>${aprieta?`<circle cx="6" cy="-9" r="${f(9+3*suave(h))}" fill="#f7a48c" stroke="${B}" stroke-width="3.5"/>`:''}
+ ${pip}<path d="M-34 -46 Q-34 -92 4 -92 Q42 -92 42 -48 Q4 -58 -34 -46Z" fill="#6cc08b" stroke="${B}" stroke-width="5"/><path d="M36 -56 Q62 -52 64 -40 Q48 -42 34 -46Z M-28 -56 Q-52 -50 -54 -34 Q-40 -38 -28 -44Z" fill="#4a9a68" stroke="${B}" stroke-width="5"/><path d="M-12 -90 Q-18 -70 -14 -54 M20 -90 Q26 -70 22 -54 M-30 -72 Q4 -80 39 -72" stroke="#3f8658" stroke-width="4"/><circle cx="4" cy="-93" r="6" fill="${ORO}" stroke="${B}" stroke-width="4"/></g>
+ ${trazo(`M8 -74 Q30 -44 ${f(lupa[0]-10)} ${f(lupa[1])}`,GABAN,19)}<g transform="translate(${f(lupa[0])} ${f(lupa[1])}) rotate(${f(-dobla*.5+18)})"><path d="M0 0 L20 6" stroke="${B}" stroke-width="16"/><path d="M0 0 L20 6" stroke="#a85a2c" stroke-width="7"/><circle cx="46" cy="14" r="25" fill="#dff4ff" fill-opacity=".7" stroke="${B}" stroke-width="12"/><circle cx="46" cy="14" r="25" stroke="${ORO}" stroke-width="5"/><path d="M33 8 Q36 -2 46 -3" stroke="#fff" stroke-width="5"/></g><circle cx="${f(lupa[0]-3)}" cy="${f(lupa[1])}" r="11.5" fill="${PIEL}" stroke="${B}" stroke-width="4.5"/></g></g>
+ ${chicas}${r?pompa(bp[0],bp[1]-r+4,r*(1+(vuela?.025*Math.sin(t*9):0))):''}${d>.15&&h<.35?letra(x-10,-300,'Mmm…',46,Math.min((d-.15)*6,(.35-h)*4)):''}${vuela&&g<1.6?letra(x-70,y-300,'¡Eeeeh!',48,Math.min((g-.1)*6,(1.6-g)*4)):''}</g>`}};
+}
+
+// ===== FIN DEL ARCHIVO web/distracciones/pipa.js =====
