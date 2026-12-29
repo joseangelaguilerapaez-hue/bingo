@@ -2,43 +2,48 @@
 // El móvil graba en su formato; aquí se recorta el silencio, se iguala el volumen y se manda como WAV.
 'use strict';
 const FRASES_PROPIAS={empezar:'Empezamos.',seguir:'Seguimos.',linea:'¡Han cantado línea! Paramos para comprobar.',lineaok:'Línea correcta. ¡Seguimos para bingo!',bingo:'¡Han cantado bingo! Paramos para comprobar.',bingook:'¡Bingo correcto! Enhorabuena.',mal:'No es correcto. Seguimos jugando.',fin:'Ya han salido los noventa números.'};
-const TODAS=[...Array.from({length:90},(_,i)=>String(i+1)),...Object.keys(FRASES_PROPIAS)],SEGUNDOS=8,FRECUENCIA=24000;
+const SEGUNDOS=8,FRECUENCIA=24000;
 let grabadas={};
 async function verGrabadas(){grabadas=await api('GET','/voz')}
 const esNumero=k=>/^\d/.test(k);
-function microfono(k){const b=nodo('button',null,grabadas[k]?'mic hecho':'mic suave');
-  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15z" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';if(grabadas[k]?.length>1)b.append(nodo('small',grabadas[k].length));
-  b.setAttribute('aria-label',(grabadas[k]?`${cuantos(grabadas[k].length,'grabación','grabaciones')}. Ver o añadir: `:'Grabar ')+(esNumero(k)?'el '+k:`«${FRASES_PROPIAS[k]}»`));b.onclick=()=>abrirGrabadora(k);return b}
+// Qué se graba: {k, mote}. «k» es el número o la frase; «mote», el que se dice (null en las frases y en los números sin mote).
+const todas=()=>[...Array.from({length:90},(_,i)=>String(i+1)).flatMap(k=>{const m=motes.filter(m=>String(m.numero)===k);return m.length?m.map(mote=>({k,mote})):[{k,mote:null}]}),...Object.keys(FRASES_PROPIAS).map(k=>({k,mote:null}))];
+const suyas=({k,mote})=>(grabadas[k]??[]).filter(g=>g.mote_id===(mote?.id??null)),igual=(a,b)=>a.k===b.k&&a.mote?.id===b.mote?.id;
+// Las de números con mote que no se sabe cuál dicen: son de antes de unirlas (migración 0015) o se ha quitado su mote.
+const sueltas=()=>Object.keys(grabadas).filter(k=>motes.some(m=>String(m.numero)===k)&&grabadas[k].some(g=>g.mote_id===null));
+function microfono(que){const van=suyas(que).length,b=nodo('button',null,van?'mic hecho':'mic suave');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15z" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';if(van>1)b.append(nodo('small',van));
+  b.setAttribute('aria-label',(van?`${cuantos(van,'grabación','grabaciones')}. Ver o añadir: `:'Grabar ')+(esNumero(que.k)?`el ${que.k}${que.mote?', '+que.mote.nombre:''}`:`«${FRASES_PROPIAS[que.k]}»`));b.onclick=()=>abrirGrabadora(que);return b}
 function pintarGrabadas(){
-  const van=TODAS.filter(k=>grabadas[k]),n=van.filter(esNumero).length,total=van.reduce((t,k)=>t+grabadas[k].length,0);
-  $('grabadas').textContent=`Llevas ${n} de 90 números y ${van.length-n} de 8 frases${total>van.length?`, con ${total} grabaciones en total`:''}. Si un número tiene varias, en cada partida sale una al azar. Para oírla al jugar, elige «Voz de José» en el selector de voces. Lo que falte lo dirá la voz del móvil.`;
-  $('grabarfaltan').hidden=van.length===TODAS.length;
-  $('lasfrases').replaceChildren(...Object.entries(FRASES_PROPIAS).map(([k,t])=>{const li=nodo('li');li.append(nodo('div',t),microfono(k));return li}))}
+  const motivos=todas(),van=motivos.filter(q=>suyas(q).length),n=van.filter(q=>esNumero(q.k)).length,total=Object.values(grabadas).reduce((t,l)=>t+l.length,0),sin=sueltas();
+  $('sueltas').hidden=!sin.length;$('sueltas').querySelector('p').textContent=`Hay grabaciones que no sé qué mote dicen (${sin.length>1?'los números':'el'} ${lista(sin)}). No sonarán hasta que lo digas.`;
+  $('grabadas').textContent=`Llevas ${n} de ${motivos.length-8} motes y ${van.length-n} de 8 frases${total>van.length?`, con ${total} grabaciones en total`:''}. Suena la del mote que toca y, si tiene varias, en cada partida una al azar. Para oírla al jugar, elige «Voz de José» en el selector de voces. Lo que falte lo dirá la voz del móvil.`;
+  $('grabarfaltan').hidden=van.length===motivos.length;
+  $('lasfrases').replaceChildren(...Object.entries(FRASES_PROPIAS).map(([k,t])=>{const li=nodo('li');li.append(nodo('div',t),microfono({k,mote:null}));return li}))}
 
 // La grabadora
-let cual='',flujo=null,grabando=null,toma=null,tope=0,vez=0,guardando=false,idToma='',altavoz=null,contexto=null;
+let cual={k:'',mote:null},flujo=null,grabando=null,toma=null,tope=0,vez=0,guardando=false,idToma='',altavoz=null,contexto=null;
 function soltar(){clearTimeout(tope);const g=grabando;grabando=null;if(g?.state==='recording'){g.onstop=null;g.stop()}flujo?.getTracks().forEach(t=>t.stop());flujo=null}
 function callarToma(){altavoz?.pause();altavoz=null}
 function pintarGrabadora(estado){
-  if(estado!=null)$('gestado').textContent=estado;const suyas=grabadas[cual]??[],lleno=suyas.length>=10;
-  $('ggrabar').textContent=grabando?'Parar':toma?'Repetir':suyas.length?'Grabar otra':'Grabar';$('ggrabar').className=grabando?'grabando':toma?'oscuro':'principal';
-  $('gtoma').hidden=!toma||!!grabando;$('gotra').hidden=suyas.length>=9;
+  if(estado!=null)$('gestado').textContent=estado;const van=suyas(cual),lleno=van.length>=10;
+  $('ggrabar').textContent=grabando?'Parar':toma?'Repetir':van.length?'Grabar otra':'Grabar';$('ggrabar').className=grabando?'grabando':toma?'oscuro':'principal';
+  $('gtoma').hidden=!toma||!!grabando;$('gotra').hidden=van.length>=9;
   $('ggrabar').disabled=guardando||lleno;for(const b of ['goir','gguardar','gotra','gsaltar','gcerrar'])$(b).disabled=guardando;
-  $('gguardadas').replaceChildren(...(grabando||toma?[]:suyas).map((n,i)=>{const li=nodo('li',`${i+1}.`),o=nodo('button','Escuchar','suave'),b=nodo('button','Borrar','suave');
+  $('gguardadas').replaceChildren(...(grabando||toma?[]:van).map(({id:n},i)=>{const li=nodo('li',`${i+1}.`),o=nodo('button','Escuchar','suave'),b=nodo('button','Borrar','suave');
     o.setAttribute('aria-label',`Escuchar la grabación ${i+1}`);b.setAttribute('aria-label',`Borrar la grabación ${i+1}`);o.disabled=b.disabled=guardando;o.onclick=()=>oir(n);b.onclick=()=>borrarGrabada(n);li.append(o,b);return li}))}
-function preparada(k,aviso=''){++vez;soltar();callarToma();cual=k;toma=null;const van=grabadas[k]?.length??0;
+function preparada(que,aviso=''){++vez;soltar();callarToma();cual=que;toma=null;const{k,mote}=que,van=suyas(que).length;
   $('gtitulo').textContent=esNumero(k)?`El ${k}`:'Frase';
-  const suyos=motes.filter(m=>String(m.numero)===k).map(m=>m.nombre);
-  $('gtexto').textContent=esNumero(k)?`Di el número y su mote, todo seguido: «¡El ${k}${suyos.length?', '+suyos[van%suyos.length]:''}!»`:`Por ejemplo: «${FRASES_PROPIAS[k]}»`;
+  $('gtexto').textContent=esNumero(k)?`Di el número y su mote, todo seguido: «¡El ${k}${mote?', '+mote.nombre:''}!»`:`Por ejemplo: «${FRASES_PROPIAS[k]}»`;
   pintarGrabadora(aviso+(van>=10?'Ya tiene 10, el máximo.':van?'Puedes añadir otra distinta.':'Pulsa Grabar y habla cerca del móvil.'))}
-function abrirGrabadora(k){preparada(k);if(!$('grabadora').open)$('grabadora').showModal()}
-function siguiente(){const i=TODAS.indexOf(cual),orden=[...TODAS.slice(i+1),...TODAS.slice(0,i)];return orden.find(k=>!grabadas[k])}
-$('grabarfaltan').onclick=()=>abrirGrabadora(TODAS.find(k=>!grabadas[k]));
+function abrirGrabadora(que){preparada(que);if(!$('grabadora').open)$('grabadora').showModal()}
+function siguiente(){const t=todas(),i=t.findIndex(q=>igual(q,cual)),orden=[...t.slice(i+1),...t.slice(0,i)];return orden.find(q=>!suyas(q).length)}
+$('grabarfaltan').onclick=()=>abrirGrabadora(todas().find(q=>!suyas(q).length));
 $('gcerrar').onclick=()=>$('grabadora').close();
 $('grabadora').oncancel=e=>{if(guardando)e.preventDefault()};
 $('grabadora').onclose=()=>{++vez;soltar();callarToma();toma=null;if(yo&&enMotes())pintarMotes()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&grabando)preparada(cual,'Se ha cortado. ')});
-$('gsaltar').onclick=()=>{const k=siguiente();if(k)preparada(k);else $('grabadora').close()};
+$('gsaltar').onclick=()=>{const q=siguiente();if(q)preparada(q);else $('grabadora').close()};
 
 $('ggrabar').onclick=async()=>{
   if(grabando){if(grabando.state==='recording')grabando.stop();return}
@@ -76,9 +81,24 @@ $('goir').onclick=()=>oir();
 async function cambiarGrabada(pedir,luego){guardando=true;callarToma();pintarGrabadora('Guardando…');
   try{grabadas=await pedir();guardando=false;luego()}
   catch(x){guardando=false;if(!yo)$('grabadora').close();else pintarGrabadora(x.message)}}
-const guardarToma=luego=>{const k=cual,hecho=esNumero(k)?`El ${k}, guardado. `:'La frase, guardada. ';cambiarGrabada(()=>api('POST',`/voz/${k}?toma=${idToma}`,toma),()=>luego(k,hecho))};
-$('gguardar').onclick=()=>guardarToma((k,hecho)=>{const s=siguiente();if(s)preparada(s,hecho);else{$('grabadora').close();avisar('¡Ya están todos grabados!')}});
+const guardarToma=luego=>{const que=cual,{k,mote}=que,hecho=esNumero(k)?`El ${k}, guardado. `:'La frase, guardada. ';cambiarGrabada(()=>api('POST',`/voz/${k}?toma=${idToma}${mote?`&mote=${mote.id}`:''}`,toma),()=>luego(que,hecho))};
+$('gguardar').onclick=()=>guardarToma((q,hecho)=>{const s=siguiente();if(s)preparada(s,hecho);else{$('grabadora').close();avisar('¡Ya están todos grabados!')}});
 $('gotra').onclick=()=>guardarToma(preparada);
 const borrarGrabada=n=>{if(confirm('¿Borrar esta grabación?'))cambiarGrabada(()=>api('DELETE',`/voz/${n}`),()=>preparada(cual,'Borrada. '))};
+
+// Repartir: escuchar cada grabación sin mote y tocar el que dice.
+let repartiendo=false;
+function pintarReparto(estado=''){
+  const k=sueltas()[0];if(!k){if($('repartovoz').open){$('repartovoz').close();avisar('Ya está cada grabación con su mote.')}return}
+  $('rnumero').textContent=`El ${k}`;$('restado').textContent=estado;const van=grabadas[k].filter(g=>g.mote_id===null);
+  $('rlista').replaceChildren(...van.map((g,i)=>{const li=nodo('li'),boton=(t,c,f)=>{const b=nodo('button',t,c);b.disabled=repartiendo;b.onclick=f;return b},fila=nodo('div',null,'fila');
+    fila.append(boton(van.length>1?`Escuchar la ${i+1}`:'Escuchar','oscuro',()=>oir(g.id)),boton('Borrar','suave',()=>{if(confirm('¿Borrar esta grabación?'))repartir(()=>api('DELETE',`/voz/${g.id}`),'Borrada.')}));
+    li.append(fila,nodo('p','¿Qué mote dice?'),...motes.filter(m=>String(m.numero)===k).map(m=>boton(m.nombre,'principal',()=>repartir(()=>api('PUT',`/voz/${g.id}`,{mote_id:m.id}),`Guardada con «${m.nombre}».`))));return li}))}
+async function repartir(pedir,hecho){if(repartiendo)return;repartiendo=true;callarToma();pintarReparto('Guardando…');
+  try{grabadas=await pedir();repartiendo=false;pintarReparto(hecho)}
+  catch(x){repartiendo=false;if(yo)pintarReparto(x.message);else $('repartovoz').close()}}
+$('repartir').onclick=()=>{pintarReparto();if(sueltas().length)$('repartovoz').showModal()};
+$('rcerrar').onclick=()=>$('repartovoz').close();
+$('repartovoz').onclose=()=>{callarToma();if(yo&&enMotes())pintarMotes()};
 
 // ===== FIN DEL ARCHIVO web/grabar.js =====

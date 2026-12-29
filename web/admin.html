@@ -114,10 +114,11 @@
 <main id="motes" hidden>
   <button class="suave alista">← Usuarios</button>
   <h2 id="titulomotes" tabindex="-1">Motes de las bolas</h2>
-  <p>Toca un mote para cambiarlo o quitarlo. Si un número tiene varios, en cada partida sale uno.</p>
+  <p>Cada mote tiene su micrófono, para grabarlo con tu voz, y su distracción, el dibujo que sale después de cantarlo. Toca el nombre para cambiarlo o quitarlo. Si un número tiene varios motes, en cada partida sale uno.</p>
   <section class="tarjeta">
     <h2>Con tu voz</h2>
     <p id="grabadas"></p>
+    <div id="sueltas" hidden><p></p><button id="repartir" class="oscuro">Decir de qué mote es cada una</button></div>
     <button id="grabarfaltan" class="principal">Grabar los que faltan</button>
   </section>
   <input id="buscarmote" type="search" placeholder="Buscar por número o mote" aria-label="Buscar por número o mote">
@@ -139,6 +140,14 @@
   </div>
   <ul id="gguardadas"></ul>
   <div class="fila"><button id="gsaltar" class="suave">Saltar</button><button id="gcerrar" class="suave">Cerrar</button></div>
+</dialog>
+
+<dialog id="repartovoz" aria-labelledby="rnumero">
+  <h2 id="rnumero"></h2>
+  <p>Escucha cada grabación y toca el mote que dice.</p>
+  <p id="restado" role="status"></p>
+  <ul id="rlista"></ul>
+  <button id="rcerrar" class="suave">Cerrar</button>
 </dialog>
 
 <dialog id="ventana" aria-labelledby="vtitulo">

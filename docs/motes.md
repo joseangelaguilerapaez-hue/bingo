@@ -17,10 +17,14 @@
 
 ## Voz propia
 
-- El administrador graba con el micrófono del móvil, en la misma pantalla, los 90 números y las 8 frases (José, 27-12-2026).
+- El administrador graba con el micrófono del móvil, en la misma pantalla, los números, cada uno con sus motes, y las 8 frases (José, 27-12-2026).
   Migración `0008`, tabla `grabaciones`: clave (`1`…`90`, `empezar`, `linea`…) y audio.
-- Cada número o frase puede tener hasta 10. De los números se sortea una por partida, la misma en todos los móviles; de las frases, al azar cada vez.
-- La grabación lleva el mote dicho dentro: puede no coincidir con el escrito, y suena aunque la partida vaya sin motes.
+- Cada grabación de un número va con uno de sus motes (`mote_id`, migración `0015`; José, 29-12-2026): suena la del mote que toca, y así
+  coinciden la voz, el mote escrito y la distracción. Si ese mote no está grabado, lo dice la voz del móvil.
+- Cada mote o frase puede tener hasta 10. De las de un mote se sortea una por partida, la misma en todos los móviles; de las frases, al azar cada vez.
+- La `0015` une sola las de números con un solo mote. Las demás, y las de un mote que se quita, quedan sin mote: no suenan en partidas
+  con motes hasta que el administrador las escucha y dice cuál es («Decir de qué mote es cada una», `PUT /voz/7`).
+- En las partidas sin motes suena una cualquiera del número, y su mote se oye, porque va dentro de la grabación.
 - El navegador recorta el silencio, iguala el volumen y manda un WAV mono de 24 kHz (`web/grabar.js`).
 - Va en la base, y no en una carpeta, para entrar en la copia de cada noche. Cada 90 grabaciones ocupan unos 12 MB.
 - En el selector sale «Voz de José» cuando hay algo grabado. Lo que falte lo dice la voz del móvil. Solo en español.

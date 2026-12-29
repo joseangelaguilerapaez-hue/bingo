@@ -10,6 +10,7 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 `0012` (tesorero): el 28-12-2026.
 `0013` (pesca cartón a cartón): el 28-12-2026.
 `0014` (distracciones, `docs/distracciones.md`): el 29-12-2026.
+`0015` (cada grabación con su mote, `docs/motes.md`): pendiente de aplicar.
 
 ## 1. Decisiones
 
