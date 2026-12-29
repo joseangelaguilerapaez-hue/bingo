@@ -9,7 +9,10 @@ from servicios.usuarios import _limpiar
 
 def lista(sesion) -> list[dict]:
     motes = sesion.scalars(select(Mote).order_by(Mote.numero, Mote.id))
-    return [{"id": m.id, "numero": m.numero, "nombre": m.nombre} for m in motes]
+    return [
+        {"id": m.id, "numero": m.numero, "nombre": m.nombre, "distraccion": m.distraccion}
+        for m in motes
+    ]
 
 
 def por_numero(sesion) -> dict[str, list[str]]:
@@ -38,28 +41,30 @@ def _obtener(sesion, mote_id: int) -> Mote:
     return mote
 
 
-def crear(sesion, numero: int, texto: str) -> None:
-    sesion.add(Mote(numero=numero, nombre=_nombre(sesion, numero, texto)))
+def crear(sesion, numero: int, texto: str, distraccion: str | None = None) -> None:
+    nombre = _nombre(sesion, numero, texto)
+    sesion.add(Mote(numero=numero, nombre=nombre, distraccion=distraccion))
 
 
-def cambiar(sesion, mote_id: int, texto: str) -> None:
+def cambiar(sesion, mote_id: int, texto: str, **distraccion) -> None:
+    """Sin «distraccion», se queda la que tenía. Con None, se quita."""
     mote = _obtener(sesion, mote_id)
     mote.nombre = _nombre(sesion, mote.numero, texto, mote.id)
+    if "distraccion" in distraccion:
+        mote.distraccion = distraccion["distraccion"]
 
 
 def quitar(sesion, mote_id: int) -> None:
     sesion.delete(_obtener(sesion, mote_id))
 
 
-def de_estas_bolas(sesion, partida_id: int, bolas: list[int]) -> dict[str, str]:
+def de_estas_bolas(sesion, partida_id: int, bolas: list[int]) -> dict[str, Mote]:
     """Con varios motes, toca uno en cada partida: el mismo en todas las pantallas."""
     if not bolas:
         return {}
-    todos: dict[int, list[str]] = {}
-    for numero, nombre in sesion.execute(
-        select(Mote.numero, Mote.nombre).where(Mote.numero.in_(bolas)).order_by(Mote.id)
-    ):
-        todos.setdefault(numero, []).append(nombre)
-    return {str(n): nombres[partida_id % len(nombres)] for n, nombres in todos.items()}
+    todos: dict[int, list[Mote]] = {}
+    for mote in sesion.scalars(select(Mote).where(Mote.numero.in_(bolas)).order_by(Mote.id)):
+        todos.setdefault(mote.numero, []).append(mote)
+    return {str(n): motes[partida_id % len(motes)] for n, motes in todos.items()}
 
 # ===== FIN DEL ARCHIVO api/servicios/motes.py =====

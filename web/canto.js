@@ -1,4 +1,4 @@
-// Cantar la partida (después de comun.js; usa voz.js). Lo comparten la pantalla de control y la de juego del administrador.
+// Cantar la partida (después de comun.js y distracciones.js; usa voz.js). Lo comparten la pantalla de control y la de juego del administrador.
 // Los números los saca el servidor; aquí se marca el ritmo. Si se cierra, la partida espera.
 'use strict';
 const Canto=(()=>{
@@ -43,7 +43,7 @@ const Canto=(()=>{
         if(bolas().length<=dichas){detener();pinta();return}}
       const suena=await decir(bolas()[dichas]);if(t!==turno)return;
       if(suena===false){detener();avisar('El sonido se ha cortado. Pulsa Seguir.');Juego.hacer('parar').catch(()=>{});return}
-      dichas++;aMedias=false;
+      Distracciones.dicha(bolas()[dichas]);dichas++;aMedias=false;
       for(const fin=performance.now()+ +$('ritmo').value;performance.now()<fin||hayMal;){
         if(hayMal){hayMal=false;await decir('mal')}else await esperar(Math.min(100,fin-performance.now()));
         if(t!==turno)return}}}

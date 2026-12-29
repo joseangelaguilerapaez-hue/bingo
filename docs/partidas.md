@@ -58,7 +58,8 @@ Las reglas las decidió José ese día.
 - Si cantan varios, gana quien lo completó con la bola más temprana. Solo se reparte si lo completaron con la misma (José, 26-12-2026).
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
 - Los céntimos que no se pueden repartir van al acumulado.
-- Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`).
+- Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`). Después de algunos motes cruza un
+  dibujo por la pantalla, salvo que se desmarquen las distracciones (`docs/distracciones.md`).
 - Precio, porcentaje, límite, segundos, despistes y lo de la pesca quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.

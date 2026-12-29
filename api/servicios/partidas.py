@@ -66,7 +66,7 @@ def abrir(
     sesion, dirige_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
     minutos: int = 0, control: str | None = None, motes: bool = True,
     despistes: int = 3, segundos_pesca: int = 0, ayuda_pesca: bool = True,
-    infografia_pesca: bool = True,
+    infografia_pesca: bool = True, distracciones: bool = True,
 ) -> Partida:
     """Abre la venta. Con «minutos», la partida empieza sola al pasar ese tiempo."""
     if precio != precio.quantize(CENTIMO) or not CERO < precio <= 100:
@@ -82,7 +82,8 @@ def abrir(
     siguiente = 1 + (sesion.scalar(select(func.max(Partida.id))) or 0)
     partida = Partida(
         id=siguiente, codigo=f"PAR-{siguiente:04d}", dia=dia, numero_dia=numero,
-        control=control, con_motes=motes, limite_despistes=despistes,
+        control=control, con_motes=motes, con_distracciones=distracciones,
+        limite_despistes=despistes,
         segundos_pesca=segundos_pesca, ayuda_pesca=ayuda_pesca,
         infografia_pesca=infografia_pesca,
         descripcion=f"{en_madrid:%d/%m/%Y %H:%M} · Partida {numero} del día", empieza_en=empieza,
@@ -705,6 +706,8 @@ def situacion(sesion, usuario: Usuario) -> dict:
     datos["automaticos"] = [c.automatico for c in mios]
     con_pesca = {x.carton_id for x, _ in pescas}
     datos["pescan"] = [c.id in con_pesca for c in mios]
+    # Los de los últimos números: los que se enseñan y se cantan.
+    motes = de_estas_bolas(sesion, partida.id, partida.bolas[-3:]) if partida.con_motes else None
     datos["partida"] = {
         "id": partida.id,
         "codigo": partida.codigo,
@@ -724,8 +727,10 @@ def situacion(sesion, usuario: Usuario) -> dict:
             )) or 0,
         },
         "bolas": partida.bolas,
-        # Los de los últimos números: los que se enseñan y se cantan.
-        "motes": de_estas_bolas(sesion, partida.id, partida.bolas[-3:]) if partida.con_motes else None,
+        "motes": None if motes is None else {n: m.nombre for n, m in motes.items()},
+        "distracciones": None if motes is None or not partida.con_distracciones else {
+            n: m.distraccion for n, m in motes.items() if m.distraccion
+        },
         "espera": partida.espera_tipo and {
             "tipo": partida.espera_tipo,
             "quedan": max(0.0, (partida.espera_hasta - _ahora()).total_seconds()),

@@ -117,6 +117,18 @@ def test_motes(admin):
     assert admin.put(f"/motes/{nuevo}", json={"nombre": "x" * 41}).status_code == 409
     assert admin.post("/motes", json={"numero": 91, "nombre": "x"}).status_code == 422
     assert de(15, admin.put(f"/motes/{nuevo}", json={"nombre": "La guapa"}).json())[1] == "La guapa"
+    # La distracción: solo los patitos traen una. Cambiar el nombre sin decir nada de ella la conserva.
+    assert [(m["nombre"], m["distraccion"]) for m in motes if m["distraccion"]] == [("los dos patitos", "patos")]
+    con = lambda r: next(m["distraccion"] for m in r.json() if m["id"] == nuevo)
+    ruta = f"/motes/{nuevo}"
+    assert con(admin.put(ruta, json={"nombre": "La guapa", "distraccion": "patos"})) == "patos"
+    assert con(admin.put(ruta, json={"nombre": "Guapa"})) == "patos"
+    assert con(admin.put(ruta, json={"nombre": "Guapa", "distraccion": None})) is None
+    for mala in ("", "../patos", "Patos", "patos\n", "x" * 31):
+        assert admin.put(ruta, json={"nombre": "Guapa", "distraccion": mala}).status_code == 422
+    r = admin.post("/motes", json={"numero": 16, "nombre": "de prueba", "distraccion": "patos"}).json()
+    otro = next(m for m in r if m["nombre"] == "de prueba")
+    assert otro["distraccion"] == "patos" and admin.delete(f"/motes/{otro['id']}").status_code == 200
     assert admin.delete(f"/motes/{nuevo}").json() == motes
     assert admin.delete(f"/motes/{nuevo}").status_code == 404
 

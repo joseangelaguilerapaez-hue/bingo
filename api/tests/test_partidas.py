@@ -18,7 +18,8 @@ from sqlalchemy.orm import Session
 
 from app import app
 from db.modelos import (
-    BolaPartida, Cante, Carton, Monedero, MovimientoAcumulado, MovimientoMonedero, Partida, Pesca, Usuario,
+    BolaPartida, Cante, Carton, Monedero, Mote, MovimientoAcumulado, MovimientoMonedero, Partida,
+    Pesca, Usuario,
 )
 from servicios import monedero as m
 from servicios import partidas as p
@@ -493,13 +494,39 @@ def test_solo_una_partida_y_reglas(mesa):
 def test_motes_de_la_partida(mesa):
     s, admin, _ = mesa
     assert de_estas_bolas(s, 1, []) == {}
-    assert {de_estas_bolas(s, i, [90, 15])["90"] for i in (1, 2)} == {"el abuelo", "el más viejo del saco"}
+    assert {de_estas_bolas(s, i, [90, 15])["90"].nombre for i in (1, 2)} == {"el abuelo", "el más viejo del saco"}
     quien = s.get(Usuario, admin)
     p.abrir(s, admin, D("0.50"), 10, 60, 10)
     assert p.situacion(s, quien)["partida"]["motes"] == {}
     s.rollback()
     p.abrir(s, admin, D("0.50"), 10, 60, 10, motes=False)
     assert p.situacion(s, quien)["partida"]["motes"] is None
+
+
+def test_distracciones_de_la_partida(mesa):
+    """Van con el mote que toca en la partida, no con el número."""
+    s, admin, _ = mesa
+    quien = s.get(Usuario, admin)
+    abuelo = s.scalar(select(Mote).where(Mote.nombre == "el abuelo"))
+    abuelo.distraccion = "otra"
+    s.commit()
+    vistas = set()
+    for reglas in ({}, {}, {"distracciones": False}, {"motes": False}):
+        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, **reglas)
+        partida.detalle += [BolaPartida(orden=i, numero=n) for i, n in enumerate((22, 90, 15), 1)]
+        s.flush()
+        d = p.situacion(s, quien)["partida"]
+        if reglas:
+            assert d["distracciones"] is None
+        else:
+            toca = d["motes"]["90"] == "el abuelo"
+            vistas.add(toca)
+            assert d["distracciones"] == {"22": "patos"} | ({"90": "otra"} if toca else {})
+        partida.estado = "CANCELADA"
+        s.commit()
+    assert vistas == {True, False}
+    abuelo.distraccion = None
+    s.commit()
 
 
 def test_a_la_vez(motor, mesa):

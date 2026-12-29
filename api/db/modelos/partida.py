@@ -81,6 +81,10 @@ class Partida(Base):
     con_motes: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )
+    # Después de cantar el mote sale su distracción. Sin motes, no hay.
+    con_distracciones: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
     # Qué pantalla de control canta. Solo una: si hay varias abiertas, las demás miran.
     control: Mapped[str | None] = mapped_column(String(36))
     # Alguien ha cantado bien: hasta esa hora pueden cantar los demás.

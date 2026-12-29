@@ -53,8 +53,8 @@ $('mas').onclick=async()=>{const b=$('mas'),t=turno,antes=b.dataset.antes;b.disa
 let hacer=null,ocupada=false,duda=false; // duda: se envió algo y no se sabe si llegó a guardarse
 function ventana({titulo,texto='',campos=[],boton,accion}){
   $('vtitulo').textContent=titulo;$('vtexto').textContent=texto;$('vtexto').hidden=!texto;$('vsi').textContent=boton;error($('vform'),'');
-  $('vcampos').replaceChildren(...campos.map(([nombre,rotulo,attrs={},valor=''])=>{const l=nodo('label',rotulo+' '),i=nodo(attrs.rows?'textarea':'input');i.name=nombre;
-    for(const[k,v]of Object.entries(attrs))if(v!==false)i.setAttribute(k,v===true?'':v);
+  $('vcampos').replaceChildren(...campos.map(([nombre,rotulo,attrs={},valor=''])=>{const l=nodo('label',rotulo+' '),{opciones,...suyos}=attrs,i=nodo(opciones?'select':attrs.rows?'textarea':'input');i.name=nombre;if(opciones)i.append(...opciones.map(([v,t])=>new Option(t,v)));
+    for(const[k,v]of Object.entries(suyos))if(v!==false)i.setAttribute(k,v===true?'':v);
     if(attrs.type==='checkbox'){i.checked=!!valor;l.className='marca';l.prepend(i)}else{i.value=valor??'';l.append(i)}return l}));
   hacer=accion;duda=false;$('ventana').showModal()}
 function cerrarVentana(){hacer=null;if($('ventana').open)$('ventana').close();$('vcampos').replaceChildren()}
@@ -67,7 +67,7 @@ $('ventana').onclose=async()=>{
   if(duda&&yo){duda=false;const t='No sé si lo último llegó a guardarse. Compruébalo aquí antes de repetirlo.';avisar(t);
     try{await(enMotes()?verMotes():mensaje?verMensaje(mensaje.id):ficha?verFicha(ficha.id):verLista());avisar(t)}catch{if(yo)avisar(t+' No he podido refrescar la pantalla: recárgala.')}}};
 $('vform').onsubmit=async e=>{e.preventDefault();if(ocupada)return;ocupada=true;$('vsi').disabled=$('vno').disabled=true;error(e.target,'');
-  const v={};for(const i of $('vcampos').querySelectorAll('input,textarea'))v[i.name]=i.type==='checkbox'?i.checked:i.value;
+  const v={};for(const i of $('vcampos').querySelectorAll('input,textarea,select'))v[i.name]=i.type==='checkbox'?i.checked:i.value;
   const libre=()=>{ocupada=false;$('vsi').disabled=$('vno').disabled=false};let fin;
   try{fin=await hacer(v)}
   catch(x){libre();if(x.codigo===0||x.codigo>=500)duda=true;if(yo)error(e.target,x.message);return}
