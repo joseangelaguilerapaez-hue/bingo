@@ -21,6 +21,7 @@
   Migración `0008`, tabla `grabaciones`: clave (`1`…`90`, `empezar`, `linea`…) y audio.
 - Cada grabación de un número va con uno de sus motes (`mote_id`, migración `0015`; José, 29-12-2026): suena la del mote que toca, y así
   coinciden la voz, el mote escrito y la distracción. Si ese mote no está grabado, lo dice la voz del móvil.
+- Junto al micrófono, el altavoz dice el mote como sonará: con su grabación (si hay varias, una en cada toque) o, si no tiene, con la voz del móvil.
 - Cada mote o frase puede tener hasta 10. De las de un mote se sortea una por partida, la misma en todos los móviles; de las frases, al azar cada vez.
 - La `0015` une sola las de números con un solo mote. Las demás, y las de un mote que se quita, quedan sin mote: no suenan en partidas
   con motes hasta que el administrador las escucha y dice cuál es («Decir de qué mote es cada una», `PUT /voz/7`).
