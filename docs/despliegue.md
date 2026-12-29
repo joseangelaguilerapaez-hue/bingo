@@ -20,6 +20,7 @@ Después, la presentación en 3D al entrar (`f732b1e`). Pendiente de ver en móv
 Por último, el logotipo en la cabecera, pescar, su infografía y la ayuda a la pesca (`docs/partidas.md`): migración `0011` (`70b7ed4`).
 Esa noche, el tesorero (`docs/base_datos.md`, sección 5) y el gestor del juego que abre partidas: migración `0012` (`bfac7a5`).
 Después, la pesca cartón a cartón, los cartones sin límite y los muñecos en los huecos: migración `0013` (`b7b8577`).
+El 29-12-2026, las distracciones, con los patos en el 22 (`docs/distracciones.md`): migración `0014` (`5b707bf`). Pendiente de ver en móviles reales.
 
 | Qué | Dónde |
 |---|---|
