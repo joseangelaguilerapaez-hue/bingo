@@ -123,6 +123,10 @@ tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una si
 
 El logotipo (`web/logo.webp`) va arriba a la izquierda en las cuatro.
 
+La web se puede añadir a la pantalla de inicio del móvil: sale como «Bingo», con el logotipo, y se abre sin la barra del navegador
+(`web/manifest.json`). Los iconos salen del logotipo con `node herramientas/iconos.js`. Son archivos sueltos, sin sesión, y no tienen nada
+que ver con los de MeteoArchidona: es otra dirección y, para el móvil, otra aplicación.
+
 La guía del jugador está en `guias/guia-del-jugador.pdf` y la presentación del juego en `guias/presentacion.pdf`. Se hacen con `guias/capturas.js` (fotos de la web de verdad, con jugadores
 inventados) y `guias/hacer.js` (textos en `guias/jugador.html` y `guias/presentacion.html`, diseño en `guias/estilo.css`). Si cambia una regla o una pantalla, hay que rehacerlas.
 
