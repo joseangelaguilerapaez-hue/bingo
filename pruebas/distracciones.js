@@ -15,7 +15,7 @@ const mirar=async()=>{const p=await abre();for(let id;id=cola.shift();){
   await p.evaluate(id=>Distracciones.lanzar(id),id);await p.waitForTimeout(100);ok(await capas(p)===1,id+': la nueva sustituye a la anterior');
   await p.waitForFunction(()=>!document.getElementById('distraccion'),null,{timeout:25000});ok(true,id+': se va sola');hechos++}
   await p.context().close()};
-await Promise.all(Array.from({length:4},mirar));ok(total>0&&hechos===total,'miradas todas: '+total);
+await Promise.all(Array.from({length:8},mirar));ok(total>0&&hechos===total,'miradas todas: '+total);
 await p.evaluate(()=>Distracciones.lanzar('no-existe'));ok(await capas()===0,'una que no existe no hace nada');
 const q=await abre({reducedMotion:'reduce'});await q.evaluate(()=>Distracciones.lanzar('patos'));await q.waitForTimeout(300);
 {const c=await abre(),medios=[];for(const[w,h]of[[390,844],[360,640],[1280,800],[740,340]]){await c.setViewportSize({width:w,height:h});await c.evaluate(()=>Distracciones.lanzar('abuelo'));await c.waitForTimeout(700);
