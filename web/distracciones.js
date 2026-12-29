@@ -14,7 +14,8 @@ const Distracciones=(()=>{
     {id:'mierda',nombre:'Pisotón y patinazo'},{id:'toro',nombre:'Torero y toro'},{id:'abuela',nombre:'Abuela en moto'},
     {id:'cactus',nombre:'Cactus y globo'},{id:'corazon',nombre:'Corazón enamorado'},{id:'pipa',nombre:'Detective con pipa'},{id:'dama',nombre:'Dama con perrito'},
     {id:'galan',nombre:'Galán y peluquín'},{id:'sol',nombre:'Sol con gafas'},{id:'nino',nombre:'Balonazo y zapatilla'},{id:'zapato',nombre:'Zapato que bosteza'},{id:'rosa',nombre:'Rosa con abeja'},
-    {id:'banderillas',nombre:'Banderillas flamencas'},{id:'huevos',nombre:'Huevos en fila'},{id:'malapata',nombre:'Escayolado y gato negro'},{id:'cerveza',nombre:'Cerveza con hipo'},{id:'comba',nombre:'Niña a la comba'}];
+    {id:'banderillas',nombre:'Banderillas flamencas'},{id:'huevos',nombre:'Huevos en fila'},{id:'malapata',nombre:'Escayolado y gato negro'},{id:'cerveza',nombre:'Cerveza con hipo'},{id:'comba',nombre:'Niña a la comba'},
+    {id:'flaca',nombre:'Flaca con mala uva'},{id:'guitarra',nombre:'Guitarra rockera'},{id:'barco',nombre:'Barco que se hunde'},{id:'ojos',nombre:'Ojos y mosca'},{id:'carpintero',nombre:'Carpintero y dedo'},{id:'queso',nombre:'Queso cuesta abajo'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
