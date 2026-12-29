@@ -14,6 +14,19 @@ const sueltas=()=>Object.keys(grabadas).filter(k=>motes.some(m=>String(m.numero)
 function microfono(que){const van=suyas(que).length,b=nodo('button',null,van?'mic hecho':'mic suave');
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15z" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';if(van>1)b.append(nodo('small',van));
   b.setAttribute('aria-label',(van?`${cuantos(van,'grabación','grabaciones')}. Ver o añadir: `:'Grabar ')+(esNumero(que.k)?`el ${que.k}${que.mote?', '+que.mote.nombre:''}`:`«${FRASES_PROPIAS[que.k]}»`));b.onclick=()=>abrirGrabadora(que);return b}
+// El altavoz: cómo suena ese mote. Con tu grabación (si hay varias, cada toque dice la siguiente) o, si no la tiene, con la voz del móvil.
+const porCual={},CIFRAS=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve'];let boton=null;
+function escuchador(que){const van=suyas(que),{k,mote}=que,b=nodo('button',null,van.length?'oir hecho':'oir suave');
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.2a8.2 8.2 0 0 1 0 11.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+  b.setAttribute('aria-label',`Escuchar el ${k}${mote?', '+mote.nombre:''}${van.length?'':', con la voz del móvil'}`);
+  b.onclick=()=>{const seguia=boton===b;callarToma();if(seguia)return;boton=b;b.classList.add('sonando');
+    const fin=()=>{if(boton===b)callarToma()},mal=t=>{if(boton!==b)return;callarToma();avisarUnRato(t)};
+    if(van.length){const c=k+'/'+(mote?.id??''),i=(porCual[c]??0)%van.length;porCual[c]=i+1;
+      const a=altavoz=new Audio(`api/voz/${van[i].id}.wav`);a.onended=fin;a.onerror=()=>mal('No se ha podido escuchar. Mira la conexión y vuelve a pulsar.');a.play().catch(()=>a.onerror());return}
+    if(!('speechSynthesis'in window))return mal('Este navegador no tiene voz para decirlo.');
+    // Lo mismo que dice en la partida la voz del móvil (voz.js).
+    const f=frase=new SpeechSynthesisUtterance(`${k}${k>9?`; ${[...k].map(c=>CIFRAS[c]).join(', ')}.`:''}${mote?` ¡${mote.nombre[0].toUpperCase()+mote.nombre.slice(1)}!`:''}`),v=speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().startsWith('es'));
+    f.lang='es-ES';f.rate=.95;f.voice=v.find(v=>v.lang.replace('_','-')==='es-ES')??v[0]??null;f.onend=fin;f.onerror=()=>mal('La voz del móvil no responde.');speechSynthesis.speak(f)};return b}
 function pintarGrabadas(){
   const motivos=todas(),van=motivos.filter(q=>suyas(q).length),n=van.filter(q=>esNumero(q.k)).length,total=Object.values(grabadas).reduce((t,l)=>t+l.length,0),sin=sueltas();
   $('sueltas').hidden=!sin.length;$('sueltas').querySelector('p').textContent=`Hay grabaciones que no sé qué mote dicen (${sin.length>1?'los números':'el'} ${lista(sin)}). No sonarán hasta que lo digas.`;
@@ -22,9 +35,9 @@ function pintarGrabadas(){
   $('lasfrases').replaceChildren(...Object.entries(FRASES_PROPIAS).map(([k,t])=>{const li=nodo('li');li.append(nodo('div',t),microfono({k,mote:null}));return li}))}
 
 // La grabadora
-let cual={k:'',mote:null},flujo=null,grabando=null,toma=null,tope=0,vez=0,guardando=false,idToma='',altavoz=null,contexto=null;
+let cual={k:'',mote:null},flujo=null,grabando=null,toma=null,tope=0,vez=0,guardando=false,idToma='',altavoz=null,frase=null,contexto=null;
 function soltar(){clearTimeout(tope);const g=grabando;grabando=null;if(g?.state==='recording'){g.onstop=null;g.stop()}flujo?.getTracks().forEach(t=>t.stop());flujo=null}
-function callarToma(){altavoz?.pause();altavoz=null}
+function callarToma(){altavoz?.pause();altavoz=null;if(frase){frase=null;speechSynthesis.cancel()}boton?.classList.remove('sonando');boton=null}
 function pintarGrabadora(estado){
   if(estado!=null)$('gestado').textContent=estado;const van=suyas(cual),lleno=van.length>=10;
   $('ggrabar').textContent=grabando?'Parar':toma?'Repetir':van.length?'Grabar otra':'Grabar';$('ggrabar').className=grabando?'grabando':toma?'oscuro':'principal';
