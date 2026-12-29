@@ -5,6 +5,7 @@ Dibujos que cruzan la pantalla después de cantar una bola, para distraer y reí
 ## Reglas
 
 - La distracción es del mote, no del número: cada mote lleva una o ninguna. Se elige en Administración → Motes de las bolas, en el desplegable que hay debajo de cada mote.
+  Solo salen las que no lleva otro mote (José, 29-12-2026); para cambiarla de sitio, primero se quita del que la tiene.
   Si un número tiene varios motes, sale solo la del que toque en esa partida.
 - Al abrir la partida se activan o se quitan (`partidas.con_distracciones`; de fábrica, sí). Sin motes, no hay distracciones.
 - Salen en la pantalla del jugador y en la de control. En `papel.html`, no.

@@ -17,7 +17,8 @@ function pintarMotes(){
   $('sinmotes').hidden=filas.length>0}
 const MOTE=v=>['nombre','Mote',{maxlength:40,autocomplete:'off',required:true,placeholder:'la niña bonita'},v];
 // Si el mote tiene una que ya no está en el catálogo, se sigue viendo: guardar otra cosa no la quita.
-const opcionesDe=v=>[['','Sin distracción'],...Distracciones.catalogo.map(c=>[c.id,c.nombre]),...v&&!Distracciones.catalogo.some(c=>c.id===v)?[[v,v]]:[]];
+// Solo las libres y la suya: cada una se usa en un mote.
+const opcionesDe=v=>[['','Sin distracción'],...Distracciones.catalogo.filter(c=>c.id===v||!motes.some(m=>m.distraccion===c.id)).map(c=>[c.id,c.nombre]),...v&&!Distracciones.catalogo.some(c=>c.id===v)?[[v,v]]:[]];
 function elegirDistraccion(m){const s=nodo('select');s.setAttribute('aria-label',`Distracción de «${m.nombre}», el ${m.numero}`);s.append(...opcionesDe(m.distraccion).map(([v,t])=>new Option(t,v)));s.value=m.distraccion??'';s.classList.toggle('puesta',!!m.distraccion);
   s.onchange=async()=>{s.disabled=true;const nombre=s.selectedOptions[0].text;
     try{motes=await api('PUT',`/motes/${m.id}`,{nombre:m.nombre,distraccion:s.value||null});if(!yo)return;avisar(`«${m.nombre}»: ${nombre}.`);if(enMotes())pintarMotes()}
