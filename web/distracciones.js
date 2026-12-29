@@ -20,7 +20,8 @@ const Distracciones=(()=>{
     {id:'pajarita',nombre:'Pajarita con mal genio'},{id:'alicante',nombre:'Turista y sombrilla'},{id:'portero',nombre:'Portero y llaves'},{id:'leon',nombre:'León sin dentadura'},{id:'tiovivo',nombre:'Caballos de tiovivo'},
     {id:'bomba',nombre:'Bomba con flor'},{id:'velas',nombre:'Tarta y extintor'},{id:'garrote',nombre:'Cavernícola y garrote'},{id:'fuego',nombre:'Bombero y salchicha'},{id:'vampiro',nombre:'Vampiro y picante'},
     {id:'navaja',nombre:'Navaja y jamón'},{id:'cola',nombre:'Perro y su cola'},{id:'mantel',nombre:'Toro flamenco'},{id:'campana',nombre:'Monaguillo y campana'},{id:'carbon',nombre:'Minero y topo'},
-    {id:'estrella',nombre:'Estrella fugaz y chichón'},{id:'corona',nombre:'Rey y corona grande'},{id:'tacones',nombre:'Tacones y rata'},{id:'tambor',nombre:'Tambor y vecino'},{id:'chistera',nombre:'Mago y conejo'}];
+    {id:'estrella',nombre:'Estrella fugaz y chichón'},{id:'corona',nombre:'Rey y corona grande'},{id:'tacones',nombre:'Tacones y rata'},{id:'tambor',nombre:'Tambor y vecino'},{id:'chistera',nombre:'Mago y conejo'},
+    {id:'mundo',nombre:'Forzudo y mundo'},{id:'borrego',nombre:'Contando borregos'},{id:'breva',nombre:'Esperando la breva'},{id:'cartucho',nombre:'Cazador y churros'},{id:'cabra',nombre:'Cabra que berrea'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
