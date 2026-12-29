@@ -13,6 +13,7 @@ Dibujos que cruzan la pantalla después de cantar una bola, para distraer y reí
 - Primero se canta la bola, con su mote. Si esa pantalla dice los números (canta la partida o tiene el altavoz encendido), sale al
   acabar la voz de esa bola. Si está en silencio, a los 2 segundos de aparecer la bola.
 - Sale aunque la voz elegida no diga ese mote (las grabadas no dicen los añadidos): escrito sí se ve.
+- Sale centrada en la pantalla, en el juego y en el ojo de Administración (José, 29-12-2026). Lo que baja del suelo del dibujo no se ve.
 - Pasa una vez, por delante de todo, y los toques la atraviesan: se puede marcar el cartón con un pato encima.
 - La bola siguiente no espera. Si también lleva distracción, sustituye a la que haya.
 - Si se para la partida o alguien canta bien antes de que salga, ya no sale.
