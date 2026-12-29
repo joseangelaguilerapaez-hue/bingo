@@ -7,7 +7,7 @@
 'use strict';
 const Distracciones=(()=>{
   // Para añadir una: su archivo y una línea aquí. El identificador es lo que se guarda en la base: no se cambia.
-  const catalogo=[{id:'patos',nombre:'Patos andando'}];
+  const catalogo=[{id:'patos',nombre:'Patos andando'},{id:'cucaracha',nombre:'Cucaracha corriendo'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
