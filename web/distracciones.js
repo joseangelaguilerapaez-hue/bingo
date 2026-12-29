@@ -10,7 +10,8 @@ const Distracciones=(()=>{
   const catalogo=[{id:'patos',nombre:'Patos andando'},{id:'cucaracha',nombre:'Cucaracha corriendo'},
     {id:'cama',nombre:'Cama a saltos'},{id:'casita',nombre:'Gato en su casita'},{id:'abuelo',nombre:'Abuelo con bastón'},
     {id:'saco',nombre:'Viejo en el saco'},
-    {id:'monjas',nombre:'Monjas a la carrera'},{id:'embarazadas',nombre:'Barrigas que chocan'}];
+    {id:'monjas',nombre:'Monjas a la carrera'},{id:'embarazadas',nombre:'Barrigas que chocan'},
+    {id:'mierda',nombre:'Pisotón y patinazo'},{id:'toro',nombre:'Torero y toro'},{id:'abuela',nombre:'Abuela en moto'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
