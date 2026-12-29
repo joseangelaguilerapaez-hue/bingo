@@ -52,11 +52,17 @@ dialog::backdrop{background:rgba(30,0,8,.65)}
 
 /* Motes */
 #losmotes li,#lasfrases li{background:#fff;color:var(--tinta);border-radius:12px;padding:6px 8px 6px 14px;display:flex;align-items:center;gap:10px}
-#losmotes b{flex:none;width:28px;font-variant-numeric:tabular-nums}
-#losmotes div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
-#losmotes div button{background:#f6e9eb;color:var(--tinta);padding:4px 12px;min-height:44px;min-width:0;overflow-wrap:anywhere;text-align:left}
-#losmotes small{display:block;font-size:14px;font-weight:400}
-#losmotes li>button,#lasfrases li>button{flex:none;width:44px;min-height:44px;padding:0;font-size:22px}
+#losmotes li{align-items:flex-start;padding:10px 8px 10px 14px}
+#losmotes b{flex:none;width:28px;font-variant-numeric:tabular-nums;line-height:44px}
+#losmotes li>div{flex:1;min-width:0;display:grid;gap:12px}
+.mote{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.mote+.mote{border-top:1px solid #e2c9cd;padding-top:12px}
+.mote .nombre{background:#f6e9eb;color:var(--tinta);padding:4px 12px;min-height:44px;overflow-wrap:anywhere;text-align:left}
+.mote .mic,#lasfrases .mic{justify-self:end;width:44px;min-height:44px;padding:0}
+.mote select{font:inherit;font-size:15px;min-height:44px;width:100%;border:1px solid #c9a9ae;border-radius:12px;padding:4px 8px;background:#fff;color:var(--gris)}
+.mote select.puesta{border-color:var(--oro);background:#fff6d8;color:var(--tinta);font-weight:600}
+.mote .mas{grid-column:1/-1;justify-self:start;background:none;color:var(--noche);min-height:44px;padding:4px 2px;font-size:15px;text-decoration:underline;text-underline-offset:3px}
+#lasfrases .mic{flex:none}
 #lasfrases div{flex:1;min-width:0;font-weight:600}
 .mic{display:grid;place-items:center;position:relative}
 .mic small{position:absolute;top:-5px;right:-5px;min-width:20px;border-radius:10px;background:var(--noche);color:#fff;font-size:13px;line-height:20px;text-align:center}
@@ -67,6 +73,13 @@ dialog::backdrop{background:rgba(30,0,8,.65)}
 .mic svg{width:26px;height:26px}
 .mic.hecho{background:var(--oro);color:var(--tinta)}
 #grabadas{margin:0 0 12px}
+#sueltas{border:2px solid var(--oro);border-radius:12px;padding:12px;margin:0 0 12px}
+#sueltas p{margin:0 0 10px;font-weight:600}
+#repartovoz[open]{display:grid;gap:14px}
+#repartovoz h2,#repartovoz p{margin:0}
+#restado:empty{display:none}
+#rlista{display:grid;gap:16px;margin:0;padding:0}
+#rlista li{display:grid;gap:8px;margin:0;padding:12px;background:#fff;border-radius:12px;list-style:none}
 #grabadora[open]{display:grid;gap:14px}
 #grabadora h2,#grabadora p{margin:0}
 #gtitulo{font-size:30px}

@@ -88,7 +88,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
             # La tesorera, los monederos y nada más.
             assert (tesorera.request(metodo, camino, json={}).status_code == 403) is not (ruta in de_monederos), ruta
         vistas += 1
-    assert vistas == 42
+    assert vistas == 43
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
@@ -143,11 +143,49 @@ def _wav(segundos=1.0, canales=1, ritmo=24000):
     return fichero.getvalue()
 
 
+def _poner(admin, clave, audio, toma=None, mote=None):
+    return admin.post(
+        f"/voz/{clave}?toma={toma or uuid4()}" + (f"&mote={mote}" if mote else ""),
+        content=audio, headers={"content-type": "audio/wav"},
+    )
+
+
+def test_cada_grabacion_con_su_mote(admin):
+    motes = admin.get("/motes").json()
+    cama, gato = [m["id"] for m in motes if m["numero"] == 4]
+    nina = next(m["id"] for m in motes if m["numero"] == 15)
+    una = _poner(admin, "4", _wav(), mote=cama).json()["4"][0]
+    assert una == {"id": una["id"], "mote_id": cama, "mote": "la cama"}
+    assert _poner(admin, "4", _wav(), mote=nina).status_code == 404, "el mote es de otro número"
+    assert _poner(admin, "linea", _wav(), mote=cama).status_code == 404
+    assert _poner(admin, "4", _wav(), mote=2**31 - 1).status_code == 404
+    # Las que no se sabe cuál dicen: se oyen y se dice.
+    suelta = _poner(admin, "4", _wav()).json()["4"][1]
+    assert suelta["mote_id"] is None and suelta["mote"] is None
+    ruta = f"/voz/{suelta['id']}"
+    assert admin.put(ruta, json={"mote_id": nina}).status_code == 404
+    assert admin.put(ruta, json={"mote_id": None}).status_code == 422
+    assert [g["mote"] for g in admin.put(ruta, json={"mote_id": gato}).json()["4"]] == ["la cama", "la casita del gato"]
+    assert cliente().put(ruta, json={"mote_id": cama}).status_code == 401
+    # El tope es por mote.
+    for _ in range(9):
+        assert _poner(admin, "4", _wav(), mote=cama).status_code == 201
+    assert _poner(admin, "4", _wav(), mote=cama).status_code == 409
+    assert admin.put(ruta, json={"mote_id": cama}).status_code == 409
+    assert admin.put(ruta, json={"mote_id": gato}).status_code == 200, "repetir no falla"
+    # Quitar el mote no borra la grabación.
+    nuevo = next(m["id"] for m in admin.post("/motes", json={"numero": 4, "nombre": "de paso"}).json() if m["nombre"] == "de paso")
+    assert admin.put(ruta, json={"mote_id": nuevo}).status_code == 200
+    assert admin.delete(f"/motes/{nuevo}").status_code == 200
+    todas = cliente().get("/voz").json()["4"]
+    assert next(g for g in todas if g["id"] == suelta["id"])["mote_id"] is None and len(todas) == 11
+    for g in todas:
+        assert admin.delete(f"/voz/{g['id']}").status_code == 200
+    assert admin.delete(ruta).status_code == 404 and admin.put(ruta, json={"mote_id": cama}).status_code == 404
+
+
 def test_voz_propia(admin):
-    def poner(clave, audio, toma=None):
-        return admin.post(
-            f"/voz/{clave}?toma={toma or uuid4()}", content=audio, headers={"content-type": "audio/wav"}
-        )
+    poner = lambda *a: _poner(admin, *a)
 
     assert cliente().get("/voz").json() == {}
     buena, otra, toma = _wav(), _wav(2), uuid4()
@@ -155,6 +193,7 @@ def test_voz_propia(admin):
     assert poner("15", buena, toma).json() == {"15": primera}, "repetir el envío no la duplica"
     dos = poner("15", otra).json()["15"]
     assert len(dos) == 2 and dos[0] == primera[0]
+    dos = [g["id"] for g in dos]
     r = cliente().get(f"/voz/{dos[0]}.wav")
     assert r.content == buena and r.headers["content-type"] == "audio/wav"
     assert "immutable" in r.headers["cache-control"]
@@ -170,7 +209,7 @@ def test_voz_propia(admin):
     todas = poner("bingook", buena).json()
     assert set(todas) == {"15", "bingook"} and len(todas["15"]) == 10
     for ident in todas["15"] + todas["bingook"]:
-        assert admin.delete(f"/voz/{ident}").status_code == 200
+        assert admin.delete(f"/voz/{ident['id']}").status_code == 200
     assert admin.delete(f"/voz/{dos[0]}").status_code == 404
     assert cliente().get("/voz").json() == {} and cliente().get(f"/voz/{dos[0]}.wav").status_code == 404
 

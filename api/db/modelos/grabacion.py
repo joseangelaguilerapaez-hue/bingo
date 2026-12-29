@@ -20,6 +20,10 @@ class Grabacion(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     # Del «1» al «90», o una de las frases (empezar, linea, bingook…).
     clave: Mapped[str] = mapped_column(String(8), nullable=False, index=True)
+    # El mote que dice, en los números. Si se quita el mote, la grabación se queda, sin mote.
+    mote_id: Mapped[int | None] = mapped_column(
+        ForeignKey("motes.id", ondelete="SET NULL", name="fk_grabaciones_mote")
+    )
     audio: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     # La pone la pantalla: repetir el envío tras un corte no la guarda dos veces.
     toma: Mapped[UUID] = mapped_column(Uuid, nullable=False, unique=True)
