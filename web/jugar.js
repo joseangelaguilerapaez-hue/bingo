@@ -3,7 +3,7 @@
 const A_MANO=3,TOPE=100; // a partir de A_MANO, los cartones van siempre en automático (api/servicios/partidas.py)
 let yo=null,compra={},cantidad=1,visto=0,partidaVista=0,saldoVisto=null,ocupado=false;
 
-function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo;$('irmicuenta').hidden=id!=='juego'}
+function mostrar(id){for(const m of document.querySelectorAll('main'))m.hidden=m.id!==id;$('salir').hidden=!yo;$('irmicuenta').hidden=id!=='juego';if(id!=='juego')Distracciones.mirar(null)}
 function fuera(texto=''){yo=null;mando=false;Juego.siempre=false;$('mando').hidden=$('arriba').hidden=$('altavoz').hidden=true;ponerAltavoz(false);Canto.detener();Pesca.limpiar();aplazados.clear();hechos.clear();cerrarMensaje();Juego.parar();$('sinred').hidden=true;avisar('');mostrar('entrada');error($('fentrada'),texto)}
 const enMarcha=()=>['EN_JUEGO','PARADA','ESPERA'].includes(Juego.datos?.partida?.estado);
 encendida=()=>enMarcha()||mando&&Canto.encendida();
@@ -23,7 +23,7 @@ Juego.pintar=d=>{
   if(p&&p.id!==partidaVista){if(partidaVista)avisar('');partidaVista=p.id;visto=p.cantes.at(-1)?.id??0;cantidad=1}
   if(p)for(const c of p.cantes)if(c.id>visto){visto=c.id;if(!c.correcto)avisarUnRato(c.mio?`No tienes ${NOMBRES[c.tipo]} todavía. La partida sigue.`:`${c.nombre} ha cantado ${NOMBRES[c.tipo]} y no ${c.tipo==='LINEA'?'la':'lo'} tiene. Se sigue jugando.`)}
   if(!encendida())despierta(false);else if(!pantalla)despierta(true);
-  Pesca.mirar(p,!$('juego').hidden);
+  Pesca.mirar(p,!$('juego').hidden);Distracciones.mirar($('juego').hidden?null:p,Canto.canta||altavoz&&!Canto.mia());
   // En marcha
   $('marcha').hidden=!viva;
   if(viva){const b=p.bolas,u=b.at(-1);if($('ultima').textContent!==String(u??'–')){$('ultima').textContent=u??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
@@ -215,7 +215,7 @@ function escuchar(p,e){
   if(n>oidas){for(const b of p.bolas.slice(Math.max(oidas,n-2)))hablar(b);oidas=n}}
 async function hablar(k){
   cola.push(k);if(cola.length>4)cola=cola.slice(-2);if(hablando)return;hablando=true;
-  try{while(altavoz&&cola.length)if(await decir(cola.shift())===false&&altavoz){ponerAltavoz(false);avisarUnRato('Toca el altavoz para oír los números.')}}
+  try{while(altavoz&&cola.length){const k=cola.shift();if(await decir(k)===false&&altavoz){ponerAltavoz(false);avisarUnRato('Toca el altavoz para oír los números.')}Distracciones.dicha(k)}}
   finally{hablando=false}}
 
 // Mensajes: salen solos, de uno en uno, salvo mientras se juegan cartones. «Más tarde» los deja en un botón.

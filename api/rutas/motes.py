@@ -14,11 +14,13 @@ Admin = Annotated[Usuario, Depends(administrador)]
 Id = Annotated[int, Field(gt=0, lt=2**31)]
 
 
-class Nombre(BaseModel):
+class DatosMote(BaseModel):
     nombre: str = Field(max_length=500)
+    # Solo se mira la forma: el catálogo está en web/distracciones.js, y así añadir una no toca la API.
+    distraccion: str | None = Field(default=None, max_length=30, pattern="^[a-z0-9-]+$")
 
 
-class MoteNuevo(Nombre):
+class MoteNuevo(DatosMote):
     numero: int = Field(ge=1, le=90)
 
 
@@ -35,14 +37,14 @@ def papel(base: Base):
 
 @rutas.post("/motes", status_code=201)
 def crear(datos: MoteNuevo, _: Admin, base: Base):
-    m.crear(base, datos.numero, datos.nombre)
+    m.crear(base, datos.numero, datos.nombre, datos.distraccion)
     base.commit()
     return m.lista(base)
 
 
 @rutas.put("/motes/{mote_id}")
-def cambiar(mote_id: Id, datos: Nombre, _: Admin, base: Base):
-    m.cambiar(base, mote_id, datos.nombre)
+def cambiar(mote_id: Id, datos: DatosMote, _: Admin, base: Base):
+    m.cambiar(base, mote_id, datos.nombre, **datos.model_dump(include={"distraccion"}, exclude_unset=True))
     base.commit()
     return m.lista(base)
 

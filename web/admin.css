@@ -55,6 +55,7 @@ dialog::backdrop{background:rgba(30,0,8,.65)}
 #losmotes b{flex:none;width:28px;font-variant-numeric:tabular-nums}
 #losmotes div{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px}
 #losmotes div button{background:#f6e9eb;color:var(--tinta);padding:4px 12px;min-height:44px;min-width:0;overflow-wrap:anywhere;text-align:left}
+#losmotes small{display:block;font-size:14px;font-weight:400}
 #losmotes li>button,#lasfrases li>button{flex:none;width:44px;min-height:44px;padding:0;font-size:22px}
 #lasfrases div{flex:1;min-width:0;font-weight:600}
 .mic{display:grid;place-items:center;position:relative}
