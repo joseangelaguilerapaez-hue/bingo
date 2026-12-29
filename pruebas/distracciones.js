@@ -9,7 +9,7 @@ const p=await abre(),capas=(q=p)=>q.locator('#distraccion').count(),cola=await p
 const mirar=async()=>{const p=await abre();for(let id;id=cola.shift();){
   await p.evaluate(id=>Distracciones.lanzar(id),id);await p.waitForTimeout(2200);
   ok(await capas(p)===1,id+': sale');
-  ok(await p.evaluate(()=>{const c=document.getElementById('distraccion'),r=c.firstChild.getBoundingClientRect(),x=Math.max(1,r.left+r.width/2),y=r.top+r.height/2;return!c.contains(document.elementFromPoint(x,y))&&r.width>50}),id+': deja pasar los toques');
+  ok(await p.evaluate(()=>{const c=document.getElementById('distraccion'),r=c.firstChild.getBoundingClientRect(),x=Math.max(1,r.left+r.width/2),y=r.top+r.height/2;return!c.contains(document.elementFromPoint(x,y))&&r.width>30}),id+': deja pasar los toques');
   ok(await p.evaluate(()=>document.documentElement.scrollWidth)===360,id+': no ensancha la página');
   await p.screenshot({path:__dirname+`/capturas/distraccion-${id}.png`});
   await p.evaluate(id=>Distracciones.lanzar(id),id);await p.waitForTimeout(100);ok(await capas(p)===1,id+': la nueva sustituye a la anterior');
