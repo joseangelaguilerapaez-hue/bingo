@@ -23,7 +23,8 @@ const Distracciones=(()=>{
     {id:'estrella',nombre:'Estrella fugaz y chichón'},{id:'corona',nombre:'Rey y corona grande'},{id:'tacones',nombre:'Tacones y rata'},{id:'tambor',nombre:'Tambor y vecino'},{id:'chistera',nombre:'Mago y conejo'},
     {id:'mundo',nombre:'Forzudo y mundo'},{id:'borrego',nombre:'Contando borregos'},{id:'breva',nombre:'Esperando la breva'},{id:'cartucho',nombre:'Cazador y churros'},{id:'cabra',nombre:'Cabra que berrea'},
     {id:'tomate',nombre:'Tenor y tomates'},{id:'pimiento',nombre:'Pimientos de Padrón'},{id:'colera',nombre:'Apuro y caseta'},{id:'civiles',nombre:'Civiles y patinete'},{id:'lechuga',nombre:'Caracol y lechuga'},
-    {id:'zanahoria',nombre:'Burro y zanahoria'},{id:'limones',nombre:'Chulito y limón'},{id:'canario',nombre:'Canario y gato'},{id:'escopeta',nombre:'Escopeta de feria'},{id:'piojo',nombre:'Piojo surfero'}];
+    {id:'zanahoria',nombre:'Burro y zanahoria'},{id:'limones',nombre:'Chulito y limón'},{id:'canario',nombre:'Canario y gato'},{id:'escopeta',nombre:'Escopeta de feria'},{id:'piojo',nombre:'Piojo surfero'},
+    {id:'cebolla',nombre:'Cocinero y cebolla'},{id:'casa',nombre:'Casa que estornuda'},{id:'pelea',nombre:'Pelea y pasodoble'},{id:'fraile',nombre:'Fraile y barrica'},{id:'rosario',nombre:'Beata y rosario'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
