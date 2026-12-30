@@ -64,7 +64,7 @@
           <label>Segundos de la infografía de pesca (0: sin límite) <input name="segundos_pesca" type="number" min="0" max="600" required></label>
         </div>
         <label class="marca"><input type="checkbox" name="motes" checked> Cantar los números con su mote</label>
-        <label class="marca"><input type="checkbox" name="distracciones" checked> <span>Distracciones: después de algunos motes cruza un dibujo por la pantalla</span></label>
+        <label class="cada">Distracciones: los dibujos que cruzan la pantalla después del mote <select name="distracciones"><option value="1" selected>En todas las bolas</option><option value="2">Cada 2 bolas</option><option value="3">Cada 3 bolas</option><option value="4">Cada 4 bolas</option><option value="5">Cada 5 bolas</option><option value="0">Ninguna</option></select></label>
         <label class="marca"><input type="checkbox" name="ayuda_pesca" checked> <span>Ayuda a la pesca: parpadean los cartones a los que les falta un número</span></label>
         <label class="marca"><input type="checkbox" name="infografia_pesca" checked> <span>Infografía de pesca: caen por la pantalla las bolas de quien pesca</span></label>
         <p class="error" role="alert" hidden></p>

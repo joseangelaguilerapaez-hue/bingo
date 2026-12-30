@@ -31,6 +31,9 @@ class Partida(Base):
         CheckConstraint("limite_despistes BETWEEN 0 AND 90", name="ck_partidas_despistes"),
         CheckConstraint("segundos_pesca BETWEEN 0 AND 600", name="ck_partidas_segundos_pesca"),
         CheckConstraint(
+            "cada_distracciones BETWEEN 0 AND 5", name="ck_partidas_cada_distracciones"
+        ),
+        CheckConstraint(
             "(estado = 'ESPERA') = (espera_tipo IS NOT NULL)"
             " AND (espera_tipo IS NULL) = (espera_hasta IS NULL)",
             name="ck_partidas_espera_completa",
@@ -81,9 +84,9 @@ class Partida(Base):
     con_motes: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )
-    # Después de cantar el mote sale su distracción. Sin motes, no hay.
-    con_distracciones: Mapped[bool] = mapped_column(
-        Boolean, nullable=False, default=True, server_default=true()
+    # Cada cuántas bolas sale la distracción del mote: 1, en todas; 0, ninguna. Sin motes, no hay.
+    cada_distracciones: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=1, server_default="1"
     )
     # Qué pantalla de control canta. Solo una: si hay varias abiertas, las demás miran.
     control: Mapped[str | None] = mapped_column(String(36))

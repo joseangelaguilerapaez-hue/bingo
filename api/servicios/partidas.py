@@ -66,7 +66,7 @@ def abrir(
     sesion, dirige_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
     minutos: int = 0, control: str | None = None, motes: bool = True,
     despistes: int = 3, segundos_pesca: int = 0, ayuda_pesca: bool = True,
-    infografia_pesca: bool = True, distracciones: bool = True,
+    infografia_pesca: bool = True, distracciones: int = 1,
 ) -> Partida:
     """Abre la venta. Con «minutos», la partida empieza sola al pasar ese tiempo."""
     if precio != precio.quantize(CENTIMO) or not CERO < precio <= 100:
@@ -82,7 +82,7 @@ def abrir(
     siguiente = 1 + (sesion.scalar(select(func.max(Partida.id))) or 0)
     partida = Partida(
         id=siguiente, codigo=f"PAR-{siguiente:04d}", dia=dia, numero_dia=numero,
-        control=control, con_motes=motes, con_distracciones=distracciones,
+        control=control, con_motes=motes, cada_distracciones=distracciones,
         limite_despistes=despistes,
         segundos_pesca=segundos_pesca, ayuda_pesca=ayuda_pesca,
         infografia_pesca=infografia_pesca,
@@ -659,6 +659,11 @@ def _ahora() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def le_toca_distraccion(partida: Partida, numero: int) -> bool:
+    """Con «cada 3», en la 3.ª bola que sale, la 6.ª, la 9.ª…"""
+    return (partida.bolas.index(numero) + 1) % partida.cada_distracciones == 0
+
+
 def situacion(sesion, usuario: Usuario) -> dict:
     """Todo lo que enseñan las pantallas. De los cartones, solo los propios."""
     partida = partida_actual(sesion)
@@ -728,8 +733,10 @@ def situacion(sesion, usuario: Usuario) -> dict:
         },
         "bolas": partida.bolas,
         "motes": None if motes is None else {n: m.nombre for n, m in motes.items()},
-        "distracciones": None if motes is None or not partida.con_distracciones else {
-            n: m.distraccion for n, m in motes.items() if m.distraccion
+        "cada_distracciones": partida.cada_distracciones if partida.con_motes else 0,
+        "distracciones": None if motes is None or not partida.cada_distracciones else {
+            n: m.distraccion for n, m in motes.items()
+            if m.distraccion and le_toca_distraccion(partida, int(n))
         },
         "espera": partida.espera_tipo and {
             "tipo": partida.espera_tipo,

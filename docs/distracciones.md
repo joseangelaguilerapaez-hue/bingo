@@ -8,7 +8,10 @@ Dibujos que cruzan la pantalla después de cantar una bola, para distraer y reí
   Solo salen las que no lleva otro mote (José, 29-12-2026); para cambiarla de sitio, primero se quita del que la tiene.
   Si un número tiene varios motes, sale solo la del que toque en esa partida.
 - Al lado del desplegable hay un ojo: la distracción sale allí mismo, sin jugar (José, 29-12-2026).
-- Al abrir la partida se activan o se quitan (`partidas.con_distracciones`; de fábrica, sí). Sin motes, no hay distracciones.
+- Al abrir la partida se elige cada cuántas bolas salen: en todas (de fábrica), cada 2, 3, 4 o 5, o ninguna (`partidas.cada_distracciones`,
+  0 a 5, migración `0016`; José, 30-12-2026, para que cansen menos). Se recuerda para la siguiente. Sin motes, no hay distracciones.
+  Con «cada 3» sale en la 3.ª bola, la 6.ª, la 9.ª… Lo cuenta el servidor, así que es igual en todas las pantallas. Si a esa bola su mote no
+  le pone ninguna, no sale nada hasta el turno siguiente.
 - Salen en la pantalla del jugador y en la de control. En `papel.html`, no.
 - Primero se canta la bola, con su mote. Si esa pantalla dice los números (canta la partida o tiene el altavoz encendido), sale al
   acabar la voz de esa bola. Si está en silencio, a los 2 segundos de aparecer la bola.
