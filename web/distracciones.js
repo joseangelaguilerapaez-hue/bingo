@@ -22,7 +22,8 @@ const Distracciones=(()=>{
     {id:'navaja',nombre:'Navaja y jamón'},{id:'cola',nombre:'Perro y su cola'},{id:'mantel',nombre:'Toro flamenco'},{id:'campana',nombre:'Monaguillo y campana'},{id:'carbon',nombre:'Minero y topo'},
     {id:'estrella',nombre:'Estrella fugaz y chichón'},{id:'corona',nombre:'Rey y corona grande'},{id:'tacones',nombre:'Tacones y rata'},{id:'tambor',nombre:'Tambor y vecino'},{id:'chistera',nombre:'Mago y conejo'},
     {id:'mundo',nombre:'Forzudo y mundo'},{id:'borrego',nombre:'Contando borregos'},{id:'breva',nombre:'Esperando la breva'},{id:'cartucho',nombre:'Cazador y churros'},{id:'cabra',nombre:'Cabra que berrea'},
-    {id:'tomate',nombre:'Tenor y tomates'},{id:'pimiento',nombre:'Pimientos de Padrón'},{id:'colera',nombre:'Apuro y caseta'},{id:'civiles',nombre:'Civiles y patinete'},{id:'lechuga',nombre:'Caracol y lechuga'}];
+    {id:'tomate',nombre:'Tenor y tomates'},{id:'pimiento',nombre:'Pimientos de Padrón'},{id:'colera',nombre:'Apuro y caseta'},{id:'civiles',nombre:'Civiles y patinete'},{id:'lechuga',nombre:'Caracol y lechuga'},
+    {id:'zanahoria',nombre:'Burro y zanahoria'},{id:'limones',nombre:'Chulito y limón'},{id:'canario',nombre:'Canario y gato'},{id:'escopeta',nombre:'Escopeta de feria'},{id:'piojo',nombre:'Piojo surfero'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
