@@ -26,7 +26,8 @@ const Distracciones=(()=>{
     {id:'zanahoria',nombre:'Burro y zanahoria'},{id:'limones',nombre:'Chulito y limón'},{id:'canario',nombre:'Canario y gato'},{id:'escopeta',nombre:'Escopeta de feria'},{id:'piojo',nombre:'Piojo surfero'},
     {id:'cebolla',nombre:'Cocinero y cebolla'},{id:'casa',nombre:'Casa que estornuda'},{id:'pelea',nombre:'Pelea y pasodoble'},{id:'fraile',nombre:'Fraile y barrica'},{id:'rosario',nombre:'Beata y rosario'},
     {id:'postura',nombre:'Clase de yoga'},{id:'albaricoque',nombre:'Árbol en la cabeza'},{id:'maestro',nombre:'Maestro y pizarra'},{id:'higo',nombre:'Higo chumbo'},{id:'conejo',nombre:'Conejo y galgo'},
-    {id:'escalera',nombre:'Pintor y escalera'},{id:'gato',nombre:'Gato y láser'},{id:'agua',nombre:'Fontanero y géiser'},{id:'banderas',nombre:'Abanderado volador'},{id:'guarro',nombre:'Cerdo señorito'}];
+    {id:'escalera',nombre:'Pintor y escalera'},{id:'gato',nombre:'Gato y láser'},{id:'agua',nombre:'Fontanero y géiser'},{id:'banderas',nombre:'Abanderado volador'},{id:'guarro',nombre:'Cerdo señorito'},
+    {id:'lavandera',nombre:'Lavandera y marido'},{id:'matrimonio',nombre:'Ronquidos en la cama'},{id:'escupidera',nombre:'Vaquero y escupidera'},{id:'pamela',nombre:'Dama y helado'},{id:'casamiento',nombre:'Boda con lazo'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
   let turno=0,capa=null;
   function preparar(id){
