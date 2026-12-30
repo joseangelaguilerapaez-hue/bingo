@@ -18,7 +18,8 @@ const ana0=await post('/usuarios',{nombre:'Ana',whatsapp:'600000000',pin:'730164
 // Todos los motes con patos: así salen con cualquier bola.
 await jefe.evaluate(async()=>{for(const m of await api('GET','/motes'))await api('PUT',`/motes/${m.id}`,{nombre:m.nombre,distraccion:'patos'})});
 await jefe.goto(U+'control.html');await jefe.waitForSelector('#reglas:not([hidden])');const dis=jefe.locator('[name=distracciones]'),conMotes=jefe.locator('[name=motes]');
-ok(await dis.isChecked(),'puestas de fábrica');await conMotes.uncheck();ok(!await dis.isChecked()&&await dis.isDisabled(),'sin motes, no hay distracciones');await conMotes.check();ok(await dis.isChecked()&&await dis.isEnabled(),'con motes, otra vez');
+const vale=()=>dis.inputValue();
+ok(await vale()==='1','en todas las bolas, de fábrica');await conMotes.uncheck();ok(await vale()==='0'&&await dis.isDisabled(),'sin motes, no hay distracciones');await conMotes.check();ok(await vale()==='1'&&await dis.isEnabled(),'con motes, otra vez');
 await jefe.evaluate(()=>{const o=document.querySelector('#ritmo').options[2];o.value='3200';document.querySelector('#ritmo').value='3200'});
 const ana=await nueva(360,'jugar.html'),oye=await nueva(360,'jugar.html');await oye.evaluate(()=>localStorage.setItem('bingo-altavoz','si'));for(const p of[ana,oye])await entra(p,'Ana','730164');
 const abre=async()=>{await jefe.click('#reglas .principal');await ana.waitForSelector('#venta:not([hidden])');await ana.click('#bcomprar');await ana.waitForSelector('.carton');await jefe.click('#empezar')};
@@ -41,10 +42,14 @@ await limpia(jefe);await jefe.click('#repetir');await pasa(jefe,()=>pasos.some(x
   document.dispatchEvent(new Event('visibilitychange'));ver(1e6,[1,2]);Distracciones.dicha(2);r.push(await esta());ver(1e6+1,[2]);Distracciones.dicha(2);r.push(await esta());ver(1e6+2,[]);ver(1e6+2,[3]);Distracciones.dicha(3);r.push(await esta());return r.join('')});
 ok(v==='10000','una vez; ni al volver a mirar, ni al entrar, ni con otro mote sin ella: '+v)}
 await ana.reload();
+// Cada 2 bolas: en la 2.ª y en la 4.ª, las mismas en las dos pantallas.
+jefe.on('dialog',d=>d.accept());const otra=async(antes,cada)=>{await jefe.click('#cancelar');await jefe.waitForSelector('#reglas:not([hidden])');ok(await vale()===antes,'recuerda lo elegido: '+antes);await dis.selectOption(cada);await limpia(jefe);await limpia(ana);await abre()};
+await otra('1','2');ok((await jefe.textContent('#premios')).includes('cada 2 bolas'),'lo dice el resumen');await Promise.all([pasa(jefe,dos,'control: cada 2'),pasa(ana,dos,'jugador: cada 2')]);
+{const tras=(p,que)=>p.evaluate(que=>pasos.filter(x=>x.que==='dibujo').map(d=>pasos.filter(x=>x.que===que&&x.n>0&&x.t<=d.t).length).join(),que),v=[await tras(jefe,'voz'),await tras(ana,'bola')];ok(v.every(x=>x==='2,4'),'tras la 2.ª y la 4.ª: '+v.join(' | '))}
 // Partida sin distracciones.
-jefe.on('dialog',d=>d.accept());await jefe.click('#cancelar');await jefe.waitForSelector('#reglas:not([hidden])');ok(await dis.isChecked(),'recuerda que iba con ellas');await dis.uncheck();await abre();await limpia(jefe);await limpia(ana);
+await otra('2','0');await limpia(jefe);await limpia(ana);
 await pasa(jefe,()=>pasos.filter(x=>x.que==='voz'&&x.n>0).length>=2,'canta sin ellas');ok(await dibujos(jefe)+await dibujos(ana)===0&&await jefe.isVisible('#mote'),'con mote y sin distracciones');
-await jefe.click('#cancelar');await jefe.waitForSelector('#reglas:not([hidden])');ok(!await dis.isChecked()&&await dis.isEnabled(),'recuerda que iba sin ellas');
+await jefe.click('#cancelar');await jefe.waitForSelector('#reglas:not([hidden])');ok(await vale()==='0'&&await dis.isEnabled(),'recuerda que iba sin ellas');
 for(const x of[320,360]){await jefe.setViewportSize({width:x,height:740});ok(await jefe.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'cabe a '+x)}await jefe.screenshot({path:__dirname+'/capturas/distraccion-reglas.png',fullPage:true});
 await b.close()})().catch(e=>{console.log('ROTO',e.message);process.exit(1)});
 // ===== FIN DEL ARCHIVO pruebas/distracciones_partida.js =====

@@ -24,7 +24,7 @@ class Reglas(BaseModel):
     minutos: int = Field(default=0, ge=0, le=60)
     control: UUID
     motes: bool = True
-    distracciones: bool = True
+    distracciones: int = Field(default=1, ge=0, le=5)  # cada cuántas bolas; 0, ninguna
     despistes: int = Field(default=3, ge=0, le=90)
     segundos_pesca: int = Field(default=0, ge=0, le=600)
     ayuda_pesca: bool = True

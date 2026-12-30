@@ -112,6 +112,7 @@ summary::before{content:"▸";margin-right:8px}
 #rtexto{white-space:pre-line}
 #premios{margin-bottom:12px}
 select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;padding:0 10px;background:#fff;color:var(--tinta)}
+.cada select{border:1px solid #c9a9ae;margin-top:4px}
 .ajustes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #nota{grid-column:1/-1;margin:0}
 @media(min-width:900px){.panel{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px}.control #tablero{max-width:calc(100vh - 110px)}}

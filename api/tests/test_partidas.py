@@ -511,7 +511,7 @@ def test_distracciones_de_la_partida(mesa):
     abuelo.distraccion = "otra"
     s.commit()
     vistas = set()
-    for reglas in ({}, {}, {"distracciones": False}, {"motes": False}):
+    for reglas in ({}, {}, {"distracciones": 0}, {"motes": False}):
         partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, **reglas)
         partida.detalle += [BolaPartida(orden=i, numero=n) for i, n in enumerate((22, 90, 15), 1)]
         s.flush()
@@ -525,6 +525,24 @@ def test_distracciones_de_la_partida(mesa):
         partida.estado = "CANCELADA"
         s.commit()
     assert vistas == {True, False}
+    # Cada cuántas bolas: las que toca por orden de salida, y solo entre las tres últimas.
+    for mote in s.scalars(select(Mote)):
+        mote.distraccion = "patos"
+    s.flush()
+    for cada in range(1, 6):
+        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, distracciones=cada)
+        salidas = set()
+        for i, n in enumerate(range(90, 0, -1), 1):
+            partida.detalle.append(BolaPartida(orden=i, numero=n))
+            if i % 3 == 0:
+                s.flush()
+                d = p.situacion(s, quien)["partida"]
+                salidas |= {91 - int(x) for x in d["distracciones"]}
+        assert d["cada_distracciones"] == cada
+        assert salidas == set(range(cada, 91, cada))
+        partida.estado = "CANCELADA"
+        s.flush()
+    s.rollback()
     abuelo.distraccion = None
     s.commit()
 
@@ -1012,11 +1030,11 @@ def test_por_la_api(motor, mesa):
         ana.post("/sesion", json={"nombre": eva["nombre"], "pin": "482915"})
         reglas = {"precio": "0.50", "porcentaje": 10, "limite": 60, "segundos": 10, "control": str(uuid4())}
         yo = {"control": reglas["control"]}
-        for mal in ({"precio": "0"}, {"precio": "0.555"}, {"limite": 91}, {"segundos": 0}, {"porcentaje": 101}, {"segundos_pesca": 601}):
+        for mal in ({"precio": "0"}, {"precio": "0.555"}, {"limite": 91}, {"segundos": 0}, {"porcentaje": 101}, {"segundos_pesca": 601}, {"distracciones": 6}, {"distracciones": -1}):
             assert jefe.post("/partidas", json=reglas | mal).status_code == 422
         pesca = {"segundos_pesca": 25, "ayuda_pesca": True, "infografia_pesca": False}
         r = jefe.post("/partidas", json=reglas | pesca).json()
-        assert {k: r["partida"][k] for k in pesca} == pesca
+        assert {k: r["partida"][k] for k in pesca} == pesca and r["partida"]["cada_distracciones"] == 1
         ruta = f"/partidas/{r['partida']['id']}"
         r = ana.post(f"{ruta}/cartones", json={"cantidad": 3, "clave": str(uuid4())}).json()
         assert (r["saldo"], len(r["cartones"])) == ("3.50", 3) and "ventas" not in r["partida"]
