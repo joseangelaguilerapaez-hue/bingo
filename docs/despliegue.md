@@ -24,6 +24,7 @@ El 29-12-2026, las distracciones, con los patos en el 22 (`docs/distracciones.md
 Ese mismo día, tres distracciones más (`1d1f64c`) y cada grabación con su mote: migración `0015` (`ab57f7e`). Después, solo dibujos, hasta el del 10 (`dff043d`). Pendiente de probar en móviles reales: las grabaciones con su mote.
 También el 29-12-2026, el altavoz y el ojo de cada mote en Administración (`c60cbe9`) y las distracciones centradas en la pantalla (`8dad4e0`).
 El 30-12-2026 se acabaron los dibujos de la lista de motes: 95 distracciones (`7cb442e`). Solo web, sin migración ni reinicio. José las ha probado todas y les ha dado el visto bueno.
+El mismo día, elegir cada cuántas bolas salen: migración `0016` (`912633a`).
 
 | Qué | Dónde |
 |---|---|
