@@ -19,10 +19,10 @@ from sqlalchemy.orm import Session
 
 from db.modelos import (
     Acumulado, BolaPartida, Cante, Carton, Despiste, Monedero, MovimientoAcumulado,
-    MovimientoMonedero, Partida, Pesca, Usuario,
+    MovimientoMonedero, Partida, Pesca, Tira, Usuario,
 )
 from servicios import monedero as m
-from servicios.cartones import AZAR, bola_que_completa, generar_carton, le_faltan
+from servicios.cartones import AZAR, POR_TIRA, bola_que_completa, le_faltan
 from servicios.errores import ErrorBingo
 from servicios.mensajes import pendientes
 from servicios.motes import de_estas_bolas
@@ -192,6 +192,79 @@ def cerrar_sin_bingo(sesion, partida_id) -> None:
 # --- Jugadores ----------------------------------------------------------------------------
 
 
+def _repartir_cartones(
+    sesion, partida_id: int, usuario_id: int, cantidad: int
+) -> list[tuple[int, list[int]]]:
+    """
+    Cartones de la colección, al azar y con los números seguidos: (número, casillas).
+
+    En una partida cada tira es de un solo jugador, y se le completa antes de darle otra: así, hasta
+    con 6 cartones no repite ninguna bola, aunque los compre en varias veces.
+    """
+    usadas = dict(sesion.execute(
+        select(Carton.numero, Carton.usuario_id)
+        .where(Carton.partida_id == partida_id, Carton.numero.is_not(None))
+    ).tuples().all())
+    ocupadas = {_tira_de(n) for n in usadas}
+    numeros = []
+    for tira in {_tira_de(n) for n, de in usadas.items() if de == usuario_id}:
+        libres = [n for n in _numeros_de(tira) if n not in usadas]
+        numeros += _de_una_punta(libres, cantidad - len(numeros))
+    faltan = cantidad - len(numeros)
+    if faltan:
+        nuevas = _tiras_al_azar(sesion, usuario_id, ocupadas, -(-faltan // POR_TIRA))
+        numeros += _de_una_punta([n for t in nuevas for n in _numeros_de(t)], faltan)
+    casillas = dict(sesion.execute(
+        select(Tira.id, Tira.casillas).where(Tira.id.in_({_tira_de(n) for n in numeros}))
+    ).tuples().all())
+    dados = []
+    for n in numeros:
+        sitio = (n - 1) % POR_TIRA * 27
+        dados.append((n, casillas[_tira_de(n)][sitio:sitio + 27]))
+    return dados
+
+
+def _tira_de(numero: int) -> int:
+    return (numero - 1) // POR_TIRA + 1
+
+
+def _numeros_de(tira: int) -> range:
+    return range((tira - 1) * POR_TIRA + 1, tira * POR_TIRA + 1)
+
+
+def _de_una_punta(numeros: list[int], cantidad: int) -> list[int]:
+    """Los primeros o los últimos, al azar. Los que sobran quedan juntos para su próxima compra."""
+    if cantidad <= 0:
+        return []
+    return AZAR.choice([numeros[:cantidad], numeros[-cantidad:]])
+
+
+def _tiras_al_azar(sesion, usuario_id: int, ocupadas: set[int], cuantas: int) -> list[int]:
+    """
+    Tiras libres y, si se puede, seguidas. Primero las que ese jugador no ha tenido nunca y, cuando
+    las haya tenido todas, las que hace más tiempo: a nadie le gusta que le vuelva su cartón de antes.
+    """
+    ultima_vez = {}
+    for numero, cuando in sesion.execute(
+        select(Carton.numero, Carton.partida_id)
+        .where(Carton.usuario_id == usuario_id, Carton.numero.is_not(None))
+    ):
+        ultima_vez[_tira_de(numero)] = max(cuando, ultima_vez.get(_tira_de(numero), 0))
+    libres = set(sesion.scalars(select(Tira.id))) - ocupadas
+    if len(libres) < cuantas:
+        raise ErrorBingo("No quedan bastantes cartones para esta partida.")
+
+    def hace_menos(tiras):
+        return max(ultima_vez.get(t, 0) for t in tiras)
+
+    seguidas = [
+        tiras for t in libres if libres.issuperset(tiras := range(t, t + cuantas))
+    ]
+    if seguidas:
+        return list(min(seguidas, key=lambda tiras: (hace_menos(tiras), AZAR.random())))
+    return sorted(libres, key=lambda t: (hace_menos([t]), AZAR.random()))[:cuantas]
+
+
 def comprar(sesion, partida_id, usuario_id: int, cantidad: int, clave: UUID) -> None:
     partida = _bloquear(sesion, partida_id)
     guardado = sesion.scalar(
@@ -219,18 +292,10 @@ def comprar(sesion, partida_id, usuario_id: int, cantidad: int, clave: UUID) -> 
         partida_id=partida.id,
     )
     partida.recaudado += movimiento.importe
-    vendidos = {
-        tuple(c) for c in sesion.scalars(
-            select(Carton.casillas).where(Carton.partida_id == partida.id)
-        )
-    }
-    for numero in range(tiene, tiene + cantidad):
-        while tuple(casillas := generar_carton()) in vendidos:
-            pass
-        vendidos.add(tuple(casillas))
+    for i, (numero, casillas) in enumerate(_repartir_cartones(sesion, partida.id, usuario_id, cantidad)):
         sesion.add(Carton(
             partida_id=partida.id, usuario_id=usuario_id, movimiento_id=movimiento.id,
-            casillas=casillas, automatico=numero >= A_MANO,
+            numero=numero, casillas=casillas, automatico=tiene + i >= A_MANO,
         ))
     sesion.flush()
 
@@ -279,7 +344,8 @@ def _avisar_si_no_lo_dijo(sesion, partida: Partida, tipo: str, cartones: list[Ca
         return
     dichos = _dichos(sesion, partida, tipo)
     tarde = [i for i in lo_tienen if cartones[i].id in dichos]
-    cual = f"el cartón {(tarde or lo_tienen)[0] + 1}"
+    i = (tarde or lo_tienen)[0]
+    cual = f"el cartón Nº {cartones[i].numero or i + 1}"
     que = f"Tienes {'la línea' if tipo == 'LINEA' else 'el bingo'} en {cual}, pero"
     if partida.estado == "ESPERA":  # no sale otro número antes de repartir
         raise ErrorBingo(
@@ -676,6 +742,7 @@ def situacion(sesion, usuario: Usuario) -> dict:
         )),
         "partida": None,
         "cartones": [],
+        "numeros": [],
         "automaticos": [],
         "pescan": [],
         "mensajes": pendientes(sesion, usuario.id),
@@ -708,6 +775,7 @@ def situacion(sesion, usuario: Usuario) -> dict:
     vendidos = sum(cuantos for _, cuantos in ventas)
     mios = _cartones(sesion, partida.id, usuario.id)
     datos["cartones"] = [c.casillas for c in mios]
+    datos["numeros"] = [c.numero for c in mios]
     datos["automaticos"] = [c.automatico for c in mios]
     con_pesca = {x.carton_id for x, _ in pescas}
     datos["pescan"] = [c.id in con_pesca for c in mios]

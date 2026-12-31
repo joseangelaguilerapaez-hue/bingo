@@ -88,7 +88,7 @@ function pintarCartones(d,estado){
   const p=d.partida,dueno=p?`${yo.id}-${p.id}`:'';
   if(dueno!==claveMarcas){claveMarcas=dueno;marcas=new Set();try{const g=JSON.parse(localStorage.getItem(CLAVE_MARCAS));if(g?.de===dueno)marcas=new Set(g.marcas)}catch{}}
   $('cartones').classList.toggle('quietos',!enMarcha());
-  const firma=JSON.stringify([dueno,d.cartones,estado==='CANCELADA']);if(firma!==dibujo){dibujo=firma;
+  const firma=JSON.stringify([dueno,d.cartones,d.numeros,estado==='CANCELADA']);if(firma!==dibujo){dibujo=firma;
   $('cartones').replaceChildren(...(estado==='CANCELADA'?[]:d.cartones).map((c,i)=>{
     const muneco=munecos(c),t=nodo('table',null,'carton'),cuerpo=nodo('tbody');t.append(cuerpo);
     for(let f=0;f<3;f++){const tr=nodo('tr');cuerpo.append(tr);
@@ -96,15 +96,16 @@ function pintarCartones(d,estado){
         const b=nodo('button',c[k]);b.type='button';b.dataset.casilla=`${i}-${k}`;b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b);td.append(b)}
       filaCompleta(tr)}
     const pe=nodo('button',null,'pescar');pe.type='button';pe.append(nodo('span'));pe.onclick=()=>pescar(i);
-    const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${i+1} en automático${i<A_MANO?'':', siempre'}`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
-    caja.append(nodo('p',`Cartón ${i+1}${i<A_MANO?'':' · siempre en automático'}`),l,t,pe);caja.classList.toggle('fijo',i>=A_MANO);return caja}))}
+    const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${nombreDe(i)} en automático${i<A_MANO?'':', siempre'}`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
+    const p=nodo('p');p.append(nodo('b',nombreDe(i)),i<A_MANO?'':' · siempre en automático',nodo('span',null,'faltan'));caja.append(p,l,t,pe);caja.classList.toggle('fijo',i>=A_MANO);return caja}))}
   // El automático de cada cartón, a su izquierda, y su pesca, a la derecha. Los que van solos se ponen al día y pescan solos.
   const viva=enMarcha(),q=quedanDespistes();
   [...$('cartones').children].forEach((caja,i)=>{const si=!!d.automaticos?.[i],a=caja.querySelector('input');caja.classList.toggle('va-solo',si);if(!ocupado)a.checked=si;
     a.disabled=i>=A_MANO||ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q;
     const pe=caja.querySelector('.pescar'),ya=!!d.pescan?.[i],t=ya?'¡Pescando!':si?'Pesca solo':'Estoy pescando';pe.hidden=!d.pescan;pe.disabled=ocupado||si||!viva||!p.bolas.length;pe.setAttribute('aria-pressed',ya);
-    if(pe.textContent!==t){pe.firstChild.textContent=t;pe.setAttribute('aria-label',`${t}, cartón ${i+1}`)}});
+    if(pe.textContent!==t){pe.firstChild.textContent=t;pe.setAttribute('aria-label',`${t}, cartón ${nombreDe(i)}`)}});
   if(viva||estado==='TERMINADA')corregir(b=>vaSolo(b));
+  for(const caja of $('cartones').children)pintarFaltan(caja);
   ayudarAPescar(p,viva)}
 // Ayuda a la pesca, si se eligió al abrir la partida: parpadea en rojo el cartón al que le falta un número y, en verde, la fila donde está con sus números.
 // Cuenta lo que ha salido, no lo tachado.
@@ -118,15 +119,19 @@ const vaSolo=b=>!!Juego.datos.automaticos?.[+b.dataset.casilla.split('-')[0]];
 function malTachados(cuales=()=>true){const salidos=new Set(Juego.datos.partida.bolas);
   return[...$('cartones').querySelectorAll('.carton button')].filter(cuales).map(b=>({b,n:+b.textContent,falta:salidos.has(+b.textContent)})).filter(x=>x.falta!==marcas.has(x.b.dataset.casilla))}
 function corregir(cuales){const f=malTachados(cuales);for(const x of f)marcar(x.b,x.falta);if(f.length)guardarMarcas();return f}
+// Cuántas le faltan al cartón para el bingo. Cuenta lo tachado, no lo que ha salido: así no descubre las que se han pasado.
+function pintarFaltan(caja){const n=caja.querySelectorAll('.carton [aria-pressed=false]').length,t=['EN_JUEGO','PARADA','ESPERA','TERMINADA'].includes(Juego.datos?.partida?.estado)?n?`${n===1?'Falta':'Faltan'} ${n} para bingo`:'Todo tachado':'',s=caja.querySelector('.faltan');if(s.textContent!==t)s.textContent=t}
+// El número de serie del cartón en la partida.
+const nombreDe=i=>`Nº ${Juego.datos.numeros?.[i]??i+1}`;
 function filaCompleta(tr){tr.classList.toggle('linea',!tr.querySelector('[aria-pressed=false]'))}
 function tachar(b){if(!enMarcha()||vaSolo(b))return;marcar(b,!marcas.has(b.dataset.casilla));guardarMarcas()}
-function marcar(b,si){marcas[si?'add':'delete'](b.dataset.casilla);b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'))}
+function marcar(b,si){marcas[si?'add':'delete'](b.dataset.casilla);b.setAttribute('aria-pressed',si);filaCompleta(b.closest('tr'));pintarFaltan(b.closest('.caja'))}
 function guardarMarcas(){try{localStorage.setItem(CLAVE_MARCAS,JSON.stringify({de:claveMarcas,marcas:[...marcas]}))}catch{}}
 const quedanDespistes=()=>{const x=Juego.datos?.partida?.despistes;return x?Math.max(0,x.limite-x.usados):0};
 // Quitarlo en plena partida gasta un despiste: si no, ponerlo y quitarlo corregiría los cartones gratis.
 // «cual»: un cartón (0, 1, 2…) o, sin él, todos.
 function cambiarAutomatico(casilla,cual){
-  const activo=casilla.checked,q=quedanDespistes(),que=cual===undefined?!activo&&Juego.datos.cartones.length>A_MANO?`en los ${A_MANO} primeros cartones`:'en todos los cartones':`en el cartón ${cual+1}`;
+  const activo=casilla.checked,q=quedanDespistes(),que=cual===undefined?!activo&&Juego.datos.cartones.length>A_MANO?`en los ${A_MANO} primeros cartones`:'en todos los cartones':`en el cartón ${nombreDe(cual)}`;
   if(enMarcha()&&!confirm(!activo?`¿Quitar el automático ${que}? Gasta un despiste. Te ${q>1?'quedan':'queda'} ${q}.`:`¿Poner el automático ${que}? `+(q?'Quitarlo antes de que acabe la partida gasta un despiste.':'No te quedan despistes: no podrás quitarlo hasta que acabe la partida.'))){Juego.pintar(Juego.datos);return}
   accion(()=>Juego.hacer('automatico',{activo,carton:cual}))}
 $('automatico').onchange=e=>cambiarAutomatico(e.target);
@@ -156,7 +161,7 @@ $('bcomprar').onclick=()=>accion(async()=>{
     cantidad=1;avisarUnRato('Cartones comprados, aunque la conexión ha fallado. ¡Suerte!')}});
 const cantar=tipo=>accion(async()=>{const d=await Juego.hacer('cantes',{tipo},4000);if(!d.correcto)avisarUnRato(`No tienes ${NOMBRES[tipo]} todavía. La partida sigue.`)});
 // Decir que se pesca es obligatorio y va cartón a cartón: sin haberlo dicho antes de que salga el número, se pierde el turno.
-const pescar=cual=>accion(async()=>{const d=await Juego.hacer('pescas',{carton:cual,vistas:Juego.datos.partida.bolas.length},4000),l=d.tarde==='LINEA',que=`Cartón ${cual+1}: `;
+const pescar=cual=>accion(async()=>{const d=await Juego.hacer('pescas',{carton:cual,vistas:Juego.datos.partida.bolas.length},4000),l=d.tarde==='LINEA',que=`Cartón ${nombreDe(cual)}: `;
   avisarUnRato(que+(d.tarde?`ya tenías ${l?'la línea':'el bingo'} y no habías dicho que pescabas. Pierdes el turno. ${d.partida.espera?.tipo===d.tarde?'Otro se ha adelantado.':'Podrás cantar cuando salga el número siguiente.'}`:!d.pesca?'todavía no pescas, te falta más de un número.':d.nueva?'has dicho que pescas. ¡Suerte!':'ya habías dicho que pescas.'))});
 $('linea').onclick=()=>cantar('LINEA');
 $('bingo').onclick=()=>cantar('BINGO');

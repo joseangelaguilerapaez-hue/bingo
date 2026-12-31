@@ -36,11 +36,12 @@
 #cartones:empty{display:none}
 .carton{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:2px;background:var(--hondo);border-radius:10px;padding:4px}
 .caja{display:grid;grid-template-columns:30px minmax(0,1fr) 34px;background:var(--hondo);border-radius:10px;align-content:start}
-.caja>p{grid-column:1/-1;margin:0;padding-bottom:3px;font-size:14px;font-weight:600;background:var(--rojo)}
+.caja>p{grid-column:1/-1;margin:0;display:flex;flex-wrap:wrap;gap:0 5px;padding-bottom:3px;font-size:14px;font-weight:600;background:var(--rojo)}
 /* El automático de cada cartón: casilla y rótulo en vertical, a su izquierda. */
 .solo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;border-radius:10px 0 0 10px;user-select:none;-webkit-user-select:none}
 .solo input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--noche)}
 .solo span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;font-weight:600}
+.faltan{margin-left:auto;color:var(--oro)}
 .va-solo .solo{background:var(--oro);color:var(--tinta)}
 .va-solo .carton button{cursor:default}
 .fijo .solo{cursor:default}
