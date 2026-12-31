@@ -23,7 +23,7 @@ from db.modelos import (
 )
 from servicios import monedero as m
 from servicios import partidas as p
-from servicios.cartones import COLUMNAS, bola_que_completa, generar_carton, le_faltan
+from servicios.cartones import COLUMNAS, bola_que_completa, generar_tira, le_faltan
 from servicios.errores import ErrorBingo
 from servicios.motes import de_estas_bolas
 from servicios.usuarios import crear_usuario
@@ -44,22 +44,53 @@ def tiene_bingo(casillas: list[int], bolas: set[int]) -> bool:
     return all(n in bolas for n in casillas if n)
 
 
-def test_cartones_bien_hechos():
-    vistos = Counter()
-    for _ in range(3000):
-        c = generar_carton()
-        filas = [c[i:i + 9] for i in (0, 9, 18)]
-        assert len(c) == 27 and all(sum(map(bool, f)) == 5 for f in filas)
-        for i, posibles in enumerate(COLUMNAS):
-            columna = [f[i] for f in filas if f[i]]
-            assert columna and columna == sorted(set(columna)) and set(columna) <= set(posibles)
-        vistos.update(n for n in c if n)
-    assert set(vistos) == set(range(1, 91))
-    # Azar equilibrado: cada columna pone 5/3 números por cartón, a repartir entre los suyos.
-    # El margen del 25 % son más de 5 desviaciones típicas: no salta por casualidad.
-    for posibles in COLUMNAS:
-        esperado = 3000 * 5 / 3 / len(posibles)
-        assert all(abs(vistos[n] / esperado - 1) < 0.25 for n in posibles)
+def test_tiras_bien_hechas():
+    juntos = Counter()
+    for _ in range(600):
+        tira = generar_tira()
+        assert len(tira) == 6
+        assert sorted(n for c in tira for n in c if n) == list(range(1, 91)), "los 90, una vez cada uno"
+        for c in tira:
+            filas = [c[i:i + 9] for i in (0, 9, 18)]
+            assert len(c) == 27 and all(sum(map(bool, f)) == 5 for f in filas)
+            for i, posibles in enumerate(COLUMNAS):
+                columna = [f[i] for f in filas if f[i]]
+                assert columna and columna == sorted(columna) and set(columna) <= set(posibles)
+        juntos.update(n for n in tira[0] if n)
+    # Azar equilibrado: a cada cartón le toca cada número una vez de cada 6. El margen son más de 5 desviaciones.
+    assert all(50 < juntos[n] < 150 for n in range(1, 91))
+
+
+def test_cartones_seguidos_y_sin_repetir(mesa):
+    s, admin, jugador = mesa
+    partida = abrir(s, admin)
+    ana, luis, eva = jugador(), jugador(), jugador()
+
+    def compra(quien, cuantos):
+        antes = {c.numero for c in p._cartones(s, partida.id, quien)}
+        comprar(s, partida, quien, cuantos)
+        return [c.numero for c in p._cartones(s, partida.id, quien) if c.numero not in antes]
+
+    assert compra(ana, 3) == [1, 2, 3]
+    assert compra(luis, 4) == [7, 8, 9, 10], "no caben juntos en la primera: tira nueva"
+    assert compra(eva, 2) == [11, 12], "aprovecha el hueco más justo"
+    assert compra(ana, 2) == [4, 5], "sigue en su tira"
+    assert compra(luis, 1) == [6]
+    assert compra(eva, 6) == list(range(13, 19))
+    assert compra(luis, 8) == list(range(19, 27)), "más de 6, también seguidos"
+    assert compra(ana, 5) == list(range(31, 36))
+    assert compra(ana, 1) == [36]
+    todos = s.scalars(select(Carton).where(Carton.partida_id == partida.id)).all()
+    assert len({c.numero for c in todos}) == len(todos)
+    tiras = {}
+    for c in todos:
+        tiras.setdefault((c.numero - 1) // 6, []).extend(n for n in c.casillas if n)
+    assert all(len(set(t)) == len(t) for t in tiras.values()), "ninguna bola repetida en una tira"
+    assert sorted(tiras[2]) == list(range(1, 91)), "6 cartones, los 90 números"
+    d = p.situacion(s, s.get(Usuario, ana))
+    assert d["numeros"] == [1, 2, 3, 4, 5, 31, 32, 33, 34, 35, 36] and len(d["cartones"]) == 11
+    p.cancelar(s, partida.id, admin)
+    s.commit()
 
 
 def test_linea_y_bingo():
@@ -780,12 +811,12 @@ def test_se_pesca_carton_a_carton(mesa):
     assert mira(luis)["partida"]["pescando"] == 1
     # Completa el segundo, con el que no lo dijo: no vale lo del primero.
     salen(s, partida, linea_a[:-1] + linea_b, pescan=False)
-    with pytest.raises(ErrorBingo, match="en el cartón 2, pero no habías dicho que pescabas con él"):
+    with pytest.raises(ErrorBingo, match=r"en el cartón Nº \d+, pero no habías dicho que pescabas con él"):
         p.cantar(s, partida.id, ana, "LINEA")
     assert p.pescar(s, partida.id, ana, 1, 9)["tarde"] == "LINEA"
     assert mira(ana)["pescan"] == [True, True] and mira(luis)["partida"]["pescando"] == 2, "cada cartón suma"
     assert len({x["carton"] for x in mira(luis)["partida"]["pescas"]}) == 2
-    with pytest.raises(ErrorBingo, match="en el cartón 2, pero has dicho tarde"):
+    with pytest.raises(ErrorBingo, match=r"en el cartón Nº \d+, pero has dicho tarde"):
         p.cantar(s, partida.id, ana, "LINEA")
     # Sale el del primero, que sí lo dijo: canta, y el segundo ya también vale porque es más temprano.
     salen(s, partida, linea_a[:-1] + linea_b + [80], pescan=False)
@@ -810,7 +841,7 @@ def test_el_automatico_no_pesca_por_los_de_a_mano(mesa):
     p.poner_automatico(s, partida.id, ana, True, 1)
     assert p.situacion(s, s.get(Usuario, ana))["pescan"] == [False, True]
     salen(s, partida, [41, 50, 60, 70, 42, 52, 62, 72, 80], pescan=False)
-    with pytest.raises(ErrorBingo, match="en el cartón 1, pero no habías dicho"):
+    with pytest.raises(ErrorBingo, match=r"en el cartón Nº \d+, pero no habías dicho"):
         p.cantar(s, partida.id, ana, "LINEA")
     # Completa el automático y canta solo, con su número: el de a mano, sin decirlo, no cuenta.
     salen(s, partida, [41, 50, 60, 70, 42, 52, 62, 72, 80, 82], pescan=False)

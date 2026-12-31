@@ -7,6 +7,13 @@ Las reglas las decidió José ese día.
 
 - **Cartón:** 0,50 € salvo que el administrador lo cambie en esa partida. Cada uno compra los que quiera (José, 28-12-2026; hay un
   tope técnico de 100 por persona, para que un error no llene la base).
+- **Tiras y números de serie** (José, 31-12-2026; tabla `tiras` y `cartones.numero`, migración `0017`): cada tira son 6 cartones
+  seguidos con los 90 números, sin repetir ninguno. El número de serie es único en la partida y empieza en el 1: la primera tira
+  lleva del 1 al 6. Cada compra da cartones seguidos: hasta 6, de la misma tira, y con más, varias tiras. Se aprovechan antes los
+  que quedan juntos (primero en una tira donde ese jugador ya tenga); si no caben, se abre otra tira. Quien compra en
+  varias veces puede acabar con cartones de tiras distintas, y entre ellos sí se repiten bolas.
+- **Encima de cada cartón:** su número de serie y cuántas le faltan para el bingo. Cuenta lo tachado en ese móvil, no lo que ha
+  salido, para no descubrir los números que se han pasado.
 - **Empieza sola:** al abrir la partida se eligen los minutos y todos ven la cuenta atrás. Se compra
   hasta que llega a cero. «+1 minuto» la alarga y «Empezar ya» la adelanta. Si nadie ha comprado,
   se queda abierta sin cuenta atrás.
@@ -70,7 +77,8 @@ Las reglas las decidió José ese día.
 |---|---|
 | `partidas` | Código (`PAR-0001`), descripción (fecha, hora y número del día), estado, reglas, hora de comienzo y totales |
 | `bolas_partida` | Detalle: cada bola que sale, con su número de orden y la hora. No se puede repetir ni el orden ni el número |
-| `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su dueño y la compra |
+| `tiras` | Los 6 cartones de cada tira, se vendan o no (6 × 27 casillas) |
+| `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su número de serie, su dueño y la compra |
 | `cantes` | Quién cantó qué, con cuántas bolas, con qué número lo completó, si era correcto y cuánto cobró |
 | `despistes` | Cuántas veces ha pulsado cada jugador «Me he despistado» |
 | `pescas` | Quién ha dicho que pesca, para qué, con qué números y con cuántas bolas fuera |

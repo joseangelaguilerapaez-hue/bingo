@@ -12,6 +12,7 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 `0014` (distracciones, `docs/distracciones.md`): el 29-12-2026.
 `0015` (cada grabación con su mote, `docs/motes.md`): el 29-12-2026.
 `0016` (distracciones cada cuántas bolas, `docs/distracciones.md`): el 30-12-2026.
+`0017` (cartones por tiras y con número de serie, `docs/partidas.md`): pendiente de instalar.
 
 ## 1. Decisiones
 

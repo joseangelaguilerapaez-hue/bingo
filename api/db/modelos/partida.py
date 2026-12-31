@@ -155,12 +155,31 @@ class Despiste(Base):
     usados: Mapped[int] = mapped_column(SmallInteger, nullable=False)
 
 
+class Tira(Base):
+    """Seis cartones seguidos con los 90 números. La primera lleva los cartones 1 a 6; la segunda, 7 a 12…"""
+
+    __tablename__ = "tiras"
+    __table_args__ = (
+        CheckConstraint("orden > 0", name="ck_tiras_orden"),
+        CheckConstraint("cardinality(casillas) = 162", name="ck_tiras_casillas"),
+    )
+
+    partida_id: Mapped[int] = mapped_column(
+        ForeignKey("partidas.id", ondelete="RESTRICT"), primary_key=True
+    )
+    orden: Mapped[int] = mapped_column(SmallInteger, primary_key=True, autoincrement=False)
+    # Las 27 casillas de cada cartón, uno detrás de otro.
+    casillas: Mapped[list[int]] = mapped_column(ARRAY(SmallInteger), nullable=False)
+
+
 class Carton(Base):
     """Cartón de 3 filas y 9 columnas: 27 casillas seguidas, con 0 en los huecos."""
 
     __tablename__ = "cartones"
     __table_args__ = (
         UniqueConstraint("partida_id", "casillas", name="uq_cartones_casillas"),
+        UniqueConstraint("partida_id", "numero", name="uq_cartones_numero"),
+        CheckConstraint("numero > 0", name="ck_cartones_numero"),
         CheckConstraint("cardinality(casillas) = 27", name="ck_cartones_casillas"),
         Index("ix_cartones_usuario", "partida_id", "usuario_id"),
     )
@@ -175,6 +194,8 @@ class Carton(Base):
     movimiento_id: Mapped[int] = mapped_column(
         ForeignKey("movimientos_monedero.id", ondelete="RESTRICT"), nullable=False
     )
+    # Número de serie en la partida: dice de qué tira es y su sitio en ella.
+    numero: Mapped[int] = mapped_column(Integer, nullable=False)
     # Se tacha solo y, cuando completa línea o bingo, canta el servidor.
     automatico: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
