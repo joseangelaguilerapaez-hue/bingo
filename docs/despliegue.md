@@ -25,6 +25,8 @@ Ese mismo día, tres distracciones más (`1d1f64c`) y cada grabación con su mot
 También el 29-12-2026, el altavoz y el ojo de cada mote en Administración (`c60cbe9`) y las distracciones centradas en la pantalla (`8dad4e0`).
 El 30-12-2026 se acabaron los dibujos de la lista de motes: 95 distracciones (`7cb442e`). Solo web, sin migración ni reinicio. José las ha probado todas y les ha dado el visto bueno.
 El mismo día, elegir cada cuántas bolas salen: migración `0016` (`912633a`).
+El 1-1-2027, lo que salió en la prueba familiar (`d6d5688`): cartones numerados por tiras, cantar con el botón del cartón, reparto de premios, «Esperar nueva partida»,
+«Finalizar compra» y distracciones en los cartones de papel. Migraciones `0017` a `0020`. Pendiente de probar en móviles reales.
 
 | Qué | Dónde |
 |---|---|
