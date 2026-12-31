@@ -45,6 +45,7 @@
   <div class="dinero"><p>Tu saldo <b id="saldo"></b></p><p>Acumulado <b id="acumulado"></b></p></div>
 
   <p id="enjuego" hidden></p>
+  <button id="esperar" class="principal" hidden>Esperar nueva partida</button>
 
   <button id="porleer" class="oscuro" hidden></button>
 
@@ -59,6 +60,7 @@
   <section id="resultado" class="tarjeta" hidden><h2 id="rtitulo"></h2><p id="rtexto"></p></section>
 
   <section id="venta" class="tarjeta" hidden>
+    <p id="vpedido" class="error" role="alert" hidden></p>
     <h2 id="vtitulo">Partida nueva</h2>
     <p id="vdesc" class="gris"></p>
     <p id="vinfo"></p>
@@ -70,6 +72,13 @@
     <p id="vtope" hidden></p>
   </section>
   <form id="reparto" class="tarjeta" hidden></form>
+  <section id="proxima" class="tarjeta" hidden>
+    <h2>Próxima partida</h2>
+    <p id="pinfo" role="status"></p>
+    <div class="cantidad"><button type="button" id="pmenos" class="suave" aria-label="Un cartón menos">−</button><output id="pcantidad">1</output><button type="button" id="pmas" class="suave" aria-label="Un cartón más">+</button></div>
+    <button id="bpedir" class="principal"></button>
+    <button id="bquitar" class="suave" hidden>Quitar el pedido</button>
+  </section>
   <p id="nada" hidden>No hay ninguna partida abierta. Cuando se abra, aparecerá aquí.</p>
 
   <div id="ayudas" hidden>

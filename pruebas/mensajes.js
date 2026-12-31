@@ -11,7 +11,7 @@ const sale=(p,t)=>pasa(p,t=>document.querySelector('#mensaje').open&&document.qu
 const jefe=await nueva('admin.html');await entra(jefe,'Jefe','482915');await jefe.waitForSelector('#lista:not([hidden])');
 const post=(r,d)=>jefe.evaluate(([r,d])=>api('POST',r,d),[r,d]);
 for(const n of['Ana','Luis <b>'])await post(`/usuarios/${(await post('/usuarios',{nombre:n,whatsapp:'600000000',pin:'730164'})).id}/bizum`,{importe:'10',clave:crypto.randomUUID()});
-const [ana,luis]=await Promise.all([nueva('jugar.html'),nueva('jugar.html')]);await Promise.all([entra(ana,'Ana','730164'),entra(luis,'Luis <b>','730164')]);await ana.waitForSelector('#nada:not([hidden])');
+const [ana,luis]=await Promise.all([nueva('jugar.html'),nueva('jugar.html')]);await Promise.all([entra(ana,'Ana','730164'),entra(luis,'Luis <b>','730164')]);await ana.waitForSelector('#proxima:not([hidden])');
 const escribe=async(tipo,texto,mas=async()=>{})=>{await jefe.click('#escribir');await jefe.waitForSelector('#redactar:not([hidden])');await jefe.selectOption('[name=tipo]',tipo);await jefe.fill('#fnuevo [name=texto]',texto);await mas();await jefe.click('#fnuevo .principal')};
 const aDos=async()=>{await jefe.check('[value=algunos]');for(const n of['Ana','Luis <b>'])await jefe.locator('#npersonas label',{hasText:n}).click()};
 await jefe.click('#irmensajes');await jefe.waitForSelector('#sinmensajes:not([hidden])');

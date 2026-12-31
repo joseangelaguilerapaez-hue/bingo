@@ -17,10 +17,30 @@ $('salir').onclick=async()=>{
   if(mando&&Canto.encendida()&&!confirm('Este móvil canta la partida. Si sales, se quedará sin cantar hasta que alguien pulse Seguir.'))return;
   try{if(Canto.canta)await Canto.parar();await api('DELETE','/sesion');fuera()}catch(x){avisar(x.message)}};
 
+// Al acabar una partida se quedan a la vista los cartones y el resultado hasta que se pulsa «Esperar nueva partida». Se recuerda en ese móvil.
+const CLAVE_DEJADA='bingo-dejada';let dejada='',pide=0,pedidoVisto=null;try{dejada=localStorage.getItem(CLAVE_DEJADA)??''}catch{}
+const clavePartida=p=>`${yo.id}-${p.id}`;
+$('esperar').onclick=()=>{dejada=clavePartida(Juego.datos.partida);try{localStorage.setItem(CLAVE_DEJADA,dejada)}catch{}avisar('');Juego.pintar(Juego.datos);scrollTo(0,0)};
+// Pedir cartones para la siguiente. Se compran y se cobran al abrirse.
+function pintarProxima(d,ve){
+  $('proxima').hidden=!ve||!d.precio;if($('proxima').hidden)return;
+  const q=d.pedido?.fallo?null:d.pedido,precio=Math.round(d.precio*100),saldo=Math.round(d.saldo*100);
+  if((q?.cantidad??0)!==pedidoVisto){pedidoVisto=q?.cantidad??0;pide=pedidoVisto||1}
+  pide=Math.max(1,Math.min(pide,TOPE));const llega=precio*pide<=saldo,igual=pide===q?.cantidad;
+  const por=n=>`${cuantos(n,'cartón','cartones')} por ${euros(precio*n/100)}`;
+  $('pinfo').textContent=q?`Has pedido ${por(q.cantidad)}. Se comprarán solos en cuanto se abra, si el cartón sigue a ${euros(d.precio)}. Hasta entonces no se cobran.`:'Todavía no está abierta. Puedes pedir ya tus cartones: se compran solos, y se cobran, en cuanto se abra.';
+  $('pcantidad').textContent=pide;$('pmenos').disabled=ocupado||pide<=1;$('pmas').disabled=ocupado||pide>=TOPE;
+  $('bpedir').textContent=igual?'Pedidos':!llega?'No te llega el saldo':q?`Cambiar a ${por(pide)}`:`Pedir ${por(pide)}`;$('bpedir').disabled=ocupado||igual||!llega;
+  $('bquitar').hidden=!q;$('bquitar').disabled=ocupado}
+$('pmenos').onclick=()=>{pide--;Juego.pintar(Juego.datos)};
+$('pmas').onclick=()=>{pide++;Juego.pintar(Juego.datos)};
+$('bpedir').onclick=()=>accion(async()=>{await Juego.pedir('PUT','/pedido',{cantidad:pide});avisarUnRato('Pedido. Se comprarán en cuanto se abra la partida.')});
+$('bquitar').onclick=()=>accion(async()=>{await Juego.pedir('DELETE','/pedido');avisarUnRato('Pedido quitado. No se te cobrará nada.')});
+
 Juego.pintar=d=>{
-  if(!yo)return;if(mando)Canto.mirar(d);const p=d.partida,e=p?.estado,viva=['EN_JUEGO','PARADA','ESPERA'].includes(e),mios=d.cartones.length;
+  if(!yo)return;if(mando)Canto.mirar(d);const p=d.partida,e=p?.estado,acabada=['TERMINADA','CANCELADA'].includes(e),fin=!p||acabada&&dejada===clavePartida(p),viva=['EN_JUEGO','PARADA','ESPERA'].includes(e),mios=d.cartones.length;
   $('saldo').textContent=euros(d.saldo);$('acumulado').textContent=euros(d.acumulado);
-  if(p&&p.id!==partidaVista){if(partidaVista)avisar('');partidaVista=p.id;visto=p.cantes.at(-1)?.id??0;cantidad=1}
+  if(p&&p.id!==partidaVista){if(partidaVista)avisar('');if(pedidoVisto&&!acabada&&mios)avisarUnRato(`Tu pedido se ha comprado: ${cuantos(mios,'cartón','cartones')}. ¡Suerte!`);pedidoVisto=null;partidaVista=p.id;visto=p.cantes.at(-1)?.id??0;cantidad=1}
   if(p)for(const c of p.cantes)if(c.id>visto){visto=c.id;if(!c.correcto)avisarUnRato(c.mio?`No tienes ${NOMBRES[c.tipo]} todavía. La partida sigue.`:`${c.nombre} ha cantado ${NOMBRES[c.tipo]} y no ${c.tipo==='LINEA'?'la':'lo'} tiene. Se sigue jugando.`)}
   if(!encendida())despierta(false);else if(!pantalla)despierta(true);
   Pesca.mirar(p,!$('juego').hidden);Distracciones.mirar($('juego').hidden?null:p,Canto.canta||altavoz&&!Canto.mia());
@@ -39,21 +59,22 @@ Juego.pintar=d=>{
   pintarEspera();
   // Lo que ha pasado
   const linea=p?.linea_cantada?premios(p,'LINEA'):'',bingo=e==='TERMINADA'?premios(p,'BINGO'):'';
-  $('resultado').hidden=!(linea||e==='TERMINADA'||e==='CANCELADA');
+  $('resultado').hidden=fin||!(linea||acabada);$('esperar').hidden=!acabada||fin;
   $('rtitulo').textContent=e==='TERMINADA'?(bingo?'¡Bingo!':'Partida terminada sin bingo'):e==='CANCELADA'?'Partida cancelada':'¡Línea!';
   $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea,e==='TERMINADA'&&alAcumulado(d)].filter(Boolean).join('\n');
   // Venta
   const abierta=e==='ABIERTA',reparto=e==='REPARTO';$('venta').hidden=!abierta&&!reparto;if(reparto)$('comprar').hidden=$('vtope').hidden=true;
   if(reparto){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;$('vinfo').textContent=`Se han vendido ${cuantos(p.vendidos,'cartón','cartones')}. Se están repartiendo los premios: la partida empieza enseguida.`}
-$('nada').hidden=!!p&&!['TERMINADA','CANCELADA'].includes(e);
+  $('nada').hidden=!fin||!!d.precio;pintarProxima(d,fin);const f=d.pedido?.fallo;$('vpedido').hidden=!f||!abierta;
+  if(f&&abierta)$('vpedido').textContent=`No se ha comprado tu pedido de ${cuantos(d.pedido.cantidad,'cartón','cartones')}: ${f==='PRECIO'?`el cartón cuesta ahora ${euros(p.precio)}`:'no te llega el saldo'}. No se te ha cobrado nada.`;
   if(abierta){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;const tope=TOPE-mios;cantidad=Math.max(1,Math.min(cantidad,tope));
     $('vinfo').textContent=`Cartón a ${euros(p.precio)}. Van ${cuantos(p.vendidos,'cartón vendido','cartones vendidos')}. El acumulado se gana con bingo en ${p.limite} bolas o menos.`;
     $('comprar').hidden=!tope;$('vtope').hidden=!!tope;$('vtope').textContent=`No caben más de ${TOPE} cartones por persona. ¡Suerte!`;
     $('cantidad').textContent=cantidad;$('menos').disabled=ocupado||cantidad<=1;$('mas').disabled=ocupado||cantidad>=tope;
     const cuesta=Math.round(p.precio*100)*cantidad,llega=cuesta<=Math.round(d.saldo*100);
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
-  pintarCartones(d,e);
-  const salidas=viva||e==='TERMINADA'?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
+  pintarCartones(fin?{...d,cartones:[],numeros:[]}:d,e);
+  const salidas=viva||e==='TERMINADA'&&!fin?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
   if(mando)pintarMando(p,e);if(!yo.es_administrador)escuchar(p,e);
   verMensajes(d);
   // Mirando la cuenta, la partida sigue por detrás.

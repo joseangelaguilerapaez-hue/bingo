@@ -48,6 +48,10 @@ class Compra(BaseModel):
     clave: UUID
 
 
+class PedidoNuevo(BaseModel):
+    cantidad: int = Field(ge=1, le=p.MAXIMO_CARTONES)
+
+
 class Despiste(BaseModel):
     orden: int = Field(ge=1, le=90)
 
@@ -82,6 +86,18 @@ def _guardar(base, usuario) -> dict:
 @rutas.get("/partida")
 def ver(usuario: Actual, base: Base):
     return p.situacion(base, usuario)
+
+
+@rutas.put("/pedido")
+def pedir(datos: PedidoNuevo, usuario: Actual, base: Base):
+    p.pedir(base, usuario.id, datos.cantidad)
+    return _guardar(base, usuario)
+
+
+@rutas.delete("/pedido")
+def quitar_pedido(usuario: Actual, base: Base):
+    p.quitar_pedido(base, usuario.id)
+    return _guardar(base, usuario)
 
 
 @rutas.post("/partidas/{partida_id}/cartones")

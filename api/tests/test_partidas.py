@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app import app
 from db.modelos import (
     BolaPartida, Cante, Carton, Monedero, Mote, MovimientoAcumulado, MovimientoMonedero, Partida,
-    Pesca, Tira, Usuario,
+    Pedido, Pesca, Tira, Usuario,
 )
 from servicios import monedero as m
 from servicios import partidas as p
@@ -131,6 +131,72 @@ def test_no_vuelven_los_cartones_de_antes(mesa):
         s.rollback()
 
 
+def test_pedir_para_la_siguiente(mesa):
+    s, admin, jugador = mesa
+    ana, luis, eva = jugador(), jugador(), jugador("1")
+    pide = lambda u: p.situacion(s, s.get(Usuario, u))["pedido"]
+    for u, cuantos in ((ana, 2), (luis, 1), (eva, 2), (ana, 4)):  # Ana lo cambia
+        p.pedir(s, u, cuantos)
+        s.commit()
+    assert pide(ana) == {"cantidad": 4, "precio": "0.50", "fallo": None}
+    assert sorted(x["cartones"] for x in p.situacion(s, s.get(Usuario, admin))["pedidos"]) == [1, 2, 4]
+    assert "pedidos" not in p.situacion(s, s.get(Usuario, ana))
+    with pytest.raises(ErrorBingo, match="No te llega"):
+        p.pedir(s, eva, 3)
+    s.rollback()
+    p.quitar_pedido(s, luis)
+    # Eva se queda sin saldo entre medias.
+    m.retirar(s, s.scalar(select(Monedero.id).where(Monedero.usuario_id == eva)), admin, uuid4(), D("0.50"))
+    s.commit()
+    assert (saldo(s, ana), pide(luis)) == (100, None), "pedir no cobra"
+    partida = abrir(s, admin)
+    assert [len(p.cartones_de(s, partida.id, u)) for u in (ana, luis, eva)] == [4, 0, 0]
+    assert (saldo(s, ana), saldo(s, eva), partida.recaudado) == (98, D("0.50"), 2)
+    assert pide(ana) is None and pide(eva)["fallo"] == "SALDO"
+    with pytest.raises(ErrorBingo, match="Ya se ha abierto"):
+        p.pedir(s, luis, 1)
+    s.rollback()
+    comprar(s, partida, eva, 1)
+    assert pide(eva) is None, "al comprar se quita el aviso"
+    p.cancelar(s, partida.id, admin)
+    # A otro precio no se compra ni se cobra, y el aviso no pasa a la siguiente.
+    p.pedir(s, ana, 3)
+    s.commit()
+    partida = abrir(s, admin, "1")
+    assert (saldo(s, ana), pide(ana)["fallo"], p.cartones_de(s, partida.id, ana)) == (100, "PRECIO", [])
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+    partida = abrir(s, admin)
+    assert (saldo(s, ana), pide(ana)) == (100, None)
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+
+
+def test_pedir_mientras_se_abre(motor, mesa):
+    """Nadie se queda con un pedido olvidado: o entra en la partida o se le dice que ya está abierta."""
+    s, admin, jugador = mesa
+    gente = [jugador() for _ in range(12)]
+
+    def hacer(u):
+        with Session(motor) as otra:
+            try:
+                p.pedir(otra, u, 1) if u else p.abrir(otra, admin, D("0.50"), 60, 10)
+                otra.commit()
+                return True
+            except ErrorBingo:
+                return False
+
+    with ThreadPoolExecutor(8) as hilos:
+        hechos = list(hilos.map(hacer, [*gente[:6], None, *gente[6:]]))
+    s.expire_all()
+    partida = p.partida_actual(s)
+    assert hechos.pop(6) and partida.estado == "ABIERTA"
+    assert [len(p.cartones_de(s, partida.id, u)) == 1 for u in gente] == hechos
+    assert not s.scalars(select(Pedido)).all()
+    p.cancelar(s, partida.id, admin)
+    s.commit()
+
+
 def test_linea_y_bingo():
     assert tiene_linea(A, {1, 10, 20, 30, 40}) and not tiene_linea(A, {1, 10, 20, 30, 41})
     todos = {n for n in A if n}
@@ -170,7 +236,9 @@ def _dinero(s):
 
 
 def _bizum(s):
-    return s.scalar(select(func.sum(MovimientoMonedero.importe)).where(MovimientoMonedero.tipo == "BIZUM")) or 0
+    """Lo que ha entrado menos lo que se ha devuelto."""
+    de = lambda tipo: s.scalar(select(func.sum(MovimientoMonedero.importe)).where(MovimientoMonedero.tipo == tipo)) or 0
+    return de("BIZUM") - de("RETIRADA")
 
 
 def abrir(s, admin, precio="0.50", limite=60):

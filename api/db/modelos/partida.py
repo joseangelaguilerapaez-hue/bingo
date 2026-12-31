@@ -164,6 +164,29 @@ class Despiste(Base):
     usados: Mapped[int] = mapped_column(SmallInteger, nullable=False)
 
 
+class Pedido(Base):
+    """Cartones pedidos sin partida abierta. Se compran solos, y se cobran, al abrirse la siguiente."""
+
+    __tablename__ = "pedidos"
+    __table_args__ = (
+        CheckConstraint("cantidad > 0", name="ck_pedidos_cantidad"),
+        CheckConstraint("precio > 0", name="ck_pedidos_precio"),
+        CheckConstraint("fallo IN ('PRECIO', 'SALDO')", name="ck_pedidos_fallo"),
+    )
+
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    cantidad: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # A cuánto se le dijo cada cartón: si la partida se abre a otro precio, no se compra.
+    precio: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    # Por qué no se pudo comprar al abrirla. Ya no es un pedido: solo sirve para decírselo.
+    fallo: Mapped[str | None] = mapped_column(String(6))
+    creado_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
 class Tira(Base):
     """
     La colección fija de cartones: cada tira son 6 seguidos con los 90 números. La tira 1 lleva los

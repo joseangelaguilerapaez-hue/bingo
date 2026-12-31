@@ -76,6 +76,10 @@ Las reglas las decidió José ese día.
 - El acumulado también se gana en múltiplos del precio del cartón; lo que no llega se queda en él.
 - Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`). Después de algunos motes cruza un
   dibujo por la pantalla, en todas las bolas, cada 2, 3, 4 o 5, o en ninguna, según se elija al abrirla (`docs/distracciones.md`).
+- **Esperar nueva partida** (José, 31-12-2026; tabla `pedidos`, migración `0019`): al acabar, siguen a la vista el resultado y los cartones hasta
+  que cada uno pulsa ese botón (se recuerda en ese móvil). Entonces puede pedir cartones para la siguiente, a 0,50 €, y cambiarlos o quitarlos.
+  Al abrirse la partida se compran y se cobran solos, por orden de llegada, en la misma operación que la abre. Si el precio es otro o ya no llega
+  el saldo, no se cobra nada y se avisa para comprar a mano. Quien dirige ve en la pantalla de control lo que se ha pedido.
 - Precio, límite, segundos, despistes y lo de la pesca quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
@@ -91,6 +95,7 @@ Las reglas las decidió José ese día.
 | `cantes` | Quién cantó qué, con cuántas bolas, con qué número lo completó, si era correcto y cuánto cobró |
 | `despistes` | Cuántas veces ha pulsado cada jugador «Me he despistado» |
 | `pescas` | Quién ha dicho que pesca, para qué, con qué números y con cuántas bolas fuera |
+| `pedidos` | Cartones pedidos para la próxima partida: uno por jugador. Se borra al comprarlos; si no se pudo, queda el motivo hasta la siguiente |
 | `acumulado` | El saldo del acumulado: una sola fila |
 | `movimientos_acumulado` | Su histórico, que no se puede editar ni borrar |
 
