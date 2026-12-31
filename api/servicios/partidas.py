@@ -13,13 +13,13 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from db.modelos import (
     Acumulado, BolaPartida, Cante, Carton, Despiste, Monedero, MovimientoAcumulado,
-    MovimientoMonedero, Partida, Pesca, Tira, Usuario,
+    MovimientoMonedero, Partida, Pedido, Pesca, Tira, Usuario,
 )
 from servicios import monedero as m
 from servicios.cartones import AZAR, POR_TIRA, bola_que_completa, le_faltan
@@ -35,6 +35,10 @@ MAXIMO_CARTONES = 100
 EN_MARCHA = ("EN_JUEGO", "PARADA", "ESPERA")
 ACABADAS = ("TERMINADA", "CANCELADA")
 CENTIMO = Decimal("0.01")
+# El de siempre: el que sale puesto al abrir una partida y al que se piden los cartones de la siguiente.
+PRECIO = Decimal("0.50")
+# Candado para que un pedido no se cruce con la partida que se está abriendo.
+CANDADO_PEDIDOS = 90_001
 CERO = Decimal("0.00")
 # Lo que se propone para la línea y el acumulado mientras no haya otra partida en la que fijarse.
 DE_FABRICA = (Decimal("0.15"), Decimal("0.10"))
@@ -110,6 +114,7 @@ def abrir(
     """Abre la venta. Con «minutos», se cierra sola al pasar ese tiempo."""
     if precio != precio.quantize(CENTIMO) or not CERO < precio <= 100:
         raise ErrorBingo("El precio del cartón debe estar entre 0,01 y 100 euros.")
+    sesion.execute(select(func.pg_advisory_xact_lock(CANDADO_PEDIDOS)))
     actual = partida_actual(sesion)
     if actual and actual.estado not in ACABADAS:
         raise ErrorBingo("Ya hay una partida abierta.")
@@ -134,6 +139,7 @@ def abrir(
             sesion.add(partida)
     except IntegrityError as fallo:  # dos a la vez
         raise ErrorBingo("Ya hay una partida abierta.") from fallo
+    _comprar_lo_pedido(sesion, partida)
     return partida
 
 
@@ -252,6 +258,43 @@ def cerrar_sin_bingo(sesion, partida_id) -> None:
 # --- Jugadores ----------------------------------------------------------------------------
 
 
+def pedir(sesion, usuario_id: int, cantidad: int) -> None:
+    """Cartones para la próxima partida. No se cobran hasta que se abra. Pedir otra vez cambia el pedido."""
+    sesion.execute(select(func.pg_advisory_xact_lock(CANDADO_PEDIDOS)))
+    actual = partida_actual(sesion)
+    if actual and actual.estado not in ACABADAS:
+        raise ErrorBingo("Ya se ha abierto la partida: compra ahí tus cartones.")
+    if not 1 <= cantidad <= MAXIMO_CARTONES:
+        raise ErrorBingo(f"No caben más de {MAXIMO_CARTONES} cartones por persona.")
+    saldo = sesion.scalar(select(Monedero.saldo).where(Monedero.usuario_id == usuario_id))
+    if saldo < PRECIO * cantidad:
+        raise ErrorBingo("No te llega el saldo.")
+    pedido = sesion.get(Pedido, usuario_id) or Pedido(usuario_id=usuario_id)
+    pedido.cantidad, pedido.precio, pedido.fallo = cantidad, PRECIO, None
+    sesion.add(pedido)
+
+
+def quitar_pedido(sesion, usuario_id: int) -> None:
+    sesion.execute(select(func.pg_advisory_xact_lock(CANDADO_PEDIDOS)))
+    sesion.execute(delete(Pedido).where(Pedido.usuario_id == usuario_id))
+
+
+def _comprar_lo_pedido(sesion, partida: Partida) -> None:
+    """Por orden de llegada. A quien no se le puede comprar no se le cobra nada, y se le dice por qué."""
+    sesion.execute(delete(Pedido).where(Pedido.fallo.is_not(None)))  # avisos de otra partida
+    for pedido in sesion.scalars(select(Pedido).order_by(Pedido.creado_en, Pedido.usuario_id)).all():
+        if pedido.precio != partida.precio_carton:
+            pedido.fallo = "PRECIO"
+            continue
+        try:
+            with sesion.begin_nested():
+                comprar(sesion, partida.id, pedido.usuario_id, pedido.cantidad, uuid4())
+        except ErrorBingo:
+            pedido.fallo = "SALDO"
+        else:
+            sesion.delete(pedido)
+
+
 def _repartir_cartones(
     sesion, partida_id: int, usuario_id: int, cantidad: int
 ) -> list[tuple[int, list[int]]]:
@@ -357,6 +400,8 @@ def comprar(sesion, partida_id, usuario_id: int, cantidad: int, clave: UUID) -> 
             partida_id=partida.id, usuario_id=usuario_id, movimiento_id=movimiento.id,
             numero=numero, casillas=casillas, automatico=tiene + i >= A_MANO,
         ))
+    # Si se le estaba avisando de que su pedido no se compró, ya no hace falta.
+    sesion.execute(delete(Pedido).where(Pedido.usuario_id == usuario_id, Pedido.fallo.is_not(None)))
     sesion.flush()
 
 
@@ -816,8 +861,24 @@ def situacion(sesion, usuario: Usuario) -> dict:
         "numeros": [],
         "automaticos": [],
         "pescan": [],
+        "precio": str(PRECIO),
+        "pedido": None,
         "mensajes": pendientes(sesion, usuario.id),
     }
+    pedido = sesion.get(Pedido, usuario.id, populate_existing=True)
+    if pedido is not None:
+        datos["pedido"] = {
+            "cantidad": pedido.cantidad, "precio": str(pedido.precio), "fallo": pedido.fallo
+        }
+    if (usuario.es_administrador or usuario.gestor_juego) and (
+        partida is None or partida.estado in ACABADAS
+    ):
+        datos["pedidos"] = [
+            {"nombre": nombre, "cartones": cantidad} for nombre, cantidad in sesion.execute(
+                select(Usuario.nombre, Pedido.cantidad).join(Pedido, Pedido.usuario_id == Usuario.id)
+                .where(Pedido.fallo.is_(None)).order_by(func.lower(Usuario.nombre))
+            )
+        ]
     if partida is None:
         return datos
     ventas = sesion.execute(

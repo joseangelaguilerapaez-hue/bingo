@@ -35,7 +35,7 @@ Juego.pintar=d=>{
   pintarReparto(p);
   $('enjuego').hidden=!viva||!p.premios;if(viva&&p.premios)$('enjuego').textContent=enJuego(p);
   if($('reglas').hidden&&acabada){const f=$('reglas');f.precio.value='0,50';f.minutos.value=2;f.limite.value=p?.limite??60;f.segundos.value=p?.segundos??10;f.despistes.value=p?.despistes?.limite??3;f.motes.checked=p?.motes!==null;f.distracciones.value=f.motes.checked?p?.cada_distracciones??1:0;f.distracciones.disabled=!f.motes.checked;f.segundos_pesca.value=p?.segundos_pesca??0;f.ayuda_pesca.checked=true;f.infografia_pesca.checked=p?.infografia_pesca!==false}
-  $('reglas').hidden=!acabada;
+  $('reglas').hidden=!acabada;const van=d.pedidos??[];$('pedidos').hidden=!van.length;if(van.length)$('pedidos').textContent=`Ya han pedido cartones, a ${euros(d.precio)}: ${lista(van.map(x=>`${x.nombre} (${x.cartones})`))}. Se compran al abrir la partida, si no cambias el precio.`;
   $('quien').hidden=acabada||!p.ventas.length;if(!acabada)$('ventas').replaceChildren(...p.ventas.map(v=>{const li=nodo('li',v.nombre);li.append(nodo('b',cuantos(v.cartones,'cartón','cartones')));return li}));
   $('cancelar').hidden=acabada||p.linea_cantada||e==='ESPERA';$('cancelar').disabled=ocupado};
 

@@ -12,6 +12,7 @@
 .dinero b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
 #enjuego{margin:0;font-weight:600;font-size:15px;line-height:1.35;text-align:center;text-wrap:balance;font-variant-numeric:tabular-nums}
 .control #enjuego{font-size:20px;text-align:left}
+#bquitar{margin-top:10px;width:100%}#bpedir,#esperar{width:100%}#proxima .cantidad{margin:14px 0}
 .dinero p+p{text-align:right}
 .dinero p+p b{color:var(--oro)}
 #vtitulo{font-variant-numeric:tabular-nums}
