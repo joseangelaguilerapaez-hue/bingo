@@ -68,6 +68,8 @@ def test_coleccion_de_cartones(mesa):
     assert all(sorted(n for n in t.casillas if n) == list(range(1, 91)) for t in tiras)
     distintos = {frozenset(t.casillas[i:i + 27]) for t in tiras for i in range(0, 162, 27)}
     assert len(distintos) == 9000
+    lineas = {frozenset(t.casillas[i:i + 9]) for t in tiras for i in range(0, 162, 9)}
+    assert len(lineas) == 27000, "ninguna línea repetida"
 
 
 def test_reparto_de_cartones(mesa):

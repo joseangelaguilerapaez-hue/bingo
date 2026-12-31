@@ -29,8 +29,9 @@ def upgrade():
     vistos, filas = set(), []
     while len(filas) < TIRAS:
         cartones = generar_tira()
-        # Por sus números: tampoco valen dos cartones iguales con los números en otras filas.
+        # Ni un cartón ni una línea repetidos en toda la colección.
         claves = {frozenset(c) for c in cartones}
+        claves |= {frozenset(c[i:i + 9]) for c in cartones for i in (0, 9, 18)}
         if claves & vistos:
             continue
         vistos |= claves

@@ -9,6 +9,9 @@ Las reglas las decidió José ese día.
   tope técnico de 100 por persona, para que un error no llene la base).
 - **La colección de cartones** (José, 31-12-2026; tabla `tiras` y `cartones.numero`, migración `0017`): 9.000 cartones fijos, como los
   impresos: 1.500 tiras de 6 cartones seguidos, cada una con los 90 números sin repetir ninguno. El Nº 14 es siempre el mismo cartón.
+  No hay dos cartones ni dos líneas iguales. Siguen las normas de los oficiales: 3 filas de 5 números, 9 columnas (1-9, 10-19… 80-90) con
+  uno, dos o tres números cada una y ninguna vacía ([Decreto 224/2002, Andalucía](https://www.juntadeandalucia.es/boja/2002/111/1)), y series de
+  seis con los noventa números.
 - **Reparto:** al azar y con números seguidos. En una partida cada tira es de un solo jugador, y se le completa antes de darle otra: hasta con 6
   cartones no repite ninguna bola, aunque los compre en varias veces. Con más de 6 se repiten por fuerza.
   A nadie le vuelve a tocar una tira que ya haya tenido hasta que las haya tenido todas; entonces vuelve la más antigua.
