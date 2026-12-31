@@ -155,8 +155,8 @@ La web se puede añadir a la pantalla de inicio del móvil: sale como «Bingo»,
 (`web/manifest.json`). Los iconos salen del logotipo con `node herramientas/iconos.js`. Son archivos sueltos, sin sesión, y no tienen nada
 que ver con los de MeteoArchidona: es otra dirección y, para el móvil, otra aplicación.
 
-La guía del jugador está en `guias/guia-del-jugador.pdf` y la presentación del juego en `guias/presentacion.pdf`. Se hacen con `guias/capturas.js` (fotos de la web de verdad, con jugadores
-inventados) y `guias/hacer.js` (textos en `guias/jugador.html` y `guias/presentacion.html`, diseño en `guias/estilo.css`). Si cambia una regla o una pantalla, hay que rehacerlas.
+Hay tres guías (`guias/guia-del-jugador.pdf`, `guia-del-gestor.pdf` y `guia-del-administrador.pdf`) y la presentación del juego (`guias/presentacion.pdf`). Se hacen con
+`guias/capturas.js` y `guias/capturas_gestion.js` (fotos de la web de verdad, con gente inventada) y `guias/hacer.js` (textos en los `.html` de `guias/`, diseño en `guias/estilo.css`). Si cambia una regla o una pantalla, hay que rehacerlas.
 
 Al abrir `/` sale antes la presentación de Bingo Compadres: lluvia de bolas, monedas y billetes, y el logo. Una vez por
 pestaña; se queda hasta pulsar «Jugar» y se quita sola si hay partida en marcha. Es en 3D (`web/tres/compadres.js`, con

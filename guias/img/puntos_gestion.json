@@ -1,0 +1,125 @@
+{
+ "a-lista": {
+  "alto": 1.768
+ },
+ "a-total": {
+  "alto": 0.373
+ },
+ "a-nuevo": {
+  "alto": 2.395
+ },
+ "a-ficha": {
+  "alto": 1.1
+ },
+ "a-movimientos": {
+  "alto": 0.925
+ },
+ "a-bizum": {
+  "alto": 1.2
+ },
+ "a-retirar": {
+  "alto": 1.2
+ },
+ "a-tesorero": {
+  "alto": 1.065
+ },
+ "a-casillas": {
+  "alto": 1.037
+ },
+ "a-mensaje": {
+  "alto": 1.996
+ },
+ "a-enviado": {
+  "alto": 1.119
+ },
+ "a-personas": {
+  "alto": 0.85
+ },
+ "a-motes": {
+  "alto": 0.544,
+  "t_nombre": [
+   18.3,
+   13.3,
+   47.8,
+   22.4
+  ],
+  "t_mic": [
+   67.8,
+   13.3,
+   12.2,
+   22.4
+  ],
+  "t_oir": [
+   81.7,
+   13.3,
+   12.2,
+   22.4
+  ],
+  "b_dibujo": [
+   18.3,
+   38.8,
+   61.7,
+   22.4
+  ],
+  "b_ojo": [
+   81.7,
+   38.8,
+   12.2,
+   22.4
+  ],
+  "b_mas": [
+   18.3,
+   64.3,
+   25,
+   22.4
+  ]
+ },
+ "a-grabar": {
+  "alto": 1.138
+ },
+ "g-ir": {
+  "alto": 0.172
+ },
+ "g-reglas": {
+  "alto": 1.169
+ },
+ "g-casillas": {
+  "alto": 1.123
+ },
+ "g-ajustes": {
+  "alto": 0.486
+ },
+ "g-pedidos": {
+  "alto": 0.231
+ },
+ "g-comprando": {
+  "alto": 0.342
+ },
+ "g-venta": {
+  "alto": 1.524
+ },
+ "g-quien": {
+  "alto": 0.527
+ },
+ "g-listas": {
+  "alto": 0.605
+ },
+ "g-reparto": {
+  "alto": 1.411
+ },
+ "g-tirada": {
+  "alto": 1.139
+ },
+ "g-espera": {
+  "alto": 0.323
+ },
+ "g-movil": {
+  "alto": 0.274
+ },
+ "g-mando": {
+  "alto": 0.607
+ },
+ "g-papel": {
+  "alto": 1.51
+ }
+}
