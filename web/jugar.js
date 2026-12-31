@@ -29,14 +29,10 @@ Juego.pintar=d=>{
   if(viva){const b=p.bolas,u=b.at(-1);if($('ultima').textContent!==String(u??'–')){$('ultima').textContent=u??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
     $('estado').textContent=e==='PARADA'?'Partida parada':b.length?`${b.length} de 90`:'Empezamos…';
     $('previas').replaceChildren(...b.slice(-6,-1).reverse().map(n=>nodo('li',n)));
-    pintarMote(p);Pesca.pintar(p);
-    $('linea').textContent=p.linea_cantada?'Línea cantada':'¡Línea!';
-    const canta=t=>p.cantes.some(c=>c.mio&&c.tipo===t&&c.correcto&&e==='ESPERA');
-    $('linea').disabled=ocupado||!mios||!b.length||p.linea_cantada||canta('LINEA')||p.espera?.tipo==='BINGO';
-    $('bingo').disabled=ocupado||!mios||!b.length||canta('BINGO')||p.espera?.tipo==='LINEA'}
+    pintarMote(p);Pesca.pintar(p)}
   // Los cartones en automático los canta el servidor, aunque este móvil esté apagado.
   const autos=d.automaticos??[],solos=autos.filter(Boolean).length,todos=mios>0&&solos===mios,x=p?.despistes,q=quedanDespistes(),abiertos=viva||e==='ABIERTA';
-  $('cantes').hidden=todos;$('ayudas').hidden=!mios||!abiertos||!d.automaticos;$('automatico').disabled=ocupado||viva&&todos&&!q;
+  $('ayudas').hidden=!mios||!abiertos||!d.automaticos;$('automatico').disabled=ocupado||viva&&todos&&!q;
   if(!ocupado){$('automatico').checked=todos;$('automatico').indeterminate=solos>0&&!todos}
   $('tauto').textContent=!viva||!autos.slice(0,A_MANO).some(Boolean)?'Se tachan y se cantan solos':q?'Quitarlo gasta un despiste':'Ya no se puede quitar';
   $('despiste').hidden=!viva||todos||!x?.limite;$('despiste').disabled=ocupado||!q;$('despiste').textContent=q?`Me he despistado (${q})`:'Sin más despistes';
@@ -95,14 +91,17 @@ function pintarCartones(d,estado){
       for(let k=f*9;k<f*9+9;k++){const td=nodo('td');tr.append(td);if(!c[k]){td.className='hueco';td.append(muneco());continue}
         const b=nodo('button',c[k]);b.type='button';b.dataset.casilla=`${i}-${k}`;b.setAttribute('aria-pressed',marcas.has(`${i}-${k}`));b.onclick=()=>tachar(b);td.append(b)}
       filaCompleta(tr)}
-    const pe=nodo('button',null,'pescar');pe.type='button';pe.append(nodo('span'));pe.onclick=()=>pescar(i);
+    const pe=nodo('button',null,'pescar');pe.type='button';pe.append(nodo('span'));pe.onclick=()=>pe.dataset.canta?Date.now()-pe.desde>700&&cantar(pe.dataset.canta):pescar(i);
     const caja=nodo('div',null,'caja'),l=nodo('label',null,'solo'),a=nodo('input');a.type='checkbox';a.setAttribute('aria-label',`Cartón ${nombreDe(i)} en automático${i<A_MANO?'':', siempre'}`);a.onchange=()=>cambiarAutomatico(a,i);l.append(a,nodo('span','Automático'));
     const p=nodo('p');p.append(nodo('b',nombreDe(i)),i<A_MANO?'':' · siempre en automático',nodo('span',null,'faltan'));caja.append(p,l,t,pe);caja.classList.toggle('fijo',i>=A_MANO);return caja}))}
   // El automático de cada cartón, a su izquierda, y su pesca, a la derecha. Los que van solos se ponen al día y pescan solos.
   const viva=enMarcha(),q=quedanDespistes();
   [...$('cartones').children].forEach((caja,i)=>{const si=!!d.automaticos?.[i],a=caja.querySelector('input');caja.classList.toggle('va-solo',si);if(!ocupado)a.checked=si;
     a.disabled=i>=A_MANO||ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q;
-    const pe=caja.querySelector('.pescar'),ya=!!d.pescan?.[i],t=ya?'¡Pescando!':si?'Pesca solo':'Estoy pescando';pe.hidden=!d.pescan;pe.disabled=ocupado||si||!viva||!p.bolas.length;pe.setAttribute('aria-pressed',ya);
+    // Al decir que pesca, el botón pasa a cantar lo que está en juego. «desde»: que un doble toque no cante sin querer.
+    const pe=caja.querySelector('.pescar'),ya=!!d.pescan?.[i],que=viva&&ya&&!si?p.linea_cantada?'BINGO':'LINEA':'',cantado=que&&estado==='ESPERA'&&p.cantes.some(c=>c.mio&&c.correcto&&c.tipo===que&&c.bola===p.bolas.length),t=que?que==='LINEA'?'¡Línea!':'¡Bingo!':ya?'¡Pescando!':si?'Pesca solo':'Estoy pescando';
+    if(que!==(pe.dataset.canta??'')){pe.desde=Date.now();if(que)pe.dataset.canta=que;else delete pe.dataset.canta}
+    pe.hidden=!d.pescan;pe.disabled=ocupado||si||!viva||!p.bolas.length||cantado;pe.setAttribute('aria-pressed',ya&&!que);
     if(pe.textContent!==t){pe.firstChild.textContent=t;pe.setAttribute('aria-label',`${t}, cartón ${nombreDe(i)}`)}});
   if(viva||estado==='TERMINADA')corregir(b=>vaSolo(b));
   for(const caja of $('cartones').children)pintarFaltan(caja);
@@ -162,9 +161,7 @@ $('bcomprar').onclick=()=>accion(async()=>{
 const cantar=tipo=>accion(async()=>{const d=await Juego.hacer('cantes',{tipo},4000);if(!d.correcto)avisarUnRato(`No tienes ${NOMBRES[tipo]} todavía. La partida sigue.`)});
 // Decir que se pesca es obligatorio y va cartón a cartón: sin haberlo dicho antes de que salga el número, se pierde el turno.
 const pescar=cual=>accion(async()=>{const d=await Juego.hacer('pescas',{carton:cual,vistas:Juego.datos.partida.bolas.length},4000),l=d.tarde==='LINEA',que=`Cartón ${nombreDe(cual)}: `;
-  avisarUnRato(que+(d.tarde?`ya tenías ${l?'la línea':'el bingo'} y no habías dicho que pescabas. Pierdes el turno. ${d.partida.espera?.tipo===d.tarde?'Otro se ha adelantado.':'Podrás cantar cuando salga el número siguiente.'}`:!d.pesca?'todavía no pescas, te falta más de un número.':d.nueva?'has dicho que pescas. ¡Suerte!':'ya habías dicho que pescas.'))});
-$('linea').onclick=()=>cantar('LINEA');
-$('bingo').onclick=()=>cantar('BINGO');
+  avisarUnRato(que+(d.tarde?`ya tenías ${l?'la línea':'el bingo'} y no habías dicho que pescabas. Pierdes el turno. ${d.partida.espera?.tipo===d.tarde?'Otro se ha adelantado.':'Podrás cantar cuando salga el número siguiente.'}`:!d.pesca?'todavía no pescas, te falta más de un número.':d.nueva?`has dicho que pescas. Cuando lo tengas, pulsa ahí mismo ${d.partida.linea_cantada?'¡Bingo!':'¡Línea!'}`:'ya habías dicho que pescas.'))});
 
 // El administrador y el gestor del juego dirigen la partida desde aquí, sin dejar de jugar. Se abre en la pantalla de control.
 let mando=false,bajando=null;

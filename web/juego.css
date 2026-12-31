@@ -120,13 +120,15 @@ select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;paddi
 @media(prefers-reduced-motion:reduce){.sale{animation:none}}
 
 /* Pescar (pesca.js) */
-#cantes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
-#marcha #cantes button{padding:4px;font-size:clamp(17px,5.2vw,20px);line-height:1.15}
 /* En cada cartón, a su derecha, en vertical. */
 .pescar{margin:4px 3px 4px 0;padding:0;min-height:0;display:grid;place-items:center;border-radius:8px;background:#fff;color:var(--noche);touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .pescar[hidden]{display:none}
 .pescar span{writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;font-weight:700;white-space:nowrap}
 .pescar[aria-pressed=true]{background:#39c6ff;opacity:1}
+/* Dicho que pesca, el mismo botón sirve para cantar. */
+.pescar[data-canta]{background:var(--oro);color:var(--tinta);opacity:1}
+.pescar[data-canta] span{font-size:24px;letter-spacing:.04em}
+.pescar[data-canta]:disabled{opacity:.6}
 #pescando{margin:0;text-align:center;font-weight:700;font-size:18px;line-height:24px;font-variant-numeric:tabular-nums}
 .control #pescando{font-size:clamp(20px,4vw,28px);line-height:1.3;text-align:left}
 /* Ayuda a la pesca. Un parpadeo por segundo: más deprisa puede sentar mal. También con «reducir movimiento»: solo cambia
