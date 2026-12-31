@@ -25,13 +25,13 @@ Juego.pintar=d=>{
   if(!encendida())despierta(false);else if(!pantalla)despierta(true);
   Pesca.mirar(p,!$('juego').hidden);Distracciones.mirar($('juego').hidden?null:p,Canto.canta||altavoz&&!Canto.mia());
   // En marcha
-  $('marcha').hidden=!viva;
+  $('marcha').hidden=!viva;$('enjuego').hidden=!viva||!p.premios;if(viva&&p.premios)$('enjuego').textContent=enJuego(p);
   if(viva){const b=p.bolas,u=b.at(-1);if($('ultima').textContent!==String(u??'–')){$('ultima').textContent=u??'–';$('ultima').classList.remove('sale');void $('ultima').offsetWidth;$('ultima').classList.add('sale')}
     $('estado').textContent=e==='PARADA'?'Partida parada':b.length?`${b.length} de 90`:'Empezamos…';
     $('previas').replaceChildren(...b.slice(-6,-1).reverse().map(n=>nodo('li',n)));
     pintarMote(p);Pesca.pintar(p)}
   // Los cartones en automático los canta el servidor, aunque este móvil esté apagado.
-  const autos=d.automaticos??[],solos=autos.filter(Boolean).length,todos=mios>0&&solos===mios,x=p?.despistes,q=quedanDespistes(),abiertos=viva||e==='ABIERTA';
+  const autos=d.automaticos??[],solos=autos.filter(Boolean).length,todos=mios>0&&solos===mios,x=p?.despistes,q=quedanDespistes(),abiertos=viva||e==='ABIERTA'||e==='REPARTO';
   $('ayudas').hidden=!mios||!abiertos||!d.automaticos;$('automatico').disabled=ocupado||viva&&todos&&!q;
   if(!ocupado){$('automatico').checked=todos;$('automatico').indeterminate=solos>0&&!todos}
   $('tauto').textContent=!viva||!autos.slice(0,A_MANO).some(Boolean)?'Se tachan y se cantan solos':q?'Quitarlo gasta un despiste':'Ya no se puede quitar';
@@ -43,7 +43,9 @@ Juego.pintar=d=>{
   $('rtitulo').textContent=e==='TERMINADA'?(bingo?'¡Bingo!':'Partida terminada sin bingo'):e==='CANCELADA'?'Partida cancelada':'¡Línea!';
   $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea,e==='TERMINADA'&&alAcumulado(d)].filter(Boolean).join('\n');
   // Venta
-  const abierta=e==='ABIERTA';$('venta').hidden=!abierta;$('nada').hidden=!!p&&!['TERMINADA','CANCELADA'].includes(e);
+  const abierta=e==='ABIERTA',reparto=e==='REPARTO';$('venta').hidden=!abierta&&!reparto;if(reparto)$('comprar').hidden=$('vtope').hidden=true;
+  if(reparto){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;$('vinfo').textContent=`Se han vendido ${cuantos(p.vendidos,'cartón','cartones')}. Se están repartiendo los premios: la partida empieza enseguida.`}
+$('nada').hidden=!!p&&!['TERMINADA','CANCELADA'].includes(e);
   if(abierta){pintarCuenta();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;const tope=TOPE-mios;cantidad=Math.max(1,Math.min(cantidad,tope));
     $('vinfo').textContent=`Cartón a ${euros(p.precio)}. Van ${cuantos(p.vendidos,'cartón vendido','cartones vendidos')}. El acumulado se gana con bingo en ${p.limite} bolas o menos.`;
     $('comprar').hidden=!tope;$('vtope').hidden=!!tope;$('vtope').textContent=`No caben más de ${TOPE} cartones por persona. ¡Suerte!`;
@@ -62,7 +64,7 @@ function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=
   const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length),otros=g.filter(c=>!c.mio),mio=g.find(c=>c.mio);
   let t=mio?`¡Tu ${NOMBRES[e.tipo]} es ${e.tipo==='LINEA'?'correcta':'correcto'}, con el ${mio.numero}!${otros.length?` También ${lista(otros.map(conNumero))}.`:''}`:`¡${NOMBRES[e.tipo]==='línea'?'Línea':'Bingo'} de ${lista(otros.map(conNumero))}! ¿Alguien más?`;
   t+=vaGanando(g);if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
-function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
+function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:Juego.datos?.partida?.estado==='REPARTO'?'Venta cerrada':'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 
 // Los cartones los tacha el jugador con el dedo; el sistema solo ayuda en automático o si pulsa «Me he despistado».
@@ -97,7 +99,7 @@ function pintarCartones(d,estado){
   // El automático de cada cartón, a su izquierda, y su pesca, a la derecha. Los que van solos se ponen al día y pescan solos.
   const viva=enMarcha(),q=quedanDespistes();
   [...$('cartones').children].forEach((caja,i)=>{const si=!!d.automaticos?.[i],a=caja.querySelector('input');caja.classList.toggle('va-solo',si);if(!ocupado)a.checked=si;
-    a.disabled=i>=A_MANO||ocupado||!d.automaticos||!(viva||estado==='ABIERTA')||viva&&si&&!q;
+    a.disabled=i>=A_MANO||ocupado||!d.automaticos||!(viva||estado==='ABIERTA'||estado==='REPARTO')||viva&&si&&!q;
     // Al decir que pesca, el botón pasa a cantar lo que está en juego. «desde»: que un doble toque no cante sin querer.
     const pe=caja.querySelector('.pescar'),ya=!!d.pescan?.[i],que=viva&&ya&&!si?p.linea_cantada?'BINGO':'LINEA':'',cantado=que&&estado==='ESPERA'&&p.cantes.some(c=>c.mio&&c.correcto&&c.tipo===que&&c.bola===p.bolas.length),t=que?que==='LINEA'?'¡Línea!':'¡Bingo!':ya?'¡Pescando!':si?'Pesca solo':'Estoy pescando';
     if(que!==(pe.dataset.canta??'')){pe.desde=Date.now();if(que)pe.dataset.canta=que;else delete pe.dataset.canta}
@@ -176,7 +178,7 @@ async function conVoz(){
 document.addEventListener('click',()=>{if(altavoz)preparar();if(mando&&Canto.encendida()){preparar();setTimeout(()=>{if(Juego.datos)Juego.pintar(Juego.datos)},300)}});
 function pintarMando(p,e){
   const viva=enMarcha(),canta=Canto.canta,mia=Canto.mia(),quieta=Canto.quieta(),n=p?.bolas.length??0,todas=n>=90,otra=viva&&p.control&&!mia;
-  $('cestado').textContent=e==='ABIERTA'?mia?Canto.suena()?'Cuando empiece, los números los cantará este móvil.':'Toca la pantalla: si no, este móvil no podrá cantar cuando empiece.':'Los números los cantará otra pantalla.':!viva?'':e==='ESPERA'?'Comprobando':Canto.muda()?'No sale ningún número: parece que la otra pantalla se ha cerrado. Pulsa Seguir aquí.':quieta?`${e==='PARADA'?'Parada':'En pausa: pulsa Seguir'} · ${n} de 90`:canta?'Canta este móvil':'Canta otra pantalla';
+  pintarReparto(p);$('cestado').textContent=e==='ABIERTA'||e==='REPARTO'?mia?Canto.suena()?'Cuando empiece, los números los cantará este móvil.':'Toca la pantalla: si no, este móvil no podrá cantar cuando empiece.':'Los números los cantará otra pantalla.':!viva?'':e==='ESPERA'?'Comprobando':Canto.muda()?'No sale ningún número: parece que la otra pantalla se ha cerrado. Pulsa Seguir aquí.':quieta?`${e==='PARADA'?'Parada':'En pausa: pulsa Seguir'} · ${n} de 90`:canta?'Canta este móvil':'Canta otra pantalla';
   $('cbotones').hidden=!viva;$('parar').disabled=ocupado||e!=='EN_JUEGO'||quieta;
   $('seguir').disabled=ocupado||canta||e==='ESPERA'||todas&&!Canto.aMedias;$('seguir').textContent=otra?quieta?'Seguir aquí':'Cantar aquí':'Seguir';
   $('alli').hidden=!(e==='PARADA'&&otra)||todas;$('alli').disabled=ocupado;
@@ -193,6 +195,9 @@ $('repetir').onclick=()=>{preparar();decir(muestra())};
 $('cancelar').onclick=()=>{if(confirm(PREGUNTA_CANCELAR))accion(()=>Juego.hacer('cancelar'))};
 $('cerrar').onclick=()=>{if(confirm(PREGUNTA_CERRAR))accion(()=>Juego.hacer('cerrar'))};
 
+// Si la que canta es otra (la tele), al empezar desde aquí sigue siendo ella.
+quienCanta=()=>Juego.datos.partida.control??Canto.esta;
+
 // Altavoz: cada jugador puede oír los números en su móvil. Solo repite lo que va saliendo; no marca el ritmo.
 // Empieza apagado: si están en la misma habitación, sonarían varios a destiempo.
 let altavoz=false,hablando=false,cola=[],oidas=0,oido='',anterior=null,quejas=0;
@@ -208,7 +213,7 @@ function escuchar(p,e){
   if(Canto.mia())cola=[];
   if(!p||nueva||!altavoz||Canto.mia()){oido=String(p?.id??'');oidas=n;quejas=mal;return}
   if(e!==de){
-    if(de==='ABIERTA'&&e==='EN_JUEGO')hablar('empezar');
+    if(de==='REPARTO'&&e==='EN_JUEGO')hablar('empezar');
     if(e==='ESPERA'){cola=[];hablar(p.espera.tipo==='LINEA'?'linea':'bingo')}
     if(de==='ESPERA')hablar(e==='TERMINADA'?'bingook':'lineaok');
     if(e==='CANCELADA'){cola=[];callar()}}

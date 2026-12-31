@@ -13,7 +13,7 @@ const Canto=(()=>{
   function detener(){++turno;canta=false;hayMal=false;if(typeof callar==='function')callar()}
   function mirar(d){
     const p=d.partida,e=p?.estado,f=[p?.id,e,p?.control,p?.bolas.length].join();if(f!==firma){firma=f;desde=performance.now()}
-    if(!probado&&mia()&&e==='ABIERTA'){probado=true;preparar()} // por si ya deja sonar sin tocar
+    if(!probado&&mia()&&(e==='ABIERTA'||e==='REPARTO')){probado=true;preparar()} // por si ya deja sonar sin tocar
     if(p?.id!==vista){vista=p?.id;visto=p?.cantes.at(-1)?.id??0;antes=e;dichas=Math.max(0,(p?.bolas.length??0)-1);aMedias=dichas>0||p?.bolas.length===1;hayMal=false}
     if(canta&&!mia()){detener();avisarUnRato('Ahora canta otra pantalla.')}
     if(p&&!canta&&(!aMedias||p.bolas.length>dichas+1)){dichas=p.bolas.length;aMedias=false}
@@ -22,7 +22,7 @@ const Canto=(()=>{
   // Cambios que hay que contar en voz alta
   function cambio(de,p){
     const habla=canta||de==='ESPERA'&&hablaba;
-    if((de==='ABIERTA'||de==='PARADA')&&p.estado==='EN_JUEGO'&&mia()){setTimeout(()=>{if(!canta&&mia()&&partida().estado==='EN_JUEGO')cantar(de==='ABIERTA'?'empezar':'seguir')});return}
+    if((de==='REPARTO'||de==='PARADA')&&p.estado==='EN_JUEGO'&&mia()){setTimeout(()=>{if(!canta&&mia()&&partida().estado==='EN_JUEGO')cantar(de==='REPARTO'?'empezar':'seguir')});return}
     if(p.estado==='ESPERA'){hablaba=canta;detener();if(hablaba)decir(p.espera.tipo==='LINEA'?'linea':'bingo')}
     else if(de==='ESPERA'&&habla)decir(p.estado==='TERMINADA'?'bingook':'lineaok');
     else if(p.estado!=='EN_JUEGO')detener();
@@ -58,7 +58,7 @@ const Canto=(()=>{
     quieta(){const p=partida();return!!p&&!canta&&(p.estado==='PARADA'||p.estado==='EN_JUEGO'&&(mia()||!p.control||Canto.muda()))},
     // El navegador no deja sonar una página recién cargada hasta que se toca.
     suena:()=>typeof audio!=='undefined'&&audio?.state==='running',
-    encendida:()=>canta||mia()&&partida().estado==='ABIERTA',
+    encendida:()=>canta||mia()&&['ABIERTA','REPARTO'].includes(partida().estado),
     async seguir(){await Juego.hacer('seguir',{control:esta});if(!canta)cantar('seguir')},
     parar(){detener();return Juego.hacer('parar')}}})();
 

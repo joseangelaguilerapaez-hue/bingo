@@ -16,6 +16,7 @@
 <script src="comun.js" defer></script>
 <script src="distracciones.js" defer></script>
 <script src="canto.js" defer></script>
+<script src="reparto.js" defer></script>
 <script src="pesca.js" defer></script>
 <script src="voz-datos.js" defer></script>
 <script src="voz.js" defer></script>
@@ -31,6 +32,7 @@
   <div class="panel">
     <div class="lado">
       <div class="dinero"><p id="recaudado">Recaudado <b></b></p><p>Acumulado <b id="acumulado"></b></p></div>
+      <p id="enjuego" hidden></p>
       <section id="espera" class="tarjeta" hidden><p id="tespera" role="status"></p><b id="cuenta" aria-hidden="true"></b></section>
 
       <section id="tirada" class="lado" hidden>
@@ -49,15 +51,16 @@
         <p id="vinfo"></p>
         <ul id="premios"></ul>
         <button id="aqui" class="oscuro ancho" hidden>Cantar desde esta pantalla</button>
-        <div class="fila"><button id="aplazar" class="suave">+1 minuto</button><button id="empezar" class="principal">Empezar ya</button></div>
+        <div class="fila"><button id="aplazar" class="suave">+1 minuto</button><button id="cventa" class="principal">Cerrar la venta</button></div>
       </section>
+
+      <form id="reparto" class="tarjeta" hidden></form>
 
       <form id="reglas" class="tarjeta" hidden>
         <h2>Partida nueva</h2>
         <div class="campos">
           <label>Precio del cartón (€) <input name="precio" inputmode="decimal" autocomplete="off" required></label>
-          <label>Empieza en (minutos) <input name="minutos" type="number" min="1" max="60" required></label>
-          <label>Al acumulado (%) <input name="porcentaje" type="number" min="0" max="100" required></label>
+          <label>Se vende durante (minutos) <input name="minutos" type="number" min="1" max="60" required></label>
           <label>Acumulado hasta la bola <input name="limite" type="number" min="15" max="90" required></label>
           <label>Segundos para cantar <input name="segundos" type="number" min="3" max="60" required></label>
           <label>Despistes por jugador <input name="despistes" type="number" min="0" max="90" required></label>

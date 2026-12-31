@@ -51,7 +51,7 @@ const Juego={
     const vuelta=async()=>{
       if(!document.hidden||this.siempre)try{await this.pedir('GET','/partida');this.conexion(true)}catch(x){if(x.codigo!==401)this.conexion(false)}
       if(m!==this.marca)return;
-      const viva=this.empieza||['EN_JUEGO','PARADA','ESPERA'].includes(this.datos?.partida?.estado);this.reloj=setTimeout(vuelta,viva?1000:3000)};
+      const viva=this.empieza||['REPARTO','EN_JUEGO','PARADA','ESPERA'].includes(this.datos?.partida?.estado);this.reloj=setTimeout(vuelta,viva?1000:3000)};
     return vuelta()},
   marca:0,siempre:false,
   parar(){++this.marca;clearTimeout(this.reloj);this.datos=null;this.aplicada=this.pedidas},
@@ -72,6 +72,8 @@ function premios(partida,tipo){
   const [g,tarde]=ganan(partida.cantes.filter(c=>c.tipo===tipo&&c.correcto));if(!g.length)return'';
   const cada=g.length>1?' cada uno':'',bote=g.filter(c=>Number(c.acumulado));
   return`${lista(g.map(conNumero))}: ${euros(g[0].premio)}${cada}${bote.length?`. Acumulado para ${lista(bote.map(c=>c.nombre))}: ${euros(bote[0].acumulado)}${bote.length>1?' cada uno':''}`:''}${tarde.length?`. ${lista(tarde.map(conNumero))}, más tarde`:''}`}
+// «Línea 3,00 € · Bingo 15,00 € · Al acumulado 2,00 €», lo que hay en juego. Cantada la línea, ya no sale.
+const enJuego=p=>[!p.linea_cantada&&['Línea',p.premios.linea],['Bingo',p.premios.bingo],['Al acumulado',p.premios.acumulado]].filter(Boolean).map(([que,x])=>`${que} ${euros(x)}`).join(' · ');
 // Al acabar: lo que ha entrado en el acumulado y en cuánto se queda.
 const alAcumulado=d=>'Acumulado: '+(Number(d.partida.al_acumulado)?`entran ${euros(d.partida.al_acumulado)} y queda en`:'se queda en')+` ${euros(d.acumulado)}`;
 

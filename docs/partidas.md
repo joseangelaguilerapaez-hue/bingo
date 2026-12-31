@@ -17,13 +17,17 @@ Las reglas las decidió José ese día.
   A nadie le vuelve a tocar una tira que ya haya tenido hasta que las haya tenido todas; entonces vuelve la más antigua.
 - **Encima de cada cartón:** su número de serie y cuántas le faltan para el bingo. Cuenta lo tachado en ese móvil, no lo que ha
   salido, para no descubrir los números que se han pasado.
-- **Empieza sola:** al abrir la partida se eligen los minutos y todos ven la cuenta atrás. Se compra
-  hasta que llega a cero. «+1 minuto» la alarga y «Empezar ya» la adelanta. Si nadie ha comprado,
-  se queda abierta sin cuenta atrás.
-- **Línea:** el ganador recupera lo que gastó en sus cartones de esa partida. Si ganan varios, se
-  reparten a partes iguales lo que gastó el que más gastó de ellos. Nunca pasa de un tercio de lo recaudado.
-- **Acumulado:** del resto, un porcentaje (10 % al empezar el proyecto).
-- **Bingo:** todo lo demás, a partes iguales entre los ganadores.
+- **La venta se cierra sola:** al abrir la partida se eligen los minutos y todos ven la cuenta atrás. Se compra
+  hasta que llega a cero. «+1 minuto» la alarga y «Cerrar la venta» la adelanta. Si nadie ha comprado,
+  se queda abierta sin cuenta atrás. Cerrada, se reparten los premios y se empieza a mano; «Vender 1 minuto más» la reabre.
+- **Premios** (José, 31-12-2026; migración `0018`): los pone quien dirige cuando se ha cerrado la venta y ya se sabe lo recaudado
+  (estado `REPARTO`, `para_linea` y `para_acumulado`). El bingo se lleva lo demás, y como mínimo un cartón. Todo en múltiplos del precio del cartón, para que
+  no haya céntimos sueltos. Se propone el reparto de la última partida, en proporción (la primera vez, 15 % y 10 %). Se hace en la pantalla de control
+  o en la de juego de quien dirige (`web/reparto.js`). Todos ven los premios antes de la primera bola, y ya no se cambian.
+  Antes del 31-12-2026, la línea devolvía lo que gastó el ganador (hasta un tercio de lo recaudado) y al acumulado iba un porcentaje.
+- **Si ganan varios:** a partes iguales, de cartón en cartón, y lo que sobra va al acumulado. Si no llega para un cartón a cada uno, cada uno cobra uno y lo que
+  falta sale del premio del bingo y, si hace falta, de lo del acumulado. Solo si ni así llega se reparte en céntimos.
+- **Bingo sin línea:** si nadie la ha cantado, su premio es del bingo.
 - **Ganar el acumulado:** cartón completo en 60 bolas o menos (configurable), cantado como mucho una bola
   después: al cantar casi siempre ha salido ya otra. Se gana el que había antes de esa partida.
 - **Tachar:** cada jugador tacha sus números tocándolos (otra vez, los destacha). El sistema no los marca ni
@@ -69,10 +73,10 @@ Las reglas las decidió José ese día.
   después, mientras nadie se haya adelantado.
 - Si cantan varios, gana quien lo completó con la bola más temprana. Solo se reparte si lo completaron con la misma (José, 26-12-2026).
 - Al cantar se apunta y se anuncia con qué número se completó («Luis con el 47»), aunque ya haya salido otro.
-- Los céntimos que no se pueden repartir van al acumulado.
+- El acumulado también se gana en múltiplos del precio del cartón; lo que no llega se queda en él.
 - Cada número se canta con su mote, salvo que se desmarque al abrir la partida (`docs/motes.md`). Después de algunos motes cruza un
   dibujo por la pantalla, en todas las bolas, cada 2, 3, 4 o 5, o en ninguna, según se elija al abrirla (`docs/distracciones.md`).
-- Precio, porcentaje, límite, segundos, despistes y lo de la pesca quedan fijos al abrir la venta.
+- Precio, límite, segundos, despistes y lo de la pesca quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
 
@@ -99,7 +103,7 @@ Totales de `partidas`: `recaudado`, `premio_linea`, `premio_bingo`, `al_acumulad
 `premio_acumulado` (lo que se llevaron del acumulado). La base no deja terminar una partida si
 `recaudado` no es `premio_linea + premio_bingo + al_acumulado`. En una cancelada, `recaudado` es 0.
 
-Estados: `ABIERTA` (venta) → `EN_JUEGO` ⇄ `PARADA`; `ESPERA` (alguien ha cantado bien) → `PARADA`
+Estados: `ABIERTA` (venta) ⇄ `REPARTO` (venta cerrada, premios) → `EN_JUEGO` ⇄ `PARADA`; `ESPERA` (alguien ha cantado bien) → `PARADA`
 tras la línea o `TERMINADA` tras el bingo; `CANCELADA`. Solo puede haber una sin acabar.
 
 ## 3. Cómo funciona
