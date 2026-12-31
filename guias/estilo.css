@@ -32,7 +32,7 @@ figure .n{position:absolute;transform:translate(-50%,-50%)}
 .ojo b:first-child{color:var(--hondo)}
 .lista{padding-left:19px;display:grid;gap:7px}
 table.d{width:100%;border-collapse:collapse}.d td{padding:8px 0;border-bottom:1.5px solid #ead9c0;vertical-align:top}.d td:last-child{text-align:right;font:19px/1.2 Compadres;white-space:nowrap;padding-left:12px}.d small{display:block;font-size:13px;line-height:1.35}
-.indice{list-style:none;padding:0;display:grid;gap:0}.indice a{display:flex;justify-content:space-between;text-decoration:none;padding:5px 0;border-bottom:1.5px solid #ead9c0;font-weight:600}.indice b{font:18px/1.2 Compadres;color:var(--rojo)}
+.indice{list-style:none;padding:0;display:grid;gap:0}.indice a{display:flex;justify-content:space-between;text-decoration:none;padding:2px 0;border-bottom:1.5px solid #ead9c0;font-weight:600;font-size:14px;line-height:1.35}.indice b{font:16px/1.2 Compadres;color:var(--rojo)}
 dl{display:grid;gap:11px}dt{font-weight:700;color:var(--hondo)}dd{margin:1px 0 0}
 .motes{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}.motes li{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px}.motes b{width:38px;height:38px;flex:none;border-radius:50%;background:#fff;border:5px solid var(--oro);box-shadow:0 0 0 1.5px var(--tinta);display:grid;place-items:center;font:15px/1 Compadres}
 .botones{display:grid;gap:10px}.boton{display:inline-block;border-radius:9px;padding:2px 9px;font-weight:700;font-size:13.5px;line-height:1.4;white-space:nowrap}
