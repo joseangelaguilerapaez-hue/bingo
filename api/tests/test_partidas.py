@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from app import app
 from db.modelos import (
     BolaPartida, Cante, Carton, Monedero, Mote, MovimientoAcumulado, MovimientoMonedero, Partida,
-    Pesca, Usuario,
+    Pesca, Tira, Usuario,
 )
 from servicios import monedero as m
 from servicios import partidas as p
@@ -61,7 +61,16 @@ def test_tiras_bien_hechas():
     assert all(50 < juntos[n] < 150 for n in range(1, 91))
 
 
-def test_cartones_seguidos_y_sin_repetir(mesa):
+def test_coleccion_de_cartones(mesa):
+    s, _, _ = mesa
+    tiras = s.execute(select(Tira.id, Tira.casillas).order_by(Tira.id)).all()
+    assert [t.id for t in tiras] == list(range(1, 1501))
+    assert all(sorted(n for n in t.casillas if n) == list(range(1, 91)) for t in tiras)
+    distintos = {frozenset(t.casillas[i:i + 27]) for t in tiras for i in range(0, 162, 27)}
+    assert len(distintos) == 9000
+
+
+def test_reparto_de_cartones(mesa):
     s, admin, jugador = mesa
     partida = abrir(s, admin)
     ana, luis, eva = jugador(), jugador(), jugador()
@@ -69,28 +78,55 @@ def test_cartones_seguidos_y_sin_repetir(mesa):
     def compra(quien, cuantos):
         antes = {c.numero for c in p._cartones(s, partida.id, quien)}
         comprar(s, partida, quien, cuantos)
-        return [c.numero for c in p._cartones(s, partida.id, quien) if c.numero not in antes]
+        nuevos = [c for c in p._cartones(s, partida.id, quien) if c.numero not in antes]
+        for c in nuevos:  # cada número es siempre el mismo cartón
+            tira, sitio = divmod(c.numero - 1, 6)
+            assert c.casillas == s.get(Tira, tira + 1).casillas[sitio * 27:sitio * 27 + 27]
+        numeros = [c.numero for c in nuevos]
+        assert len(numeros) == cuantos
+        return numeros
 
-    assert compra(ana, 3) == [1, 2, 3]
-    assert compra(luis, 4) == [7, 8, 9, 10], "no caben juntos en la primera: tira nueva"
-    assert compra(eva, 2) == [11, 12], "aprovecha el hueco más justo"
-    assert compra(ana, 2) == [4, 5], "sigue en su tira"
-    assert compra(luis, 1) == [6]
-    assert compra(eva, 6) == list(range(13, 19))
-    assert compra(luis, 8) == list(range(19, 27)), "más de 6, también seguidos"
-    assert compra(ana, 5) == list(range(31, 36))
-    assert compra(ana, 1) == [36]
-    todos = s.scalars(select(Carton).where(Carton.partida_id == partida.id)).all()
-    assert len({c.numero for c in todos}) == len(todos)
-    tiras = {}
-    for c in todos:
-        tiras.setdefault((c.numero - 1) // 6, []).extend(n for n in c.casillas if n)
-    assert all(len(set(t)) == len(t) for t in tiras.values()), "ninguna bola repetida en una tira"
-    assert sorted(tiras[2]) == list(range(1, 91)), "6 cartones, los 90 números"
+    def seguidos(numeros):
+        return numeros == list(range(numeros[0], numeros[0] + len(numeros)))
+
+    def bolas(quien):
+        return [n for c in p.cartones_de(s, partida.id, quien) for n in c if n]
+
+    for _ in range(3):  # en tres compras, con otro comprando en medio
+        assert seguidos(compra(ana, 2))
+        assert seguidos(compra(luis, 1))
+    assert sorted(bolas(ana)) == list(range(1, 91)), "6 cartones, los 90 números"
+    assert len(set(bolas(luis))) == 45, "3 cartones, ninguna bola repetida"
+    primeros = compra(eva, 8)
+    assert seguidos(primeros), "más de 6, también seguidos"
+    otros = compra(eva, 5)
+    assert len({(n - 1) // 6 for n in primeros + otros}) == 3, "completa su tira antes de abrir otra"
+    de_cada = {q: {(c.numero - 1) // 6 for c in p._cartones(s, partida.id, q)} for q in (ana, luis, eva)}
+    assert len(set().union(*de_cada.values())) == sum(map(len, de_cada.values())), "cada tira, de uno solo"
     d = p.situacion(s, s.get(Usuario, ana))
-    assert d["numeros"] == [1, 2, 3, 4, 5, 31, 32, 33, 34, 35, 36] and len(d["cartones"]) == 11
+    assert d["numeros"] == [c.numero for c in p._cartones(s, partida.id, ana)] and len(d["cartones"]) == 6
     p.cancelar(s, partida.id, admin)
     s.commit()
+
+
+def test_no_vuelven_los_cartones_de_antes(mesa):
+    s, admin, jugador = mesa
+    ana, tocadas = jugador(), []
+    # Con una colección de 5 tiras: hasta que no salen las 5 no se repite, y entonces vuelve la más antigua.
+    s.execute(text("CREATE TEMP TABLE otras AS SELECT * FROM tiras WHERE id > 5"))
+    s.execute(text("DELETE FROM tiras WHERE id > 5"))
+    try:
+        for _ in range(7):
+            partida = p.abrir(s, admin, D("0.50"), 10, 60, 10)
+            p.comprar(s, partida.id, ana, 3, uuid4())
+            tocadas.append({(c.numero - 1) // 6 for c in p._cartones(s, partida.id, ana)}.pop())
+            p.cancelar(s, partida.id, admin)
+        assert len(set(tocadas[:5])) == 5 and tocadas[5:] == tocadas[:2]
+        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10)
+        with pytest.raises(ErrorBingo, match="No quedan bastantes cartones"):
+            p.comprar(s, partida.id, ana, 31, uuid4())
+    finally:
+        s.rollback()
 
 
 def test_linea_y_bingo():

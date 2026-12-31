@@ -7,11 +7,11 @@ Las reglas las decidió José ese día.
 
 - **Cartón:** 0,50 € salvo que el administrador lo cambie en esa partida. Cada uno compra los que quiera (José, 28-12-2026; hay un
   tope técnico de 100 por persona, para que un error no llene la base).
-- **Tiras y números de serie** (José, 31-12-2026; tabla `tiras` y `cartones.numero`, migración `0017`): cada tira son 6 cartones
-  seguidos con los 90 números, sin repetir ninguno. El número de serie es único en la partida y empieza en el 1: la primera tira
-  lleva del 1 al 6. Cada compra da cartones seguidos: hasta 6, de la misma tira, y con más, varias tiras. Se aprovechan antes los
-  que quedan juntos (primero en una tira donde ese jugador ya tenga); si no caben, se abre otra tira. Quien compra en
-  varias veces puede acabar con cartones de tiras distintas, y entre ellos sí se repiten bolas.
+- **La colección de cartones** (José, 31-12-2026; tabla `tiras` y `cartones.numero`, migración `0017`): 9.000 cartones fijos, como los
+  impresos: 1.500 tiras de 6 cartones seguidos, cada una con los 90 números sin repetir ninguno. El Nº 14 es siempre el mismo cartón.
+- **Reparto:** al azar y con números seguidos. En una partida cada tira es de un solo jugador, y se le completa antes de darle otra: hasta con 6
+  cartones no repite ninguna bola, aunque los compre en varias veces. Con más de 6 se repiten por fuerza.
+  A nadie le vuelve a tocar una tira que ya haya tenido hasta que las haya tenido todas; entonces vuelve la más antigua.
 - **Encima de cada cartón:** su número de serie y cuántas le faltan para el bingo. Cuenta lo tachado en ese móvil, no lo que ha
   salido, para no descubrir los números que se han pasado.
 - **Empieza sola:** al abrir la partida se eligen los minutos y todos ven la cuenta atrás. Se compra
@@ -77,8 +77,8 @@ Las reglas las decidió José ese día.
 |---|---|
 | `partidas` | Código (`PAR-0001`), descripción (fecha, hora y número del día), estado, reglas, hora de comienzo y totales |
 | `bolas_partida` | Detalle: cada bola que sale, con su número de orden y la hora. No se puede repetir ni el orden ni el número |
-| `tiras` | Los 6 cartones de cada tira, se vendan o no (6 × 27 casillas) |
-| `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su número de serie, su dueño y la compra |
+| `tiras` | La colección fija: los 6 cartones de cada tira (6 × 27 casillas) |
+| `cartones` | Los 15 números de cada cartón (27 casillas, 0 en los huecos), su número en la colección, su dueño y la compra |
 | `cantes` | Quién cantó qué, con cuántas bolas, con qué número lo completó, si era correcto y cuánto cobró |
 | `despistes` | Cuántas veces ha pulsado cada jugador «Me he despistado» |
 | `pescas` | Quién ha dicho que pesca, para qué, con qué números y con cuántas bolas fuera |

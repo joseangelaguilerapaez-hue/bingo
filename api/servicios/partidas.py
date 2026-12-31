@@ -10,7 +10,6 @@ Las cuentas de una partida cierran al céntimo:
 
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_DOWN, Decimal
-from itertools import groupby
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -23,7 +22,7 @@ from db.modelos import (
     MovimientoMonedero, Partida, Pesca, Tira, Usuario,
 )
 from servicios import monedero as m
-from servicios.cartones import AZAR, POR_TIRA, bola_que_completa, generar_tira, le_faltan
+from servicios.cartones import AZAR, POR_TIRA, bola_que_completa, le_faltan
 from servicios.errores import ErrorBingo
 from servicios.mensajes import pendientes
 from servicios.motes import de_estas_bolas
@@ -197,47 +196,73 @@ def _repartir_cartones(
     sesion, partida_id: int, usuario_id: int, cantidad: int
 ) -> list[tuple[int, list[int]]]:
     """
-    Cartones con números de serie seguidos. Hasta 6 son de la misma tira, y no repiten ninguna bola.
+    Cartones de la colección, al azar y con los números seguidos: (número, casillas).
 
-    Antes de abrir otra tira se aprovechan los que quedan juntos: primero, los de una tira donde ese
-    jugador ya tenga; si no, el hueco más justo. Con más de 6 se abren tiras nuevas.
+    En una partida cada tira es de un solo jugador, y se le completa antes de darle otra: así, hasta
+    con 6 cartones no repite ninguna bola, aunque los compre en varias veces.
     """
-    vendidos = dict(sesion.execute(
-        select(Carton.numero, Carton.usuario_id).where(Carton.partida_id == partida_id)
+    usadas = dict(sesion.execute(
+        select(Carton.numero, Carton.usuario_id)
+        .where(Carton.partida_id == partida_id, Carton.numero.is_not(None))
     ).tuples().all())
-    tiras = {t.orden: t.casillas for t in sesion.scalars(
-        select(Tira).where(Tira.partida_id == partida_id)
-    )}
-    huecos = []
-    for orden in tiras:
-        numeros = range(orden * POR_TIRA - POR_TIRA + 1, orden * POR_TIRA + 1)
-        es_suya = any(vendidos.get(n) == usuario_id for n in numeros)
-        for libre, juntos in groupby(numeros, key=lambda n: n not in vendidos):
-            juntos = list(juntos)
-            if libre and len(juntos) >= cantidad:
-                huecos.append((not es_suya, len(juntos), juntos[0]))
-    if huecos:
-        primero = min(huecos)[2]
-    else:
-        # Los cartones de antes de las tiras no son de ninguna: se sigue detrás de ellos.
-        primero = max(max(tiras, default=0), -(-max(vendidos, default=0) // POR_TIRA)) * POR_TIRA + 1
+    ocupadas = {_tira_de(n) for n in usadas}
+    numeros = []
+    for tira in {_tira_de(n) for n, de in usadas.items() if de == usuario_id}:
+        libres = [n for n in _numeros_de(tira) if n not in usadas]
+        numeros += _de_una_punta(libres, cantidad - len(numeros))
+    faltan = cantidad - len(numeros)
+    if faltan:
+        nuevas = _tiras_al_azar(sesion, usuario_id, ocupadas, -(-faltan // POR_TIRA))
+        numeros += _de_una_punta([n for t in nuevas for n in _numeros_de(t)], faltan)
+    casillas = dict(sesion.execute(
+        select(Tira.id, Tira.casillas).where(Tira.id.in_({_tira_de(n) for n in numeros}))
+    ).tuples().all())
     dados = []
-    for numero in range(primero, primero + cantidad):
-        orden, sitio = divmod(numero - 1, POR_TIRA)
-        if orden + 1 not in tiras:
-            tiras[orden + 1] = _tira_nueva(sesion, partida_id, orden + 1, tiras)
-        dados.append((numero, tiras[orden + 1][sitio * 27:sitio * 27 + 27]))
+    for n in numeros:
+        sitio = (n - 1) % POR_TIRA * 27
+        dados.append((n, casillas[_tira_de(n)][sitio:sitio + 27]))
     return dados
 
 
-def _tira_nueva(sesion, partida_id: int, orden: int, tiras: dict[int, list[int]]) -> list[int]:
-    ya = {tuple(t[i:i + 27]) for t in tiras.values() for i in range(0, len(t), 27)}
-    cartones = generar_tira()
-    while any(tuple(c) in ya for c in cartones):
-        cartones = generar_tira()
-    casillas = [n for c in cartones for n in c]
-    sesion.add(Tira(partida_id=partida_id, orden=orden, casillas=casillas))
-    return casillas
+def _tira_de(numero: int) -> int:
+    return (numero - 1) // POR_TIRA + 1
+
+
+def _numeros_de(tira: int) -> range:
+    return range((tira - 1) * POR_TIRA + 1, tira * POR_TIRA + 1)
+
+
+def _de_una_punta(numeros: list[int], cantidad: int) -> list[int]:
+    """Los primeros o los últimos, al azar. Los que sobran quedan juntos para su próxima compra."""
+    if cantidad <= 0:
+        return []
+    return AZAR.choice([numeros[:cantidad], numeros[-cantidad:]])
+
+
+def _tiras_al_azar(sesion, usuario_id: int, ocupadas: set[int], cuantas: int) -> list[int]:
+    """
+    Tiras libres y, si se puede, seguidas. Primero las que ese jugador no ha tenido nunca y, cuando
+    las haya tenido todas, las que hace más tiempo: a nadie le gusta que le vuelva su cartón de antes.
+    """
+    ultima_vez = {}
+    for numero, cuando in sesion.execute(
+        select(Carton.numero, Carton.partida_id)
+        .where(Carton.usuario_id == usuario_id, Carton.numero.is_not(None))
+    ):
+        ultima_vez[_tira_de(numero)] = max(cuando, ultima_vez.get(_tira_de(numero), 0))
+    libres = set(sesion.scalars(select(Tira.id))) - ocupadas
+    if len(libres) < cuantas:
+        raise ErrorBingo("No quedan bastantes cartones para esta partida.")
+
+    def hace_menos(tiras):
+        return max(ultima_vez.get(t, 0) for t in tiras)
+
+    seguidas = [
+        tiras for t in libres if libres.issuperset(tiras := range(t, t + cuantas))
+    ]
+    if seguidas:
+        return list(min(seguidas, key=lambda tiras: (hace_menos(tiras), AZAR.random())))
+    return sorted(libres, key=lambda t: (hace_menos([t]), AZAR.random()))[:cuantas]
 
 
 def comprar(sesion, partida_id, usuario_id: int, cantidad: int, clave: UUID) -> None:
@@ -319,7 +344,8 @@ def _avisar_si_no_lo_dijo(sesion, partida: Partida, tipo: str, cartones: list[Ca
         return
     dichos = _dichos(sesion, partida, tipo)
     tarde = [i for i in lo_tienen if cartones[i].id in dichos]
-    cual = f"el cartón Nº {cartones[(tarde or lo_tienen)[0]].numero}"
+    i = (tarde or lo_tienen)[0]
+    cual = f"el cartón Nº {cartones[i].numero or i + 1}"
     que = f"Tienes {'la línea' if tipo == 'LINEA' else 'el bingo'} en {cual}, pero"
     if partida.estado == "ESPERA":  # no sale otro número antes de repartir
         raise ErrorBingo(

@@ -1,39 +1,42 @@
 """
-Cartones por tiras: 6 seguidos con los 90 números, y cada cartón con su número de serie.
+La colección de cartones: 1.500 tiras de 6, con los cartones numerados del 1 al 9.000.
 
-Los que ya había se numeran en el orden en que se compraron. No son de ninguna tira.
+Se crea aquí, al azar y una sola vez: desde entonces cada número es siempre el mismo cartón.
+Los cartones de partidas anteriores no son de la colección y se quedan sin número.
 """
 
 import sqlalchemy as sa
 from alembic import op
 from sqlalchemy.dialects.postgresql import ARRAY
 
+from servicios.cartones import generar_tira
+
 revision = "0017"
 down_revision = "0016"
 branch_labels = None
 depends_on = None
+TIRAS = 1500
 
 
 def upgrade():
-    op.create_table(
+    tiras = op.create_table(
         "tiras",
-        sa.Column(
-            "partida_id", sa.Integer,
-            sa.ForeignKey("partidas.id", ondelete="RESTRICT", name="fk_tiras_partida"),
-            primary_key=True,
-        ),
-        sa.Column("orden", sa.SmallInteger, primary_key=True, autoincrement=False),
+        sa.Column("id", sa.Integer, primary_key=True, autoincrement=False),
         sa.Column("casillas", ARRAY(sa.SmallInteger), nullable=False),
-        sa.CheckConstraint("orden > 0", name="ck_tiras_orden"),
+        sa.CheckConstraint("id > 0", name="ck_tiras_id"),
         sa.CheckConstraint("cardinality(casillas) = 162", name="ck_tiras_casillas"),
     )
+    vistos, filas = set(), []
+    while len(filas) < TIRAS:
+        cartones = generar_tira()
+        # Por sus números: tampoco valen dos cartones iguales con los números en otras filas.
+        claves = {frozenset(c) for c in cartones}
+        if claves & vistos:
+            continue
+        vistos |= claves
+        filas.append({"id": len(filas) + 1, "casillas": [n for c in cartones for n in c]})
+    op.bulk_insert(tiras, filas)
     op.add_column("cartones", sa.Column("numero", sa.Integer, nullable=True))
-    op.execute(
-        "UPDATE cartones SET numero = n.numero FROM"
-        " (SELECT id, row_number() OVER (PARTITION BY partida_id ORDER BY id) AS numero FROM cartones) n"
-        " WHERE cartones.id = n.id"
-    )
-    op.alter_column("cartones", "numero", nullable=False)
     op.create_check_constraint("ck_cartones_numero", "cartones", "numero > 0")
     op.create_unique_constraint("uq_cartones_numero", "cartones", ["partida_id", "numero"])
 
