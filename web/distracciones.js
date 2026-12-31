@@ -1,5 +1,5 @@
 // Distracciones: dibujos que cruzan la pantalla por delante de todo, sin quitarle los toques a lo que hay debajo.
-// La de cada mote se elige en Administración y sale en jugar.html y control.html (docs/distracciones.md).
+// La de cada mote se elige en Administración y sale en jugar.html, control.html y papel.html (docs/distracciones.md).
 // Cada una es un archivo de distracciones/ que se baja la primera vez que hace falta y se apunta en «dibujos»:
 //   Distracciones.dibujos.ID=(t,ancho)=>({svg,fin})
 // «t», segundos desde que sale. El suelo está en y=0 y el dibujo sube hasta unos -300. «ancho», el de la pantalla en esas

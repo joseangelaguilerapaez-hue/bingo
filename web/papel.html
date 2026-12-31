@@ -45,8 +45,9 @@ button:disabled{opacity:.45;cursor:default}
 .tablero .ultima{background:#fff;box-shadow:0 0 0 3px var(--amarillo)}
 .ajustes{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
 .ajustes label{display:flex;align-items:center;gap:8px;font-weight:600}
-.ancha{flex:1 1 130px}.ancha select{flex:1;width:100%;text-overflow:ellipsis}#nota{margin:0;flex:1 1 100%}
+.ancha{flex:1 1 130px}.ancha select{flex:1;width:100%;text-overflow:ellipsis}#nota,.entera{margin:0;flex:1 1 100%}
 select{font:600 16px Rubik,sans-serif;min-height:44px;border-radius:10px;border:0;padding:0 10px;background:#fff;color:var(--tinta)}
+.ajustes .entera{gap:5px}.entera select{padding:0 4px}
 .ajustes button{min-height:44px;font:600 16px Rubik,sans-serif;padding:0 14px;box-shadow:none;background:var(--hondo);color:#fff}
 @media(min-width:820px){main{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 32px;padding:24px 28px}.cabeza{grid-column:1/-1}h1{font-size:34px}.lado{align-content:start}.salida{flex-direction:column;align-items:flex-start}.bola{width:min(260px,30vh)}.bola b{font-size:min(112px,13vh)}#aviso{font-size:24px}.tablero{max-width:calc(100vh - 110px)}}
 .lado{display:grid;gap:12px}
@@ -60,13 +61,14 @@ select{font:600 16px Rubik,sans-serif;min-height:44px;border-radius:10px;border:
 <p id="mote" hidden></p>
 <div class="botones" id="botones"><button id="empezar">Empezar</button><button id="parar" disabled>Parar</button><button id="linea" disabled>¡Línea!</button><button id="bingo" disabled>¡Bingo!</button></div>
 <div class="duda" id="duda" hidden><p id="pregunta"></p><div><button id="mal">No vale, seguir</button><button id="bien">Es correcto</button></div></div>
-<div class="ajustes"><label><span id="tidioma">Idioma</span> <select id="idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option></select></label><label class="ancha"><span id="tvoz">Voz</span> <select id="voces"></select></label><p id="nota" role="status" hidden></p><label><span id="tritmo">Ritmo</span> <select id="ritmo"><option value="4500">Lento</option><option value="2500" selected>Normal</option><option value="900">Rápido</option></select></label><label><input type="checkbox" id="conmotes" checked> Motes</label><button id="repetir" disabled>Repetir número</button><button id="nueva" disabled>Partida nueva</button></div>
+<div class="ajustes"><label><span id="tidioma">Idioma</span> <select id="idioma"><option value="es">Español</option><option value="en">Inglés</option><option value="fr">Francés</option><option value="de">Alemán</option><option value="it">Italiano</option><option value="pt">Portugués</option></select></label><label class="ancha"><span id="tvoz">Voz</span> <select id="voces"></select></label><p id="nota" role="status" hidden></p><label><span id="tritmo">Ritmo</span> <select id="ritmo"><option value="4500">Lento</option><option value="2500" selected>Normal</option><option value="900">Rápido</option></select></label><label><input type="checkbox" id="conmotes" checked> Motes</label><label class="ancha entera"><span>Distracciones</span> <select id="distracciones"><option value="1">En todas las bolas</option><option value="2">Cada 2 bolas</option><option value="3">Cada 3 bolas</option><option value="4">Cada 4 bolas</option><option value="5">Cada 5 bolas</option><option value="0">Ninguna</option></select></label><button id="repetir" disabled>Repetir número</button><button id="nueva" disabled>Partida nueva</button></div>
 </div>
 <ol class="tablero" id="tablero" aria-label="Tablero del 1 al 90"></ol>
 </main>
 <script src="comun.js"></script>
 <script src="voz-datos.js"></script>
 <script src="voz.js"></script>
+<script src="distracciones.js"></script>
 <script>{
 const CLAVE='bingo-90';
 const T={titulo:'Bingo con los amigos',de:'de',empezar:'Empezar',seguir:'Seguir',otra:'Otra partida',parar:'Parar',linea:'¡Línea!',lineaHecha:'Línea cantada',bingo:'¡Bingo!',mal:'No vale, seguir',bien:'Es correcto',repetir:'Repetir número',nueva:'Partida nueva',seguro:'¿Seguro? Pulsa otra vez',tidioma:'Idioma',tvoz:'Voz',tritmo:'Ritmo',ritmos:['Lento','Normal','Rápido'],plinea:'¿La línea es correcta?',pbingo:'¿El bingo es correcto?',aporel:'Línea cantada. ¡A por el bingo!',fin90:'Ya han salido los 90 números',avisos:{nueva:'Pulsa Empezar y sube el volumen',jugando:'Cantando números',parada:'Partida parada',linea:'¡Línea! A comprobar',bingo:'¡Bingo! A comprobar',fin:'Partida terminada'}};
@@ -77,12 +79,20 @@ let bolas=[],van=0,estado='nueva',lineaHecha=false,turno=0,reloj=0,confirmar=0; 
 // Motes: los de la base, sin entrar. Si el servidor no contesta, se cantan los números solos.
 // Con varios para un número, el primero que salió en la partida decide cuál: no cambia al recargar.
 semilla=()=>bolas.slice(0,4).reduce((t,b)=>t*90+b,0);
-const CLAVE_MOTES='bingo-papel-motes';let traidos=null,pidiendo=false;
+const CLAVE_MOTES='bingo-papel-motes';let traidos=null,dibujos={},pidiendo=false;
 losMotes=()=>traidos&&$('conmotes').checked?Object.fromEntries(Object.entries(traidos).map(([n,m])=>[n,m[(bolas[0]??0)%m.length]])):null;
-async function traerMotes(){if(traidos||pidiendo)return;pidiendo=true;try{traidos=await api('GET','/motes/papel',null,5000);pintarElMote()}catch(e){}pidiendo=false}
+async function traerMotes(){if(traidos||pidiendo)return;pidiendo=true;try{const{distracciones={},...motes}=await api('GET','/motes/papel',null,5000);dibujos=distracciones;traidos=motes;pintarElMote()}catch(e){}pidiendo=false}
 function pintarElMote(){const m=losMotes(),t=m?.[bolas[van-1]]??'';$('mote').hidden=!m;if($('mote').textContent!==t)$('mote').textContent=t}
-$('conmotes').onchange=()=>{try{localStorage.setItem(CLAVE_MOTES,$('conmotes').checked?'si':'no')}catch(e){}pintarElMote()};
+$('conmotes').onchange=()=>{try{localStorage.setItem(CLAVE_MOTES,$('conmotes').checked?'si':'no')}catch(e){}pintarElMote();pintarCada()};
 try{$('conmotes').checked=localStorage.getItem(CLAVE_MOTES)!=='no'}catch(e){}
+
+// Distracciones: la del mote que toca, al acabar la voz (docs/distracciones.md). Sin motes no hay. Se puede cambiar en cualquier momento.
+const CLAVE_CADA='bingo-papel-distracciones';let cada=1;
+try{const g=localStorage.getItem(CLAVE_CADA);if(/^[0-5]$/.test(g))cada=+g}catch(e){}
+function pintarCada(){const con=$('conmotes').checked;$('distracciones').disabled=!con;$('distracciones').value=con?cada:0;if(!con||!cada)Distracciones.limpiar()}
+$('distracciones').onchange=()=>{cada=+$('distracciones').value;try{localStorage.setItem(CLAVE_CADA,cada)}catch(e){}pintarCada()};
+function laDistraccion(){const n=bolas[van-1],de=dibujos[n];return de&&cada&&van%cada===0&&losMotes()?.[n]?de[bolas[0]%de.length]:null}
+pintarCada();
 
 function barajar(){const a=Array.from({length:90},(_,i)=>i+1);
   for(let i=89;i>0;i--){const m=i+1,tope=Math.floor(2**32/m)*m;let r;do{r=crypto.getRandomValues(new Uint32Array(1))[0]}while(r>=tope);const j=r%m;[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -108,10 +118,12 @@ async function cantar(t){
   while(t===turno&&estado==='jugando'){
     if(van>=90){estado='parada';pintar();decir('fin');return}
     van++;pintar();const b=$('bola');b.classList.remove('sale');void b.offsetWidth;b.classList.add('sale');
+    const d=laDistraccion();if(d)Distracciones.preparar(d).catch(()=>{}); // que se vaya bajando mientras habla
     await decir(bolas[van-1]);if(t!==turno)return;
+    const sale=laDistraccion();if(sale)Distracciones.lanzar(sale);
     await new Promise(r=>{reloj=setTimeout(r,+$('ritmo').value)})}}
 async function jugar(saludo){traerMotes();const t=++turno;clearTimeout(reloj);preparar();estado='jugando';pintar();despierta(true);await decir(saludo);if(t===turno)cantar(t)}
-function detener(nuevo,k){++turno;clearTimeout(reloj);callar();estado=nuevo;pintar();despierta(false);if(k){preparar();decir(k)}}
+function detener(nuevo,k){++turno;clearTimeout(reloj);callar();Distracciones.limpiar();estado=nuevo;pintar();despierta(false);if(k){preparar();decir(k)}}
 function reiniciar(){bolas=barajar();van=0;lineaHecha=false}
 
 $('empezar').onclick=()=>{if(estado==='parada')return jugar('seguir');reiniciar();jugar('empezar')};

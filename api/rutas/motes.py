@@ -31,7 +31,7 @@ def listar(_: Admin, base: Base):
 
 @rutas.get("/motes/papel")
 def papel(base: Base):
-    """Para la pantalla de cartones de papel, que no pide entrar: solo números y motes."""
+    """Para la pantalla de cartones de papel, que no pide entrar: solo números, motes y sus distracciones."""
     return m.por_numero(base)
 
 

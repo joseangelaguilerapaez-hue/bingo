@@ -9,7 +9,7 @@
 - Al abrir la partida se elige si se canta con motes (`partidas.con_motes`); se recuerda para la siguiente.
 - Se ve escrito junto a la bola y lo dice la voz, solo en español.
 - `papel.html` también los usa, con su propia casilla. No pide entrar: los lee de `GET /motes/papel`, que es pública y solo
-  devuelve números y motes. Si el servidor no contesta, canta los números solos.
+  devuelve números, motes y sus distracciones. Si el servidor no contesta, canta los números solos.
 - El administrador los añade, cambia y quita en Administración → Motes de las bolas.
 - Cada mote puede llevar una distracción, un dibujo que cruza la pantalla después de cantarlo (`docs/distracciones.md`).
 - La voz del móvil dice cualquiera. Las grabadas, solo los de la migración: están en `web/voz-motes-*.mp3`, que genera

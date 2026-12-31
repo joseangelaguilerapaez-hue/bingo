@@ -3,7 +3,7 @@ const{chromium}=require('playwright');const ok=(c,t)=>{console.log((c?'ok   ':'F
 const U=(process.env.URL_WEB||'http://127.0.0.1:8190')+'/papel.html';
 (async()=>{const b=await chromium.launch();
 const abre=async o=>{const p=await(await b.newContext({viewport:{width:360,height:740},...o})).newPage();p.on('pageerror',e=>ok(false,'error en la página: '+e.message));
-  await p.route(/fonts\./,r=>r.abort());await p.goto(U,{waitUntil:'domcontentloaded'});await p.addScriptTag({url:'distracciones.js'});return p};
+  await p.route(/fonts\./,r=>r.abort());await p.goto(U,{waitUntil:'domcontentloaded'});return p};
 // Cada dibujo, en su página, y varias a la vez: de uno en uno, con muchos no acabaría nunca.
 const p=await abre(),capas=(q=p)=>q.locator('#distraccion').count(),cola=await p.evaluate(()=>Distracciones.catalogo.map(c=>c.id)),total=cola.length;let hechos=0;
 const mirar=async()=>{const p=await abre();for(let id;id=cola.shift();){

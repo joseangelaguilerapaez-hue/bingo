@@ -12,7 +12,9 @@ Dibujos que cruzan la pantalla después de cantar una bola, para distraer y reí
   0 a 5, migración `0016`; José, 30-12-2026, para que cansen menos). Se recuerda para la siguiente. Sin motes, no hay distracciones.
   Con «cada 3» sale en la 3.ª bola, la 6.ª, la 9.ª… Lo cuenta el servidor, así que es igual en todas las pantallas. Si a esa bola su mote no
   le pone ninguna, no sale nada hasta el turno siguiente.
-- Salen en la pantalla del jugador y en la de control. En `papel.html`, no.
+- Salen en la pantalla del jugador, en la de control y en `papel.html`.
+- En `papel.html` (José, 31-12-2026) el desplegable está con los ajustes y se puede cambiar en cualquier momento; se recuerda en ese móvil. Cuenta la propia
+  página las bolas que lleva. Sale al acabar la voz, y se quita al parar o al cantar línea o bingo. No se repite al recargar ni con «Repetir número».
 - Primero se canta la bola, con su mote. Si esa pantalla dice los números (canta la partida o tiene el altavoz encendido), sale al
   acabar la voz de esa bola. Si está en silencio, a los 2 segundos de aparecer la bola.
 - Sale aunque la voz elegida no diga ese mote (las grabadas no dicen los añadidos): escrito sí se ve.
