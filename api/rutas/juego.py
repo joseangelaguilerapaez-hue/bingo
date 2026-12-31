@@ -18,7 +18,6 @@ IdPartida = Annotated[int, Field(gt=0, lt=2**31)]
 
 class Reglas(BaseModel):
     precio: Decimal = Field(gt=0, le=100, decimal_places=2)
-    porcentaje: int = Field(ge=0, le=100)
     limite: int = Field(ge=15, le=90)
     segundos: int = Field(ge=3, le=60)
     minutos: int = Field(default=0, ge=0, le=60)
@@ -35,6 +34,13 @@ class Pantalla(BaseModel):
     """La pantalla de control que lo pide: la que va a cantar."""
 
     control: UUID
+
+
+class Comienzo(Pantalla):
+    """Lo que se lleva la línea y lo que va al acumulado. Lo demás, el bingo."""
+
+    linea: Decimal = Field(ge=0, lt=10**8, decimal_places=2)
+    acumulado: Decimal = Field(ge=0, lt=10**8, decimal_places=2)
 
 
 class Compra(BaseModel):
@@ -111,16 +117,22 @@ def automatico(partida_id: IdPartida, datos: Automatico, usuario: Actual, base: 
 @rutas.post("/partidas", status_code=201)
 def abrir(datos: Reglas, quien: Dirige, base: Base):
     p.abrir(
-        base, quien.id, datos.precio, datos.porcentaje, datos.limite, datos.segundos, datos.minutos,
+        base, quien.id, datos.precio, datos.limite, datos.segundos, datos.minutos,
         str(datos.control), datos.motes, datos.despistes,
         datos.segundos_pesca, datos.ayuda_pesca, datos.infografia_pesca, datos.distracciones,
     )
     return _guardar(base, quien)
 
 
+@rutas.post("/partidas/{partida_id}/venta/cerrar")
+def cerrar_venta(partida_id: IdPartida, quien: Dirige, base: Base):
+    p.cerrar_venta(base, partida_id)
+    return _guardar(base, quien)
+
+
 @rutas.post("/partidas/{partida_id}/empezar")
-def empezar(partida_id: IdPartida, datos: Pantalla, quien: Dirige, base: Base):
-    p.empezar(base, partida_id, str(datos.control))
+def empezar(partida_id: IdPartida, datos: Comienzo, quien: Dirige, base: Base):
+    p.empezar(base, partida_id, datos.linea, datos.acumulado, str(datos.control))
     return _guardar(base, quien)
 
 

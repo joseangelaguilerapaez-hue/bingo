@@ -16,6 +16,7 @@
 <script src="comun.js" defer></script>
 <script src="distracciones.js" defer></script>
 <script src="canto.js" defer></script>
+<script src="reparto.js" defer></script>
 <script src="pesca.js" defer></script>
 <script src="jugar.js" defer></script>
 </head>
@@ -43,6 +44,8 @@
 <main id="juego" hidden>
   <div class="dinero"><p>Tu saldo <b id="saldo"></b></p><p>Acumulado <b id="acumulado"></b></p></div>
 
+  <p id="enjuego" hidden></p>
+
   <button id="porleer" class="oscuro" hidden></button>
 
   <section id="espera" class="tarjeta" hidden><p id="tespera" role="status"></p><b id="cuenta" aria-hidden="true"></b></section>
@@ -66,6 +69,7 @@
     </div>
     <p id="vtope" hidden></p>
   </section>
+  <form id="reparto" class="tarjeta" hidden></form>
   <p id="nada" hidden>No hay ninguna partida abierta. Cuando se abra, aparecerá aquí.</p>
 
   <div id="ayudas" hidden>

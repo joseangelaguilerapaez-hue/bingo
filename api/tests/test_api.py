@@ -88,7 +88,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
             # La tesorera, los monederos y nada más.
             assert (tesorera.request(metodo, camino, json={}).status_code == 403) is not (ruta in de_monederos), ruta
         vistas += 1
-    assert vistas == 43
+    assert vistas == 44
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):

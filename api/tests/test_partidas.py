@@ -119,12 +119,12 @@ def test_no_vuelven_los_cartones_de_antes(mesa):
     s.execute(text("DELETE FROM tiras WHERE id > 5"))
     try:
         for _ in range(7):
-            partida = p.abrir(s, admin, D("0.50"), 10, 60, 10)
+            partida = p.abrir(s, admin, D("0.50"), 60, 10)
             p.comprar(s, partida.id, ana, 3, uuid4())
             tocadas.append({(c.numero - 1) // 6 for c in p._cartones(s, partida.id, ana)}.pop())
             p.cancelar(s, partida.id, admin)
         assert len(set(tocadas[:5])) == 5 and tocadas[5:] == tocadas[:2]
-        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10)
+        partida = p.abrir(s, admin, D("0.50"), 60, 10)
         with pytest.raises(ErrorBingo, match="No quedan bastantes cartones"):
             p.comprar(s, partida.id, ana, 31, uuid4())
     finally:
@@ -173,10 +173,19 @@ def _bizum(s):
     return s.scalar(select(func.sum(MovimientoMonedero.importe)).where(MovimientoMonedero.tipo == "BIZUM")) or 0
 
 
-def abrir(s, admin, precio="0.50", porcentaje=10, limite=60):
-    partida = p.abrir(s, admin, D(precio), porcentaje, limite, 10)
+def abrir(s, admin, precio="0.50", limite=60):
+    partida = p.abrir(s, admin, D(precio), limite, 10)
     s.commit()
     return partida
+
+
+def empieza(s, partida, linea=None, acumulado=None):
+    """Cierra la venta, reparte los premios y empieza. Sin decir nada, con lo que se propone."""
+    p.cerrar_venta(s, partida.id)
+    dicho = p.propuesta(s, partida)
+    if linea is not None and acumulado is None:
+        acumulado = 0
+    p.empezar(s, partida.id, D(dicho["linea"] if linea is None else linea), D(dicho["acumulado"] if acumulado is None else acumulado))
 
 
 def comprar(s, partida, usuario, cantidad, casillas=None):
@@ -222,7 +231,7 @@ def poner_acumulado(s, admin, jugador, importe):
     """Llena el acumulado jugando: cierre sin bingo de una partida de «importe» euros."""
     partida = abrir(s, admin, precio=importe)
     comprar(s, partida, jugador(), 1)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     salen(s, partida, range(1, 91))
     p.cerrar_sin_bingo(s, partida.id)
     s.commit()
@@ -236,55 +245,104 @@ def test_el_ejemplo_de_los_20_euros(mesa):
         comprar(s, partida, u, 4, A if u == gente[0] else None)
     s.execute(text("UPDATE cartones SET automatico = false"))  # aquí solo canta quien se dice
     antes = p.acumulado(s)
-    p.empezar(s, partida.id)
+    empieza(s, partida, "3", "2")
     salen(s, partida, [1, 10, 20, 30, 40])
     assert p.cantar(s, partida.id, gente[0], "LINEA")
     pasa_la_espera(s, partida)
-    assert (partida.estado, saldo(s, gente[0])) == ("PARADA", D("100"))
+    assert (partida.estado, saldo(s, gente[0])) == ("PARADA", D("101"))
     p.seguir(s, partida.id)
     salen(s, partida, range(1, 91))
     assert p.cantar(s, partida.id, gente[1], "BINGO")
     pasa_la_espera(s, partida)
     assert partida.estado == "TERMINADA"
-    assert saldo(s, gente[1]) == D("98") + D("16.20")
-    assert p.acumulado(s) - antes == D("1.80")
+    assert saldo(s, gente[1]) == D("98") + D("15")
+    assert p.acumulado(s) - antes == D("2")
     assert (partida.recaudado, partida.premio_linea, partida.premio_bingo, partida.al_acumulado) == (
-        D("20"), D("2"), D("16.20"), D("1.80")
+        D("20"), D("3"), D("15"), D("2")
     )
 
 
-@pytest.mark.parametrize("a, b, cada_uno", [(4, 2, "1.00"), (3, 1, "0.75"), (5, 5, "1.25")])
-def test_empate_en_la_linea(mesa, a, b, cada_uno):
+@pytest.mark.parametrize("linea, cada_uno, sobra", [
+    ("2", "1", "0"),
+    ("1.50", "0.50", "0.50"),  # de cartón en cartón: lo que sobra, al acumulado
+    ("0.50", "0.50", "0"),  # no llega para los dos: lo que falta lo pone el bingo
+    ("0", "0", "0"),
+])
+def test_empate_en_la_linea(mesa, linea, cada_uno, sobra):
     s, admin, jugador = mesa
     ana, luis, otro = jugador(), jugador(), jugador()
     partida = abrir(s, admin)
-    comprar(s, partida, ana, a, A)
-    comprar(s, partida, luis, b, B)
+    comprar(s, partida, ana, 4, A)
+    comprar(s, partida, luis, 2, B)
     comprar(s, partida, otro, 6)
-    p.empezar(s, partida.id)
+    antes = p.acumulado(s)
+    empieza(s, partida, linea, "1")
+    assert {k: D(v) for k, v in p.premios(partida).items()} == {"linea": D(linea), "bingo": 5 - D(linea), "acumulado": 1}
     salen(s, partida, [1, 10, 20, 30, 40])
     assert p.cantar(s, partida.id, ana, "LINEA") and p.cantar(s, partida.id, luis, "LINEA")
     pasa_la_espera(s, partida)
-    assert saldo(s, ana) == 100 - a * D("0.50") + D(cada_uno)
-    assert saldo(s, luis) == 100 - b * D("0.50") + D(cada_uno)
-    assert partida.premio_linea == max(a, b) * D("0.50")
+    assert (saldo(s, ana), saldo(s, luis)) == (98 + D(cada_uno), 99 + D(cada_uno))
+    assert partida.premio_linea == 2 * D(cada_uno)
+    assert p.acumulado(s) - antes == D(sobra)
+    assert D(p.premios(partida)["bingo"]) == 6 - 2 * D(cada_uno) - D(sobra) - 1
 
 
-def test_los_centimos_sueltos_van_al_acumulado(mesa):
+def test_bingo_de_varios(mesa):
+    """Ninguno se queda sin cobrar, aunque haya que tocar lo del acumulado."""
     s, admin, jugador = mesa
-    tres = [jugador() for _ in range(3)]
+    ana, luis = jugador(), jugador()
     partida = abrir(s, admin)
-    c = [A, B, [*B[:18], 4, 13, 23, 33, 0, 54, 0, 0, 0]]
-    for u, casillas in zip(tres, c):
-        comprar(s, partida, u, 4, casillas)
+    comprar(s, partida, ana, 1, A)
+    comprar(s, partida, luis, 1, A[9:] + A[:9])
+    empieza(s, partida, "0", "0.50")
     antes = p.acumulado(s)
-    p.empezar(s, partida.id)
-    salen(s, partida, [1, 10, 20, 30, 40])
-    for u in tres:
-        assert p.cantar(s, partida.id, u, "LINEA")
+    salen(s, partida, range(61, 91))
+    salen(s, partida, range(1, 91), pescan=False)
+    assert p.cantar(s, partida.id, ana, "BINGO") and p.cantar(s, partida.id, luis, "BINGO")
     pasa_la_espera(s, partida)
-    assert [saldo(s, u) for u in tres] == [D("98.66")] * 3
-    assert p.acumulado(s) - antes == D("0.02")
+    assert (saldo(s, ana), saldo(s, luis)) == (100, 100) and p.acumulado(s) == antes
+
+
+def test_reparto_de_los_premios(mesa):
+    s, admin, jugador = mesa
+    ana = jugador()
+    partida = abrir(s, admin)
+    comprar(s, partida, ana, 10)
+    with pytest.raises(ErrorBingo, match="cerrar la venta"):
+        p.empezar(s, partida.id, D("1"), D("1"))
+    s.rollback()
+    for _ in range(2):
+        p.cerrar_venta(s, partida.id)
+    s.commit()
+    assert partida.estado == "REPARTO"
+    with pytest.raises(ErrorBingo, match="Ya no se venden"):
+        p.comprar(s, partida.id, ana, 1, uuid4())
+    s.rollback()
+    with pytest.raises(ErrorBingo, match="no ha empezado"):
+        p.cantar(s, partida.id, ana, "LINEA")
+    s.rollback()
+    for linea, aparte, dice in (("0.75", "0", "múltiplos"), ("0", "0.01", "múltiplos"), ("-0.50", "0", "múltiplos"),
+                                ("3", "2", "pasan de lo recaudado"), ("0", "5.50", "pasan de lo recaudado")):
+        with pytest.raises(ErrorBingo, match=dice):
+            p.empezar(s, partida.id, D(linea), D(aparte))
+        s.rollback()
+    d = p.situacion(s, s.get(Usuario, admin))["partida"]
+    assert d["propuesta"].keys() == {"linea", "acumulado"} and d["premios"] is None
+    assert "propuesta" not in p.situacion(s, s.get(Usuario, ana))["partida"]
+    p.empezar(s, partida.id, D("1"), D("0.50"))
+    s.commit()
+    assert p.situacion(s, s.get(Usuario, ana))["partida"]["premios"] == {"linea": "1.00", "bingo": "3.50", "acumulado": "0.50"}
+    with pytest.raises(ErrorBingo, match="ya ha empezado"):
+        p.empezar(s, partida.id, D("2"), D("0"))
+    s.rollback()
+    s.execute(text("UPDATE cartones SET automatico = false"))  # que no canten solos
+    salen(s, partida, range(1, 91))
+    p.cerrar_sin_bingo(s, partida.id)
+    # La siguiente propone lo mismo, en proporción: de 5 €, 1 € y 0,50 €.
+    partida = abrir(s, admin, "1")
+    comprar(s, partida, ana, 20)
+    p.cerrar_venta(s, partida.id)
+    assert {k: D(v) for k, v in p.propuesta(s, partida).items()} == {"linea": 4, "acumulado": 2}
 
 
 @pytest.mark.parametrize("bolas, ana_en, acumulado", [
@@ -301,7 +359,7 @@ def test_gana_la_bola_mas_temprana(mesa, bolas, ana_en, acumulado):
     partida = abrir(s, admin)
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, luis, 1, B)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     de_ana = [n for n in A if n]
     de_luis = [n for n in B if n and n not in de_ana]
     otros = [n for n in range(1, 91) if n not in de_ana + de_luis]
@@ -315,10 +373,12 @@ def test_gana_la_bola_mas_temprana(mesa, bolas, ana_en, acumulado):
     ).all())
     assert con == {ana: de_ana[0], luis: de_luis[0]}
     pasa_la_espera(s, partida)
-    # 1 € recaudado sin línea: 0,10 al acumulado y 0,90 para Ana.
-    assert saldo(s, ana) == D("100.40") + (bote if acumulado else 0)
+    # 1 € recaudado sin línea, para Ana. El acumulado se paga de cartón en cartón: los céntimos se quedan.
+    ganado = bote // D("0.50") * D("0.50") if acumulado else 0
+    assert ganado or not acumulado
+    assert saldo(s, ana) == D("100.50") + ganado
     assert saldo(s, luis) == D("99.50")
-    assert p.acumulado(s) == (0 if acumulado else bote) + D("0.10")
+    assert p.acumulado(s) == bote - ganado
 
 
 def test_misma_bola_se_reparte_todo(mesa):
@@ -329,41 +389,26 @@ def test_misma_bola_se_reparte_todo(mesa):
     partida = abrir(s, admin)
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, luis, 1, B)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     suyos = [n for n in dict.fromkeys(B + A) if n and n != 1]
     salen(s, partida, [*suyos, 1])  # el 1 está en los dos
     assert p.cantar(s, partida.id, ana, "BINGO") and p.cantar(s, partida.id, luis, "BINGO")
     pasa_la_espera(s, partida)
-    parte = (bote / 2).quantize(D("0.01"), "ROUND_DOWN")
-    assert saldo(s, ana) == saldo(s, luis) == D("99.95") + parte
+    assert saldo(s, ana) == saldo(s, luis) == 100 + bote // 1 * D("0.50")
 
 
 def test_linea_de_la_bola_mas_temprana(mesa):
-    """El premio es lo que gastó la que gana, no lo que gastó el que más de los dos."""
+    """Los dos tienen línea, pero Ana la completó antes: es toda para ella."""
     s, admin, jugador = mesa
     ana, luis = jugador(), jugador()
     partida = abrir(s, admin)
     comprar(s, partida, ana, 2, A)
     comprar(s, partida, luis, 6, B)
-    p.empezar(s, partida.id)
+    empieza(s, partida, "1")
     salen(s, partida, [41, 50, 60, 70, 80, 42, 52, 62, 72, 82])
     assert p.cantar(s, partida.id, luis, "LINEA") and p.cantar(s, partida.id, ana, "LINEA")
     pasa_la_espera(s, partida)
     assert (saldo(s, ana), saldo(s, luis)) == (D("100"), D("97"))
-
-
-def test_la_linea_no_pasa_de_un_tercio(mesa):
-    s, admin, jugador = mesa
-    ana, luis = jugador(), jugador()
-    partida = abrir(s, admin)
-    comprar(s, partida, ana, 6, A)
-    comprar(s, partida, luis, 3)
-    p.empezar(s, partida.id)
-    salen(s, partida, [1, 10, 20, 30, 40])
-    p.cantar(s, partida.id, ana, "LINEA")
-    pasa_la_espera(s, partida)
-    assert (partida.recaudado, partida.premio_linea) == (D("4.50"), D("1.50"))
-    assert saldo(s, ana) == D("98.50")
 
 
 def test_bola_que_completa():
@@ -380,7 +425,7 @@ def test_cante_malo_no_para_y_no_se_repite(mesa):
     comprar(s, partida, ana, 1, A)
     with pytest.raises(ErrorBingo, match="no ha empezado"):
         p.cantar(s, partida.id, ana, "LINEA")
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     salen(s, partida, [1, 10, 20, 30])
     for _ in range(3):
         assert not p.cantar(s, partida.id, ana, "LINEA")
@@ -406,7 +451,7 @@ def test_llegar_tarde_a_la_espera(mesa):
     partida = abrir(s, admin)
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, luis, 1, B)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     salen(s, partida, [1, 10, 20, 30, 40])
     p.cantar(s, partida.id, ana, "LINEA")
     partida.espera_hasta -= timedelta(minutes=1)
@@ -438,7 +483,7 @@ def test_comprar(mesa):
         p.comprar(s, partida.id, pobre, 2, uuid4())
     s.rollback()
     comprar(s, partida, ana, 1)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     s.commit()
     with pytest.raises(ErrorBingo, match="Ya no se venden"):
         p.comprar(s, partida.id, ana, 1, uuid4())
@@ -455,7 +500,7 @@ def test_cancelar_devuelve_todo(mesa):
     with pytest.raises(ErrorBingo, match="de una partida"):
         m.anular(s, compra, admin, uuid4())
     s.rollback()
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     p.cancelar(s, partida.id, admin)
     s.commit()
     assert (saldo(s, ana), saldo(s, luis), partida.estado) == (100, 100, "CANCELADA")
@@ -467,7 +512,7 @@ def test_el_gestor_cancela_sin_tocar_monederos(mesa):
     s, admin, jugador = mesa
     ana, gema = jugador(), jugador()
     s.get(Usuario, gema).gestor_juego = True
-    partida = p.abrir(s, gema, D("0.50"), 10, 60, 10)
+    partida = p.abrir(s, gema, D("0.50"), 60, 10)
     comprar(s, partida, ana, 2)
     p.cancelar(s, partida.id, gema)
     s.commit()
@@ -482,7 +527,7 @@ def test_codigo_descripcion_y_numero_del_dia(mesa):
     s, admin, _ = mesa
     vistas = []
     for _ in range(2):
-        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, minutos=2)
+        partida = p.abrir(s, admin, D("0.50"), 60, 10, minutos=2)
         s.commit()
         vistas.append(partida)
         p.cancelar(s, partida.id, admin)
@@ -498,7 +543,7 @@ def test_codigo_descripcion_y_numero_del_dia(mesa):
 def test_cuenta_atras(mesa):
     s, admin, jugador = mesa
     ana, tarde = jugador(), jugador()
-    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, minutos=2)
+    partida = p.abrir(s, admin, D("0.50"), 60, 10, minutos=2)
     s.commit()
     assert not p.resolver_si_toca(s, partida)
 
@@ -524,7 +569,13 @@ def test_cuenta_atras(mesa):
     s.rollback()
     assert p.resolver_si_toca(s, partida)
     s.commit()
-    assert (partida.estado, partida.empieza_en) == ("EN_JUEGO", None)
+    assert (partida.estado, partida.empieza_en) == ("REPARTO", None), "espera a que se repartan los premios"
+    # Alguien se ha quedado sin comprar: un minuto más vuelve a abrir la venta.
+    p.aplazar(s, partida.id)
+    s.commit()
+    assert partida.estado == "ABIERTA" and partida.empieza_en
+    comprar(s, partida, tarde, 1)
+    empieza(s, partida)
     with pytest.raises(ErrorBingo, match="ya ha empezado"):
         p.aplazar(s, partida.id)
 
@@ -534,7 +585,7 @@ def test_despues_de_la_linea_no_se_cancela(mesa):
     ana = jugador()
     partida = abrir(s, admin)
     comprar(s, partida, ana, 1, A)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     salen(s, partida, [1, 10, 20, 30, 40])
     p.cantar(s, partida.id, ana, "LINEA")
     for _ in range(2):
@@ -551,12 +602,12 @@ def test_solo_una_partida_y_reglas(mesa):
     with pytest.raises(ErrorBingo, match="Ya hay una partida"):
         abrir(s, admin)
     with pytest.raises(ErrorBingo, match="Nadie ha comprado"):
-        p.empezar(s, partida.id)
+        empieza(s, partida)
     s.rollback()
     with pytest.raises(DBAPIError):
         s.execute(text(
-            "INSERT INTO partidas (codigo, dia, numero_dia, descripcion, estado, precio_carton, porcentaje_acumulado, limite_bolas,"
-            f" segundos_espera, creada_por_id) VALUES ('X', '2000-01-01', 1, 'x', 'ABIERTA', 1, 10, 60, 10, {admin})"
+            "INSERT INTO partidas (codigo, dia, numero_dia, descripcion, estado, precio_carton, limite_bolas,"
+            f" segundos_espera, creada_por_id) VALUES ('X', '2000-01-01', 1, 'x', 'ABIERTA', 1, 60, 10, {admin})"
         ))
 
 
@@ -565,10 +616,10 @@ def test_motes_de_la_partida(mesa):
     assert de_estas_bolas(s, 1, []) == {}
     assert {de_estas_bolas(s, i, [90, 15])["90"].nombre for i in (1, 2)} == {"el abuelo", "el más viejo del saco"}
     quien = s.get(Usuario, admin)
-    p.abrir(s, admin, D("0.50"), 10, 60, 10)
+    p.abrir(s, admin, D("0.50"), 60, 10)
     assert p.situacion(s, quien)["partida"]["motes"] == {}
     s.rollback()
-    p.abrir(s, admin, D("0.50"), 10, 60, 10, motes=False)
+    p.abrir(s, admin, D("0.50"), 60, 10, motes=False)
     assert p.situacion(s, quien)["partida"]["motes"] is None
 
 
@@ -581,7 +632,7 @@ def test_distracciones_de_la_partida(mesa):
     s.commit()
     vistas = set()
     for reglas in ({}, {}, {"distracciones": 0}, {"motes": False}):
-        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, **reglas)
+        partida = p.abrir(s, admin, D("0.50"), 60, 10, **reglas)
         partida.detalle += [BolaPartida(orden=i, numero=n) for i, n in enumerate((22, 90, 15), 1)]
         s.flush()
         d = p.situacion(s, quien)["partida"]
@@ -599,7 +650,7 @@ def test_distracciones_de_la_partida(mesa):
         mote.distraccion = "patos"
     s.flush()
     for cada in range(1, 6):
-        partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, distracciones=cada)
+        partida = p.abrir(s, admin, D("0.50"), 60, 10, distracciones=cada)
         salidas = set()
         for i, n in enumerate(range(90, 0, -1), 1):
             partida.detalle.append(BolaPartida(orden=i, numero=n))
@@ -638,7 +689,7 @@ def test_a_la_vez(motor, mesa):
         list(hilos.map(en_su_sesion(lambda o, i: p.comprar(o, pid, gente[i % 6], 2, uuid4())), range(30)))
         s.expire_all()
         assert all(len(p.cartones_de(s, partida.id, u)) == 10 for u in gente)
-        p.empezar(s, partida.id)
+        empieza(s, partida)
         s.commit()
         list(hilos.map(en_su_sesion(lambda o, _: p.sacar_bola(o, pid, 1)), range(8)))
         s.expire_all()
@@ -672,7 +723,7 @@ def test_automatico(mesa):
     comprar(s, partida, luis, 1, B)
     comprar(s, partida, eva, 1, [4, 13, 23, 33, 43, 0, 0, 0, 0, 0, 0, 0, 0, 44, 54, 64, 74, 84, 5, 14, 24, 34, 0, 55, 0, 0, 0])
     _auto(s, ana, luis)
-    p.empezar(s, partida.id)
+    empieza(s, partida, "0.50")
     salen(s, partida, [1, 10, 20, 30])
     p.sacar_bola(s, partida.id, 5)
     assert partida.estado == "EN_JUEGO" and len(partida.bolas) == 5
@@ -683,7 +734,7 @@ def test_automatico(mesa):
     p.sacar_bola(s, partida.id, 6)
     assert s.scalar(select(func.count()).where(Cante.partida_id == partida.id)) == 2
     pasa_la_espera(s, partida)
-    assert partida.premio_linea == D("0.50") and saldo(s, ana) == saldo(s, luis) == D("99.75")
+    assert partida.premio_linea == 1 and saldo(s, ana) == saldo(s, luis) == 100
     # Eva canta a mano y Ana, que también lo tiene, se apunta sola y gana por completarlo antes.
     p.seguir(s, partida.id)
     suyos = [n for n in A if n]
@@ -707,7 +758,7 @@ def test_automatico_puesto_en_la_espera_y_al_cerrar(mesa):
     partida = abrir(s, admin)
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, luis, 1, B)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     salen(s, partida, [1, 10, 20, 30, 40])
     assert p.cantar(s, partida.id, ana, "LINEA")
     _auto(s, luis)
@@ -731,7 +782,7 @@ def test_cincuenta_partidas_todos_en_automatico(mesa):
         for u in gente:
             comprar(s, partida, u, random.randint(1, 3))
         _auto(s, *gente[:4])
-        p.empezar(s, partida.id)
+        empieza(s, partida)
         while partida.estado != "TERMINADA":
             p.sacar_bola(s, partida.id, len(partida.bolas) + 1)
             if partida.estado == "ESPERA":
@@ -772,7 +823,7 @@ def test_pescar(mesa):
 
     with pytest.raises(ErrorBingo, match="no se está jugando"):
         p.pescar(s, partida.id, ana, 0, 0)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     with pytest.raises(ErrorBingo, match="No tienes ese cartón"):
         p.pescar(s, partida.id, jugador(), 0, 0)
     salen(s, partida, [1, 10, 20], pescan=False)
@@ -818,7 +869,7 @@ def test_pescar_tarde(mesa):
     partida = abrir(s, admin)
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, luis, 1, B)
-    p.empezar(s, partida.id)
+    empieza(s, partida, "0.50")
     # Ya tenía la línea sin decirlo y pulsa viendo 5, cuando acaba de salir la 6: esa es su siguiente.
     salen(s, partida, [1, 10, 20, 30, 40, 2], pescan=False)
     assert p.pescar(s, partida.id, ana, 0, 5)["tarde"] is None
@@ -839,7 +890,7 @@ def test_se_pesca_carton_a_carton(mesa):
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, ana, 1, B)
     comprar(s, partida, luis, 1)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     # A los dos les falta uno: el 40 y, a B, el 40 y el 82. Lo dice solo con el primero.
     linea_a, linea_b = [41, 50, 60, 70, 80], [42, 52, 62, 72, 82]
     salen(s, partida, linea_a[:-1] + linea_b[:-1], pescan=False)
@@ -872,7 +923,7 @@ def test_el_automatico_no_pesca_por_los_de_a_mano(mesa):
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, ana, 1, B)
     p.poner_automatico(s, partida.id, ana, True, 1)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     # Le falta uno a cada uno y el automático lo dice solo. Se completa el de a mano, antes.
     salen(s, partida, [41, 50, 60, 70, 42, 52, 62, 72], pescan=False)
     p.poner_automatico(s, partida.id, ana, False, 1)
@@ -894,7 +945,7 @@ def test_pescar_en_automatico_y_con_los_90(mesa):
     partida = abrir(s, admin)
     comprar(s, partida, ana, 1, A)
     comprar(s, partida, luis, 1, B)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     salen(s, partida, [1, 10, 20, 30], pescan=False)
     # Al ponerlo ya pesca: lo dice solo, y se entera todo el mundo.
     _auto(s, ana)
@@ -922,12 +973,12 @@ def test_pescar_en_automatico_y_con_los_90(mesa):
 def test_despistes(mesa):
     s, admin, jugador = mesa
     ana, luis = jugador(), jugador()
-    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, despistes=2)
+    partida = p.abrir(s, admin, D("0.50"), 60, 10, despistes=2)
     comprar(s, partida, ana, 1)
     gastados = lambda: p.situacion(s, s.get(Usuario, ana))["partida"]["despistes"]
     with pytest.raises(ErrorBingo):
         p.despistarse(s, partida.id, ana, 1)  # no ha empezado
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     assert gastados() == {"limite": 2, "usados": 0}
     for orden in (1, 1, 2, 1, 2):
         p.despistarse(s, partida.id, ana, orden)
@@ -939,9 +990,9 @@ def test_despistes(mesa):
     p.cancelar(s, partida.id, admin)
     s.commit()
     # Partida nueva, cuenta nueva. Con 0 no hay.
-    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, despistes=0)
+    partida = p.abrir(s, admin, D("0.50"), 60, 10, despistes=0)
     comprar(s, partida, ana, 1)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     assert gastados() == {"limite": 0, "usados": 0}
     with pytest.raises(ErrorBingo):
         p.despistarse(s, partida.id, ana, 1)
@@ -950,7 +1001,7 @@ def test_despistes(mesa):
 def test_quitar_el_automatico_gasta_un_despiste(mesa):
     s, admin, jugador = mesa
     ana, mirona = jugador(), jugador()
-    partida = p.abrir(s, admin, D("0.50"), 10, 60, 10, despistes=2)
+    partida = p.abrir(s, admin, D("0.50"), 60, 10, despistes=2)
     comprar(s, partida, ana, 3)
     pone = lambda si, cual=None: (p.poner_automatico(s, partida.id, ana, si, cual), s.commit())
     mira = lambda: p.situacion(s, s.get(Usuario, ana))
@@ -959,7 +1010,7 @@ def test_quitar_el_automatico_gasta_un_despiste(mesa):
     pone(False, 1)
     assert mira()["automaticos"] == [True, False, True] and usados() == 0, "antes de empezar es gratis"
     pone(False)
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     pone(True, 0)
     pone(True, 2)
     assert mira()["automaticos"] == [True, False, True] and usados() == 0, "ponerlo no gasta"
@@ -1000,7 +1051,7 @@ def test_del_cuarto_en_adelante_siempre_solos(mesa):
     assert mira() == [True] * 12
     pone(False)
     assert mira() == [False] * 3 + [True] * 9
-    p.empezar(s, partida.id)
+    empieza(s, partida)
     s.commit()
     pone(False)
     assert p.situacion(s, s.get(Usuario, ana))["partida"]["despistes"]["usados"] == 0, "no había nada que quitar"
@@ -1019,7 +1070,7 @@ def test_unos_cartones_solos_y_otros_a_mano(mesa):
     comprar(s, partida, ana, 1, B)
     comprar(s, partida, luis, 1)
     p.poner_automatico(s, partida.id, ana, True, 1)
-    p.empezar(s, partida.id)
+    empieza(s, partida, "0.50")
     # La segunda fila de A, que va a mano: no canta sola.
     salen(s, partida, [41, 50, 60, 70, 80])
     p.sacar_bola(s, partida.id, 6)
@@ -1030,7 +1081,7 @@ def test_unos_cartones_solos_y_otros_a_mano(mesa):
     cante = s.scalar(select(Cante).where(Cante.partida_id == partida.id))
     assert (partida.estado, cante.usuario_id, cante.bola, cante.orden_completa) == ("ESPERA", ana, 10, 5)
     pasa_la_espera(s, partida)
-    assert saldo(s, ana) == D("99.50"), "la línea no pasa de un tercio de 1,50 €"
+    assert saldo(s, ana) == D("99.50")
 
 
 def test_avalancha_no_congela(motor, mesa):
@@ -1057,12 +1108,14 @@ def test_cien_partidas_al_azar_cuadran(mesa):
     gente = [jugador("1000") for _ in range(8)]
     lineas = bingos = 0
     for _ in range(100):
-        partida = abrir(s, admin, azar.choice(["0.50", "0.33", "1"]), azar.choice([0, 7, 10, 33, 100]), 75)
+        partida = abrir(s, admin, azar.choice(["0.50", "0.33", "1"]), 75)
         cartones = {}
         for u in azar.sample(gente, azar.randint(1, 8)):
             p.comprar(s, partida.id, u, azar.randint(1, 6), uuid4())
             cartones[u] = p.cartones_de(s, partida.id, u)
-        p.empezar(s, partida.id)
+        caben = int(partida.recaudado / partida.precio_carton) - 1
+        linea = azar.randint(0, caben)
+        empieza(s, partida, linea * partida.precio_carton, azar.randint(0, caben - linea) * partida.precio_carton)
         ya_pescan(s, partida)
         orden = azar.sample(range(1, 91), 90)
         for i in range(1, 91):
@@ -1097,9 +1150,9 @@ def test_por_la_api(motor, mesa):
         eva = jefe.post("/usuarios", json={"nombre": f"Eva {uuid4().hex[:6]}", "whatsapp": "600000000", "pin": "482915"}).json()
         jefe.post(f"/usuarios/{eva['id']}/bizum", json={"importe": "5", "clave": str(uuid4())})
         ana.post("/sesion", json={"nombre": eva["nombre"], "pin": "482915"})
-        reglas = {"precio": "0.50", "porcentaje": 10, "limite": 60, "segundos": 10, "control": str(uuid4())}
+        reglas = {"precio": "0.50", "limite": 60, "segundos": 10, "control": str(uuid4())}
         yo = {"control": reglas["control"]}
-        for mal in ({"precio": "0"}, {"precio": "0.555"}, {"limite": 91}, {"segundos": 0}, {"porcentaje": 101}, {"segundos_pesca": 601}, {"distracciones": 6}, {"distracciones": -1}):
+        for mal in ({"precio": "0"}, {"precio": "0.555"}, {"limite": 91}, {"segundos": 0}, {"segundos_pesca": 601}, {"distracciones": 6}, {"distracciones": -1}):
             assert jefe.post("/partidas", json=reglas | mal).status_code == 422
         pesca = {"segundos_pesca": 25, "ayuda_pesca": True, "infografia_pesca": False}
         r = jefe.post("/partidas", json=reglas | pesca).json()
@@ -1112,7 +1165,11 @@ def test_por_la_api(motor, mesa):
         lista = jefe.get("/usuarios").json()
         assert lista["en_juego"] == "1.50"
         assert D(lista["total"]) == D(lista["monederos"]) + D(lista["acumulado"]) + D("1.50")
-        jefe.post(f"{ruta}/empezar", json=yo)
+        assert jefe.post(f"{ruta}/empezar", json=yo).status_code == 422
+        assert jefe.post(f"{ruta}/venta/cerrar").json()["partida"]["propuesta"]
+        assert ana.post(f"{ruta}/empezar", json=yo | {"linea": "0", "acumulado": "0"}).status_code == 403
+        r = jefe.post(f"{ruta}/empezar", json=yo | {"linea": "0.50", "acumulado": "0.50"}).json()
+        assert (r["partida"]["estado"], r["partida"]["premios"]) == ("EN_JUEGO", {"linea": "0.50", "bingo": "0.50", "acumulado": "0.50"})
         # Una pantalla que se cierra no para la partida si ya canta otra; con el botón, siempre.
         for cuerpo, estado in (({"control": str(uuid4())}, "EN_JUEGO"), (yo, "PARADA"), (None, "PARADA")):
             assert jefe.post(f"{ruta}/parar", json=cuerpo).json()["partida"]["estado"] == estado
@@ -1138,8 +1195,8 @@ def test_por_la_api(motor, mesa):
         s.commit()
         r = ana.get("/partida").json()
         assert r["partida"]["estado"] == "TERMINADA"
-        assert r["partida"]["cantes"][0]["premio"] == "1.35" and r["saldo"] == "4.85"
-        assert r["partida"]["al_acumulado"] == "0.15"
+        assert r["partida"]["cantes"][0]["premio"] == "1.00" and r["saldo"] == "4.50"
+        assert r["partida"]["al_acumulado"] == "0.50"
         mov = ana.get("/yo/movimientos").json()["movimientos"]
         assert [x["tipo"] for x in mov] == ["PREMIO", "CARTONES", "BIZUM"]
         assert [x["anulable"] for x in mov] == [False, False, True]

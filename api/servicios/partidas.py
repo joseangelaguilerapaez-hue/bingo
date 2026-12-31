@@ -9,7 +9,7 @@ Las cuentas de una partida cierran al céntimo:
 """
 
 from datetime import datetime, timedelta, timezone
-from decimal import ROUND_DOWN, Decimal
+from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
@@ -36,6 +36,8 @@ EN_MARCHA = ("EN_JUEGO", "PARADA", "ESPERA")
 ACABADAS = ("TERMINADA", "CANCELADA")
 CENTIMO = Decimal("0.01")
 CERO = Decimal("0.00")
+# Lo que se propone para la línea y el acumulado mientras no haya otra partida en la que fijarse.
+DE_FABRICA = (Decimal("0.15"), Decimal("0.10"))
 
 
 def partida_actual(sesion: Session) -> Partida | None:
@@ -59,16 +61,53 @@ def dinero_en_juego(sesion: Session) -> Decimal:
     return por_repartir(partida)
 
 
+def _para_el_bingo(partida: Partida) -> tuple[Decimal, Decimal]:
+    """De lo que queda por repartir, lo que toca al bingo y al acumulado. Sin línea, el bingo se la lleva."""
+    resto = por_repartir(partida)
+    aparte = min(partida.para_acumulado, resto)
+    return resto - aparte, aparte
+
+
+def premios(partida: Partida) -> dict[str, str]:
+    """Lo que hay en juego. Cantada la línea, puede haber cambiado algo si la ganaron varios."""
+    bingo, aparte = _para_el_bingo(partida)
+    if partida.premio_linea is None:
+        bingo -= partida.para_linea
+    return {"linea": str(partida.para_linea), "bingo": str(bingo), "acumulado": str(aparte)}
+
+
+def propuesta(sesion, partida: Partida) -> dict[str, str]:
+    """El reparto de la última partida acabada, en proporción y de cartón en cartón."""
+    ultima = sesion.scalar(
+        select(Partida)
+        .where(Partida.estado == "TERMINADA", Partida.para_linea.is_not(None), Partida.recaudado > 0)
+        .order_by(Partida.id.desc()).limit(1)
+    )
+    partes = (
+        (ultima.para_linea / ultima.recaudado, ultima.para_acumulado / ultima.recaudado)
+        if ultima else DE_FABRICA
+    )
+    cartones = int(partida.recaudado / partida.precio_carton)
+    linea, aparte = (
+        int((cartones * x).quantize(Decimal(1), ROUND_HALF_UP)) for x in partes
+    )
+    linea = min(linea, max(cartones - 1, 0))
+    aparte = min(aparte, max(cartones - 1 - linea, 0))
+    return {
+        "linea": str(linea * partida.precio_carton), "acumulado": str(aparte * partida.precio_carton)
+    }
+
+
 # --- Dirigir la partida -----------------------------------------------------------------------
 
 
 def abrir(
-    sesion, dirige_id, precio: Decimal, porcentaje: int, limite: int, segundos: int,
+    sesion, dirige_id, precio: Decimal, limite: int, segundos: int,
     minutos: int = 0, control: str | None = None, motes: bool = True,
     despistes: int = 3, segundos_pesca: int = 0, ayuda_pesca: bool = True,
     infografia_pesca: bool = True, distracciones: int = 1,
 ) -> Partida:
-    """Abre la venta. Con «minutos», la partida empieza sola al pasar ese tiempo."""
+    """Abre la venta. Con «minutos», se cierra sola al pasar ese tiempo."""
     if precio != precio.quantize(CENTIMO) or not CERO < precio <= 100:
         raise ErrorBingo("El precio del cartón debe estar entre 0,01 y 100 euros.")
     actual = partida_actual(sesion)
@@ -87,7 +126,7 @@ def abrir(
         segundos_pesca=segundos_pesca, ayuda_pesca=ayuda_pesca,
         infografia_pesca=infografia_pesca,
         descripcion=f"{en_madrid:%d/%m/%Y %H:%M} · Partida {numero} del día", empieza_en=empieza,
-        estado="ABIERTA", precio_carton=precio, porcentaje_acumulado=porcentaje,
+        estado="ABIERTA", precio_carton=precio,
         limite_bolas=limite, segundos_espera=segundos, creada_por_id=dirige_id,
     )
     try:
@@ -98,20 +137,41 @@ def abrir(
     return partida
 
 
-def empezar(sesion, partida_id, control: str | None = None) -> None:
+def cerrar_venta(sesion, partida_id) -> None:
+    """Ya no se compra: se sabe lo recaudado y toca repartir los premios."""
     partida = _bloquear(sesion, partida_id)
+    if partida.estado == "REPARTO":  # ya la había cerrado la cuenta atrás
+        return
     if partida.estado != "ABIERTA":
         raise ErrorBingo("La partida ya ha empezado.")
     if not partida.recaudado:
         raise ErrorBingo("Nadie ha comprado cartones todavía.")
-    partida.estado, partida.empieza_en, partida.control = "EN_JUEGO", None, control
+    partida.estado, partida.empieza_en = "REPARTO", None
+
+
+def empezar(
+    sesion, partida_id, linea: Decimal, aparte: Decimal, control: str | None = None
+) -> None:
+    """Fija lo que se lleva la línea y lo que va al acumulado, y empieza. Lo demás es del bingo."""
+    partida = _bloquear(sesion, partida_id)
+    if partida.estado == "ABIERTA":
+        raise ErrorBingo("Antes de empezar hay que cerrar la venta.")
+    if partida.estado != "REPARTO":
+        raise ErrorBingo("La partida ya ha empezado.")
+    if min(linea, aparte) < 0 or linea % partida.precio_carton or aparte % partida.precio_carton:
+        raise ErrorBingo("Los premios tienen que ser múltiplos del precio del cartón.")
+    if linea + aparte >= partida.recaudado:
+        raise ErrorBingo("Los premios pasan de lo recaudado: tiene que quedar algo para el bingo.")
+    partida.para_linea, partida.para_acumulado = linea, aparte
+    partida.estado, partida.control = "EN_JUEGO", control
 
 
 def aplazar(sesion, partida_id) -> None:
-    """Un minuto más para comprar. Si no había cuenta atrás, la pone."""
+    """Un minuto más para comprar. Si no había cuenta atrás o la venta estaba cerrada, la pone."""
     partida = _bloquear(sesion, partida_id)
-    if partida.estado != "ABIERTA":
+    if partida.estado not in ("ABIERTA", "REPARTO"):
         raise ErrorBingo("La partida ya ha empezado.")
+    partida.estado = "ABIERTA"
     partida.empieza_en = (partida.empieza_en or _ahora()) + timedelta(minutes=1)
 
 
@@ -305,7 +365,7 @@ def cantar(sesion, partida_id, usuario_id: int, tipo: str) -> bool:
     partida = _bloquear(sesion, partida_id)
     if partida.estado in ACABADAS:
         raise ErrorBingo("La partida ya ha terminado.")
-    if partida.estado == "ABIERTA":
+    if partida.estado in ("ABIERTA", "REPARTO"):
         raise ErrorBingo("La partida no ha empezado.")
     if tipo == "LINEA" and partida.premio_linea is not None:
         raise ErrorBingo("La línea ya está cantada.")
@@ -598,7 +658,7 @@ def cartones_de(sesion, partida_id: int, usuario_id: int) -> list[list[int]]:
 
 
 def resolver_si_toca(sesion, partida: Partida) -> bool:
-    """Hace lo que toque por la hora (empezar, repartir). Lo dispara cualquiera que mire."""
+    """Hace lo que toque por la hora (cerrar la venta, repartir). Lo dispara cualquiera que mire."""
     if not _toca(partida):
         return False
     _bloquear(sesion, partida.id)
@@ -621,10 +681,10 @@ def _bloquear(sesion, partida_id: int) -> Partida:
         if partida.estado == "ESPERA":
             _resolver(sesion, partida)
         else:
-            # Sin cartones vendidos no empieza: se queda abierta y sin cuenta atrás.
+            # Sin cartones vendidos no se cierra: se queda abierta y sin cuenta atrás.
             partida.empieza_en = None
             if partida.recaudado:
-                partida.estado = "EN_JUEGO"
+                partida.estado = "REPARTO"
     return partida
 
 
@@ -649,35 +709,46 @@ def _resolver(sesion, partida: Partida) -> None:
     # Los tres a la vez: la base no admite una espera a medias.
     partida.estado, partida.espera_tipo, partida.espera_hasta = "PARADA", None, None
     if tipo == "LINEA":
-        # Lo que gastó el ganador que más gastó, sin pasar de un tercio de lo recaudado.
-        gastado = partida.precio_carton * max(
-            len(cartones_de(sesion, partida.id, g.usuario_id)) for g in ganadores
-        )
-        tope = (partida.recaudado / 3).quantize(CENTIMO, ROUND_DOWN)
-        premio = min(gastado, tope)
+        premio = partida.para_linea
+        if premio:
+            premio = _para_que_llegue(partida, premio, por_repartir(partida), ganadores)
         partida.premio_linea = _repartir(sesion, partida, ganadores, premio, "línea")
         return
     resto = por_repartir(partida)
-    aportacion = (resto * partida.porcentaje_acumulado / 100).quantize(CENTIMO, ROUND_DOWN)
+    premio = _para_que_llegue(partida, _para_el_bingo(partida)[0], resto, ganadores)
     # El acumulado que se gana es el que había: lo de esta partida empieza el siguiente.
     # Se da una bola de margen para cantar, pero el cartón tiene que estar completo a tiempo.
     a_tiempo = primera <= partida.limite_bolas and len(partida.bolas) <= partida.limite_bolas + 1
     bote = acumulado(sesion) - partida.al_acumulado
-    parte = (bote / len(ganadores)).quantize(CENTIMO, ROUND_DOWN) if a_tiempo else CERO
+    parte = _a_cada_uno(partida, bote, ganadores) if a_tiempo else CERO
     if parte:
         partida.premio_acumulado = parte * len(ganadores)
         _mover_acumulado(sesion, partida, -partida.premio_acumulado)
         for g in ganadores:
             g.premio_acumulado = parte
             _pagar(sesion, partida, g, parte, "acumulado")
-    _guardar_en_acumulado(sesion, partida, aportacion)
-    partida.premio_bingo = _repartir(sesion, partida, ganadores, resto - aportacion, "bingo")
+    _guardar_en_acumulado(sesion, partida, resto - premio)
+    partida.premio_bingo = _repartir(sesion, partida, ganadores, premio, "bingo")
     _acabar(partida, "TERMINADA")
 
 
+def _para_que_llegue(partida, premio: Decimal, hay: Decimal, ganadores) -> Decimal:
+    """Si no da para un cartón a cada ganador, se completa con lo que queda por repartir."""
+    minimo = partida.precio_carton * len(ganadores)
+    return max(premio, min(minimo, hay))
+
+
+def _a_cada_uno(partida, importe: Decimal, ganadores) -> Decimal:
+    """La parte de cada ganador, en múltiplos del precio del cartón para que no haya céntimos sueltos."""
+    return importe // (partida.precio_carton * len(ganadores)) * partida.precio_carton
+
+
 def _repartir(sesion, partida, ganadores, premio: Decimal, nombre: str) -> Decimal:
-    """A partes iguales; los céntimos sueltos van al acumulado. Devuelve lo pagado."""
-    parte = (premio / len(ganadores)).quantize(CENTIMO, ROUND_DOWN)
+    """A partes iguales; lo que sobra va al acumulado. Devuelve lo pagado."""
+    # Si ni así llega (más ganadores que cartones por repartir), en céntimos: mejor que no cobrar.
+    parte = _a_cada_uno(partida, premio, ganadores) or (
+        premio / len(ganadores)
+    ).quantize(CENTIMO, ROUND_DOWN)
     if parte:
         for g in ganadores:
             g.premio = parte
@@ -790,7 +861,6 @@ def situacion(sesion, usuario: Usuario) -> dict:
             0.0, (partida.empieza_en - _ahora()).total_seconds()
         ),
         "precio": str(partida.precio_carton),
-        "porcentaje": partida.porcentaje_acumulado,
         "limite": partida.limite_bolas,
         "segundos": partida.segundos_espera,
         "despistes": {
@@ -819,6 +889,7 @@ def situacion(sesion, usuario: Usuario) -> dict:
         "ayuda_pesca": partida.ayuda_pesca,
         "infografia_pesca": partida.infografia_pesca,
         "linea_cantada": partida.premio_linea is not None,
+        "premios": premios(partida) if partida.estado in EN_MARCHA else None,
         "vendidos": vendidos,
         "jugadores": len(ventas),
         "recaudado": str(partida.recaudado),
@@ -835,6 +906,8 @@ def situacion(sesion, usuario: Usuario) -> dict:
     }
     if usuario.es_administrador or usuario.gestor_juego:
         datos["partida"]["control"] = partida.control
+        if partida.estado == "REPARTO":
+            datos["partida"]["propuesta"] = propuesta(sesion, partida)
         datos["partida"]["ventas"] = [{"nombre": n, "cartones": c} for n, c in ventas]
     return datos
 

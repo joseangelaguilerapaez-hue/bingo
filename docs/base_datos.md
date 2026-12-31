@@ -13,6 +13,7 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 `0015` (cada grabación con su mote, `docs/motes.md`): el 29-12-2026.
 `0016` (distracciones cada cuántas bolas, `docs/distracciones.md`): el 30-12-2026.
 `0017` (colección de 9.000 cartones, por tiras, `docs/partidas.md`): pendiente de instalar.
+`0018` (reparto de los premios, `docs/partidas.md`): pendiente de instalar. Sin ninguna partida empezada: si la hay, se niega.
 
 ## 1. Decisiones
 

@@ -22,7 +22,7 @@ const vale=()=>dis.inputValue();
 ok(await vale()==='1','en todas las bolas, de fábrica');await conMotes.uncheck();ok(await vale()==='0'&&await dis.isDisabled(),'sin motes, no hay distracciones');await conMotes.check();ok(await vale()==='1'&&await dis.isEnabled(),'con motes, otra vez');
 await jefe.evaluate(()=>{const o=document.querySelector('#ritmo').options[2];o.value='3200';document.querySelector('#ritmo').value='3200'});
 const ana=await nueva(360,'jugar.html'),oye=await nueva(360,'jugar.html');await oye.evaluate(()=>localStorage.setItem('bingo-altavoz','si'));for(const p of[ana,oye])await entra(p,'Ana','730164');
-const abre=async()=>{await jefe.click('#reglas .principal');await ana.waitForSelector('#venta:not([hidden])');await ana.click('#bcomprar');await ana.waitForSelector('.carton');await jefe.click('#empezar')};
+const abre=async()=>{await jefe.click('#reglas .principal');await ana.waitForSelector('#venta:not([hidden])');await ana.click('#bcomprar');await ana.waitForSelector('.carton');await jefe.click('#cventa');await jefe.click('#empezar')};
 await abre();
 const dos=()=>pasos.filter(x=>x.que==='dibujo').length>=2;await Promise.all([jefe,ana,oye].map((p,i)=>pasa(p,dos,['control','en silencio','con altavoz'][i]+': salen')));
 const espera=(p,que)=>p.evaluate(que=>pasos.filter(x=>x.que==='dibujo').map(d=>d.t-pasos.filter(x=>x.que===que&&x.n>0&&x.t<=d.t).at(-1)?.t),que);

@@ -30,9 +30,11 @@ Juego.pintar=d=>{
   $('rtexto').textContent=e==='CANCELADA'?'Se ha devuelto el dinero de los cartones.':[bingo&&'Bingo: '+bingo,linea&&'Línea: '+linea,e==='TERMINADA'&&alAcumulado(d)].filter(Boolean).join('\n');
   const abierta=e==='ABIERTA';$('venta').hidden=!abierta;
   if(abierta){pintarCuenta();$('aqui').hidden=mia()&&Canto.suena();$('vdesc').textContent=`${p.codigo} · ${p.descripcion}`;$('vinfo').textContent=`A ${euros(p.precio)} el cartón. ${p.vendidos?`Van ${cuantos(p.vendidos,'cartón','cartones')} de ${cuantos(p.jugadores,'jugador','jugadores')}.`:'Todavía no ha comprado nadie.'}`;
-    const reglas=[['Línea','lo que gastó el ganador, hasta un tercio'],['Al acumulado',`${p.porcentaje} % del resto`],['Bingo','todo lo demás'],['El acumulado se gana',`en ${p.limite} bolas o menos`],['Distracciones',CADA(p.cada_distracciones)],['Despistes',p.despistes?.limite?`${p.despistes.limite} por jugador`:'no hay'],['Ayuda a la pesca',p.ayuda_pesca?'sí':'no'],['Infografía de pesca',p.infografia_pesca===false?'no':'sí']];
-    $('premios').replaceChildren(...reglas.map(([a,b])=>{const li=nodo('li',a);li.append(nodo('span',b));return li}));$('empezar').disabled=ocupado||!p.vendidos}
-  if($('reglas').hidden&&acabada){const f=$('reglas');f.precio.value='0,50';f.minutos.value=2;f.porcentaje.value=p?.porcentaje??10;f.limite.value=p?.limite??60;f.segundos.value=p?.segundos??10;f.despistes.value=p?.despistes?.limite??3;f.motes.checked=p?.motes!==null;f.distracciones.value=f.motes.checked?p?.cada_distracciones??1:0;f.distracciones.disabled=!f.motes.checked;f.segundos_pesca.value=p?.segundos_pesca??0;f.ayuda_pesca.checked=true;f.infografia_pesca.checked=p?.infografia_pesca!==false}
+    const reglas=[['Premios','se ponen al cerrar la venta'],['El acumulado se gana',`en ${p.limite} bolas o menos`],['Distracciones',CADA(p.cada_distracciones)],['Despistes',p.despistes?.limite?`${p.despistes.limite} por jugador`:'no hay'],['Ayuda a la pesca',p.ayuda_pesca?'sí':'no'],['Infografía de pesca',p.infografia_pesca===false?'no':'sí']];
+    $('premios').replaceChildren(...reglas.map(([a,b])=>{const li=nodo('li',a);li.append(nodo('span',b));return li}));$('cventa').disabled=ocupado||!p.vendidos}
+  pintarReparto(p);
+  $('enjuego').hidden=!viva||!p.premios;if(viva&&p.premios)$('enjuego').textContent=enJuego(p);
+  if($('reglas').hidden&&acabada){const f=$('reglas');f.precio.value='0,50';f.minutos.value=2;f.limite.value=p?.limite??60;f.segundos.value=p?.segundos??10;f.despistes.value=p?.despistes?.limite??3;f.motes.checked=p?.motes!==null;f.distracciones.value=f.motes.checked?p?.cada_distracciones??1:0;f.distracciones.disabled=!f.motes.checked;f.segundos_pesca.value=p?.segundos_pesca??0;f.ayuda_pesca.checked=true;f.infografia_pesca.checked=p?.infografia_pesca!==false}
   $('reglas').hidden=!acabada;
   $('quien').hidden=acabada||!p.ventas.length;if(!acabada)$('ventas').replaceChildren(...p.ventas.map(v=>{const li=nodo('li',v.nombre);li.append(nodo('b',cuantos(v.cartones,'cartón','cartones')));return li}));
   $('cancelar').hidden=acabada||p.linea_cantada||e==='ESPERA';$('cancelar').disabled=ocupado};
@@ -40,7 +42,7 @@ Juego.pintar=d=>{
 function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=!e;if(!e)return;
   const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length);
   const t=`¡${e.tipo==='LINEA'?'Línea':'Bingo'} de ${lista(g.map(conNumero))}! ¿Alguien más?${vaGanando(g)}`;if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
-function pintarCuenta(){const t=Juego.empieza?`Empieza en ${Juego.cuentaAtras()}`:'Cartones a la venta';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
+function pintarCuenta(){const t=Juego.empieza?`La venta se cierra en ${Juego.cuentaAtras()}`:'Cartones a la venta';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 
 const esperar=ms=>new Promise(r=>setTimeout(r,ms));
@@ -52,8 +54,8 @@ let cadaAntes=1;
 $('reglas').motes.onchange=()=>{const f=$('reglas'),d=f.distracciones;if(!f.motes.checked)cadaAntes=d.value;d.value=f.motes.checked?cadaAntes:0;d.disabled=!f.motes.checked};
 $('reglas').onsubmit=e=>{e.preventDefault();const f=e.target;error(f,'');const precio=f.precio.value.replace(/[\s€]/g,'').replace(',','.');
   if(!/^\d{1,3}(\.\d{1,2})?$/.test(precio)||!Number(precio))return error(f,'Escribe un precio como 0,50 o 1.');
-  preparar();accion(()=>Juego.pedir('POST','/partidas',{control:Canto.esta,precio,minutos:+f.minutos.value,porcentaje:+f.porcentaje.value,limite:+f.limite.value,segundos:+f.segundos.value,motes:f.motes.checked,distracciones:+f.distracciones.value,despistes:+f.despistes.value,segundos_pesca:+f.segundos_pesca.value,ayuda_pesca:f.ayuda_pesca.checked,infografia_pesca:f.infografia_pesca.checked}))};
-$('empezar').onclick=()=>{preparar();accion(()=>Juego.hacer('empezar',{control:Canto.esta}))};
+  preparar();accion(()=>Juego.pedir('POST','/partidas',{control:Canto.esta,precio,minutos:+f.minutos.value,limite:+f.limite.value,segundos:+f.segundos.value,motes:f.motes.checked,distracciones:+f.distracciones.value,despistes:+f.despistes.value,segundos_pesca:+f.segundos_pesca.value,ayuda_pesca:f.ayuda_pesca.checked,infografia_pesca:f.infografia_pesca.checked}))};
+$('cventa').onclick=()=>accion(()=>Juego.hacer('venta/cerrar'));
 $('aplazar').onclick=()=>accion(()=>Juego.hacer('aplazar'));
 $('aqui').onclick=()=>{preparar();accion(()=>Juego.hacer('control',{control:Canto.esta}))};
 $('seguir').onclick=()=>{preparar();accion(Canto.seguir)};

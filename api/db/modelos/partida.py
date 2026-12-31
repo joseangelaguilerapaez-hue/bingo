@@ -21,7 +21,7 @@ class Partida(Base):
     __tablename__ = "partidas"
     __table_args__ = (
         CheckConstraint(
-            "estado IN ('ABIERTA', 'EN_JUEGO', 'PARADA', 'ESPERA', 'TERMINADA', 'CANCELADA')",
+            "estado IN ('ABIERTA', 'EN_JUEGO', 'PARADA', 'ESPERA', 'TERMINADA', 'CANCELADA', 'REPARTO')",
             name="ck_partidas_estado",
         ),
         CheckConstraint("precio_carton > 0", name="ck_partidas_precio"),
@@ -42,6 +42,11 @@ class Partida(Base):
             "estado <> 'TERMINADA' OR recaudado = coalesce(premio_linea, 0) + premio_bingo + al_acumulado",
             name="ck_partidas_cuadra",
         ),
+        CheckConstraint(
+            "(para_linea IS NULL) = (para_acumulado IS NULL) AND para_linea >= 0 AND para_acumulado >= 0"
+            " AND (estado NOT IN ('EN_JUEGO', 'PARADA', 'ESPERA') OR para_linea IS NOT NULL)",
+            name="ck_partidas_reparto",
+        ),
         UniqueConstraint("dia", "numero_dia", name="uq_partidas_dia"),
         # Solo puede haber una partida sin acabar.
         Index(
@@ -61,7 +66,8 @@ class Partida(Base):
     # Con la venta abierta, cuándo empieza sola. Vacío: se empieza a mano.
     empieza_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     precio_carton: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    porcentaje_acumulado: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    # Solo en las de antes de repartir con la venta cerrada.
+    porcentaje_acumulado: Mapped[int | None] = mapped_column(SmallInteger)
     limite_bolas: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     segundos_espera: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     # Cuántas veces puede pulsar cada jugador «Me he despistado». Con 0, no hay botón.
@@ -93,6 +99,9 @@ class Partida(Base):
     # Alguien ha cantado bien: hasta esa hora pueden cantar los demás.
     espera_tipo: Mapped[str | None] = mapped_column(String(5))
     espera_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Lo que se aparta de lo recaudado antes de empezar. El bingo se lleva lo demás.
+    para_linea: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
+    para_acumulado: Mapped[Decimal | None] = mapped_column(Numeric(10, 2))
     # Totales. Al terminar: recaudado = premio_linea + premio_bingo + al_acumulado.
     recaudado: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, default=CERO)
     # Vacío mientras nadie haya cantado línea.
