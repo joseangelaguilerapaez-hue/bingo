@@ -75,10 +75,14 @@
   <section id="proxima" class="tarjeta" hidden>
     <h2>Próxima partida</h2>
     <p id="pinfo" role="status"></p>
+    <div id="pedir">
     <div class="cantidad"><button type="button" id="pmenos" class="suave" aria-label="Un cartón menos">−</button><output id="pcantidad">1</output><button type="button" id="pmas" class="suave" aria-label="Un cartón más">+</button></div>
     <button id="bpedir" class="principal"></button>
     <button id="bquitar" class="suave" hidden>Quitar el pedido</button>
+    </div>
   </section>
+  <section id="fincompra" hidden><p id="ftexto" role="status" hidden></p><button id="finalizar"></button></section>
+  <section id="compras" class="tarjeta" hidden></section>
   <p id="nada" hidden>No hay ninguna partida abierta. Cuando se abra, aparecerá aquí.</p>
 
   <div id="ayudas" hidden>

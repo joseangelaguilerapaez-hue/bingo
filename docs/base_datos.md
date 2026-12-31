@@ -15,6 +15,7 @@ Migraciones `0001`, `0002` y `0003` (partidas) aplicadas en el servidor el 26-12
 `0017` (colección de 9.000 cartones, por tiras, `docs/partidas.md`): pendiente de instalar.
 `0018` (reparto de los premios, `docs/partidas.md`): pendiente de instalar. Sin ninguna partida empezada: si la hay, se niega.
 `0019` (cartones pedidos para la próxima partida, `docs/partidas.md`): pendiente de instalar.
+`0020` (finalizar la compra, `docs/partidas.md`): pendiente de instalar.
 
 ## 1. Decisiones
 

@@ -5,6 +5,18 @@ let quienCanta=()=>Canto.esta;
 // El reparto de los premios, en cartones: así no hay céntimos sueltos. Lo que no va a la línea ni al acumulado es del bingo.
 // La llenan la pantalla de control y la de juego de quien dirige, que traen «accion» y «ocupado».
 let reparto={};
+// Cómo van las compras, para quien dirige: quién ha pulsado «Finalizar compra» y a quién se espera.
+$('compras').innerHTML='<h2 id="ctitulo"></h2><p id="ctexto" role="status"></p><button type="button" id="ccerrar" class="principal">Cerrar la venta y repartir</button>';
+const ESTA_COMPRA={FINALIZADA:'ha finalizado',COMPRANDO:'comprando',FUERA:'ha salido del juego'};
+function comprasListas(d){const c=d.compradores??[];return c.some(x=>x.cartones)&&c.some(x=>x.compra==='FINALIZADA')&&!c.some(x=>x.compra==='COMPRANDO')}
+function pintarCompras(d,ve=true){
+  const c=(d.compradores??[]).filter(x=>x.compra!=='FUERA');$('compras').hidden=!ve||!c.length;if($('compras').hidden)return;
+  const abierta=d.partida?.estado==='ABIERTA',faltan=c.filter(x=>x.compra==='COMPRANDO').map(x=>x.nombre),listas=comprasListas(d),pon=(q,t)=>{if($(q).textContent!==t)$(q).textContent=t};
+  $('compras').classList.toggle('listas',listas);
+  pon('ctitulo',listas?'Todos han terminado de comprar':abierta?'Compra de cartones':'Cartones para la próxima');
+  pon('ctexto',`Han finalizado ${c.length-faltan.length} de ${c.length}.`+(faltan.length?` ${faltan.length>1?'Faltan':'Falta'} ${lista(faltan)}.`:listas?abierta?' Ya puedes repartir los premios.':' Abre la partida: se les compran los cartones y ya puedes repartir los premios.':''));
+  $('ccerrar').hidden=!abierta||!listas&&!!$('cventa');$('ccerrar').disabled=ocupado||!d.partida?.vendidos}
+$('ccerrar').onclick=()=>accion(()=>Juego.hacer('venta/cerrar'));
 $('reparto').innerHTML=`
   <h2>Reparto de premios</h2>
   <p id="rinfo"></p>

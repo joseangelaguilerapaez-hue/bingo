@@ -187,6 +187,22 @@ class Pedido(Base):
     )
 
 
+class Comprador(Base):
+    """Quién tiene el juego abierto y para qué partida ha finalizado su compra."""
+
+    __tablename__ = "compradores"
+
+    usuario_id: Mapped[int] = mapped_column(
+        ForeignKey("usuarios.id", ondelete="CASCADE"), primary_key=True, autoincrement=False
+    )
+    # La última vez que su pantalla preguntó por la partida.
+    visto_en: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    # El id de la partida. Se puede finalizar antes de que se abra: por eso no es clave ajena.
+    finalizada: Mapped[int | None] = mapped_column(Integer)
+
+
 class Tira(Base):
     """
     La colección fija de cartones: cada tira son 6 seguidos con los 90 números. La tira 1 lleva los

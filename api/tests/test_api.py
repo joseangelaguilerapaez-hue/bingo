@@ -60,7 +60,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
     publicas = {("/salud", "GET"), ("/sesion", "POST"), ("/sesion", "DELETE"), ("/motes/papel", "GET"),
                 ("/voz", "GET"), ("/voz/{grabacion_id}.wav", "GET")}
     propias = {
-        ("/pedido", "PUT"), ("/pedido", "DELETE"),
+        ("/compra", "PUT"), ("/pedido", "PUT"), ("/pedido", "DELETE"),
         ("/yo", "GET"), ("/yo", "PUT"), ("/yo/pin", "POST"), ("/partidas/{partida_id}/automatico", "POST"),
         ("/partidas/{partida_id}/despistes", "POST"), ("/partidas/{partida_id}/pescas", "POST"), ("/yo/movimientos", "GET"), ("/partida", "GET"),
         ("/partidas/{partida_id}/cartones", "POST"), ("/partidas/{partida_id}/cantes", "POST"),
@@ -89,7 +89,7 @@ def test_todas_las_puertas_exigen_sesion_y_rol(admin):
             # La tesorera, los monederos y nada más.
             assert (tesorera.request(metodo, camino, json={}).status_code == 403) is not (ruta in de_monederos), ruta
         vistas += 1
-    assert vistas == 46
+    assert vistas == 47
 
 
 def test_otra_persona_en_el_mismo_navegador(admin):
