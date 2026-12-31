@@ -15,11 +15,18 @@ def lista(sesion) -> list[dict]:
     ]
 
 
-def por_numero(sesion) -> dict[str, list[str]]:
-    todos: dict[str, list[str]] = {}
+def por_numero(sesion) -> dict[str, list[str] | dict]:
+    """
+    Los motes de cada número y, en «distracciones», las suyas en el mismo orden (los números que tengan alguna).
+
+    Va así, y no dentro de cada mote, para que siga valiendo a las páginas que ya estaban abiertas.
+    """
+    motes: dict[str, list[str]] = {}
+    dibujos: dict[str, list[str | None]] = {}
     for mote in lista(sesion):
-        todos.setdefault(str(mote["numero"]), []).append(mote["nombre"])
-    return todos
+        motes.setdefault(str(mote["numero"]), []).append(mote["nombre"])
+        dibujos.setdefault(str(mote["numero"]), []).append(mote["distraccion"])
+    return motes | {"distracciones": {n: d for n, d in dibujos.items() if any(d)}}
 
 
 def _nombre(sesion, numero: int, texto: str, salvo_id: int | None = None) -> str:

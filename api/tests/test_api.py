@@ -106,8 +106,9 @@ def test_motes(admin):
     de = lambda n, lista: [m["nombre"] for m in lista if m["numero"] == n]
     assert de(15, motes) == ["la niña bonita"] and de(22, motes) == ["los dos patitos"]
     assert de(90, motes) == ["el abuelo", "el más viejo del saco"]
-    # Sin entrar se leen para los cartones de papel: nada más que números y motes.
+    # Sin entrar se leen para los cartones de papel: números, motes y sus distracciones. Nada más.
     sueltos = cliente().get("/motes/papel").json()
+    assert sueltos.pop("distracciones") == {"22": ["patos"]}
     assert len(sueltos) == 90 and sueltos["15"] == ["la niña bonita"] and sueltos["4"] == de(4, motes)
     r = admin.post("/motes", json={"numero": 15, "nombre": "  la   guapa "})
     assert r.status_code == 201 and de(15, r.json()) == ["la niña bonita", "la guapa"]
@@ -128,6 +129,7 @@ def test_motes(admin):
     for mala in ("", "../patos", "Patos", "patos\n", "x" * 31):
         assert admin.put(ruta, json={"nombre": "Guapa", "distraccion": mala}).status_code == 422
     r = admin.post("/motes", json={"numero": 16, "nombre": "de prueba", "distraccion": "patos"}).json()
+    assert cliente().get("/motes/papel").json()["distracciones"]["16"] == [None, "patos"], "en el orden de los motes"
     otro = next(m for m in r if m["nombre"] == "de prueba")
     assert otro["distraccion"] == "patos" and admin.delete(f"/motes/{otro['id']}").status_code == 200
     assert admin.delete(f"/motes/{nuevo}").json() == motes
