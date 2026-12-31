@@ -80,6 +80,10 @@ Las reglas las decidió José ese día.
   que cada uno pulsa ese botón (se recuerda en ese móvil). Entonces puede pedir cartones para la siguiente, a 0,50 €, y cambiarlos o quitarlos.
   Al abrirse la partida se compran y se cobran solos, por orden de llegada, en la misma operación que la abre. Si el precio es otro o ya no llega
   el saldo, no se cobra nada y se avisa para comprar a mano. Quien dirige ve en la pantalla de control lo que se ha pedido.
+- **Finalizar compra** (José, 31-12-2026; tabla `compradores`, migración `0020`): cada jugador dice que ya no compra más, o que no juega, antes o
+  después de abrirse la partida, y se puede arrepentir mientras se venda. Quien dirige ve quién falta y, cuando están todos, «Todos han terminado
+  de comprar» y «Cerrar la venta y repartir». No se cierra sola por eso, y se puede cerrar sin esperar a nadie. «Todos» son los que tienen el
+  juego abierto (su pantalla ha preguntado en los últimos 30 segundos); quien dirige, solo si compra. Si el pedido no se pudo comprar, hay que finalizar otra vez.
 - Precio, límite, segundos, despistes y lo de la pesca quedan fijos al abrir la venta.
 - Se puede cancelar (devuelve todo) hasta que alguien cante línea bien. Si salen los 90 y nadie
   canta bingo, se cierra y su dinero va al acumulado.
@@ -96,6 +100,7 @@ Las reglas las decidió José ese día.
 | `despistes` | Cuántas veces ha pulsado cada jugador «Me he despistado» |
 | `pescas` | Quién ha dicho que pesca, para qué, con qué números y con cuántas bolas fuera |
 | `pedidos` | Cartones pedidos para la próxima partida: uno por jugador. Se borra al comprarlos; si no se pudo, queda el motivo hasta la siguiente |
+| `compradores` | Cuándo se supo por última vez de la pantalla de cada jugador y para qué partida ha finalizado su compra |
 | `acumulado` | El saldo del acumulado: una sola fila |
 | `movimientos_acumulado` | Su histórico, que no se puede editar ni borrar |
 

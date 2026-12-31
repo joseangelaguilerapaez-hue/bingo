@@ -34,6 +34,16 @@ function pintarProxima(d,ve){
   $('bquitar').hidden=!q;$('bquitar').disabled=ocupado}
 $('pmenos').onclick=()=>{pide--;Juego.pintar(Juego.datos)};
 $('pmas').onclick=()=>{pide++;Juego.pintar(Juego.datos)};
+// «Finalizar compra»: quien dirige sabe así que ya no tiene que esperarle. Vale para antes de abrirse la partida y con la venta abierta.
+function pintarFinal(d,fin,abierta){
+  const hecho=d.finalizado===true,suyos=abierta?d.cartones.length:d.pedido&&!d.pedido.fallo?d.pedido.cantidad:0,sinTocar=abierta||!suyos||pide===suyos;
+  $('fincompra').hidden=d.finalizado===undefined||!abierta&&!fin||dirige()&&!suyos&&!hecho;if($('fincompra').hidden){$('pedir').hidden=false;return}
+  $('ftexto').hidden=!hecho;if(hecho){$('comprar').hidden=$('vtope').hidden=true;if(!suyos)$('proxima').hidden=true;
+    const t=suyos?`Has finalizado tu compra: ${cuantos(suyos,'cartón','cartones')}. Esperando a los demás.`:abierta?'No juegas esta partida.':'No juegas la próxima partida.';if($('ftexto').textContent!==t)$('ftexto').textContent=t}
+  $('pedir').hidden=hecho;$('finalizar').textContent=hecho?suyos?'Quiero más cartones':'Quiero jugar':suyos?'Finalizar compra':abierta?'No juego esta partida':'No juego la próxima';
+  $('finalizar').className=hecho||!suyos?'suave':'oscuro';$('finalizar').disabled=ocupado||!hecho&&!sinTocar}
+const dirige=()=>yo.es_administrador||yo.gestor_juego;
+$('finalizar').onclick=()=>accion(()=>Juego.pedir('PUT','/compra',{finalizada:!Juego.datos.finalizado}));
 $('bpedir').onclick=()=>accion(async()=>{await Juego.pedir('PUT','/pedido',{cantidad:pide});avisarUnRato('Pedido. Se comprarán en cuanto se abra la partida.')});
 $('bquitar').onclick=()=>accion(async()=>{await Juego.pedir('DELETE','/pedido');avisarUnRato('Pedido quitado. No se te cobrará nada.')});
 
@@ -73,6 +83,7 @@ Juego.pintar=d=>{
     $('cantidad').textContent=cantidad;$('menos').disabled=ocupado||cantidad<=1;$('mas').disabled=ocupado||cantidad>=tope;
     const cuesta=Math.round(p.precio*100)*cantidad,llega=cuesta<=Math.round(d.saldo*100);
     $('bcomprar').textContent=llega?`Comprar ${cuantos(cantidad,'cartón','cartones')} por ${euros(cuesta/100)}`:'No te llega el saldo';$('bcomprar').disabled=ocupado||!llega}
+  pintarFinal(d,fin,abierta);pintarCompras(d,fin||abierta);
   pintarCartones(fin?{...d,cartones:[],numeros:[]}:d,e);
   const salidas=viva||e==='TERMINADA'&&!fin?p.bolas:[];$('salidos').hidden=!salidas.length;$('salidos').querySelector('p').textContent=[...salidas].sort((a,b)=>a-b).join(' · ');
   if(mando)pintarMando(p,e);if(!yo.es_administrador)escuchar(p,e);
@@ -85,7 +96,7 @@ function pintarEspera(){const e=Juego.datos?.partida?.espera;$('espera').hidden=
   const p=Juego.datos.partida,g=p.cantes.filter(c=>c.correcto&&c.tipo===e.tipo&&c.bola===p.bolas.length),otros=g.filter(c=>!c.mio),mio=g.find(c=>c.mio);
   let t=mio?`¡Tu ${NOMBRES[e.tipo]} es ${e.tipo==='LINEA'?'correcta':'correcto'}, con el ${mio.numero}!${otros.length?` También ${lista(otros.map(conNumero))}.`:''}`:`¡${NOMBRES[e.tipo]==='línea'?'Línea':'Bingo'} de ${lista(otros.map(conNumero))}! ¿Alguien más?`;
   t+=vaGanando(g);if($('tespera').textContent!==t)$('tespera').textContent=t;$('cuenta').textContent=Juego.quedan()}
-function pintarCuenta(){const t=Juego.empieza?`Nueva partida comienza en ${Juego.cuentaAtras()}`:Juego.datos?.partida?.estado==='REPARTO'?'Venta cerrada':'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
+function pintarCuenta(){const t=Juego.empieza?`La venta se cierra en ${Juego.cuentaAtras()}`:Juego.datos?.partida?.estado==='REPARTO'?'Venta cerrada':'Partida nueva';if($('vtitulo').textContent!==t)$('vtitulo').textContent=t}
 setInterval(()=>{pintarEspera();pintarCuenta()},250);
 
 // Los cartones los tacha el jugador con el dedo; el sistema solo ayuda en automático o si pulsa «Me he despistado».

@@ -52,6 +52,10 @@ class PedidoNuevo(BaseModel):
     cantidad: int = Field(ge=1, le=p.MAXIMO_CARTONES)
 
 
+class FinCompra(BaseModel):
+    finalizada: bool
+
+
 class Despiste(BaseModel):
     orden: int = Field(ge=1, le=90)
 
@@ -85,7 +89,14 @@ def _guardar(base, usuario) -> dict:
 
 @rutas.get("/partida")
 def ver(usuario: Actual, base: Base):
-    return p.situacion(base, usuario)
+    p.presentarse(base, usuario.id)
+    return _guardar(base, usuario)
+
+
+@rutas.put("/compra")
+def finalizar_compra(datos: FinCompra, usuario: Actual, base: Base):
+    p.finalizar_compra(base, usuario.id, datos.finalizada)
+    return _guardar(base, usuario)
 
 
 @rutas.put("/pedido")

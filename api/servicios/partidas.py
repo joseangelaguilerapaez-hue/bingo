@@ -13,13 +13,14 @@ from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from db.modelos import (
-    Acumulado, BolaPartida, Cante, Carton, Despiste, Monedero, MovimientoAcumulado,
-    MovimientoMonedero, Partida, Pedido, Pesca, Tira, Usuario,
+    Acumulado, BolaPartida, Cante, Carton, Comprador, Despiste, Monedero,
+    MovimientoAcumulado, MovimientoMonedero, Partida, Pedido, Pesca, Tira, Usuario,
 )
 from servicios import monedero as m
 from servicios.cartones import AZAR, POR_TIRA, bola_que_completa, le_faltan
@@ -39,6 +40,8 @@ CENTIMO = Decimal("0.01")
 PRECIO = Decimal("0.50")
 # Candado para que un pedido no se cruce con la partida que se está abriendo.
 CANDADO_PEDIDOS = 90_001
+# Sin saber de una pantalla en este tiempo, ya no se espera a esa persona para cerrar la venta.
+PRESENTE = timedelta(seconds=30)
 CERO = Decimal("0.00")
 # Lo que se propone para la línea y el acumulado mientras no haya otra partida en la que fijarse.
 DE_FABRICA = (Decimal("0.15"), Decimal("0.10"))
@@ -258,6 +261,70 @@ def cerrar_sin_bingo(sesion, partida_id) -> None:
 # --- Jugadores ----------------------------------------------------------------------------
 
 
+def presentarse(sesion, usuario_id: int) -> None:
+    """Su pantalla acaba de preguntar: tiene el juego abierto. Se apunta cada pocos segundos."""
+    ahora = _ahora()
+    visto = sesion.scalar(select(Comprador.visto_en).where(Comprador.usuario_id == usuario_id))
+    if visto is None or ahora - visto > PRESENTE / 3:
+        sesion.execute(
+            insert(Comprador).values(usuario_id=usuario_id, visto_en=ahora)
+            .on_conflict_do_update(index_elements=["usuario_id"], set_={"visto_en": ahora})
+        )
+
+
+def finalizar_compra(sesion, usuario_id: int, finalizada: bool) -> None:
+    """Dice que ya no va a comprar más, o que se arrepiente. Vale también antes de abrirse la partida."""
+    partida = partida_actual(sesion)
+    if partida is not None and partida.estado not in ("ABIERTA", *ACABADAS):
+        raise ErrorBingo("Ya no se venden cartones para esta partida.")
+    cual = _la_que_se_compra(partida) if finalizada else None
+    sesion.execute(
+        insert(Comprador).values(usuario_id=usuario_id, finalizada=cual)
+        .on_conflict_do_update(index_elements=["usuario_id"], set_={"finalizada": cual})
+    )
+
+
+def _la_que_se_compra(partida: Partida | None) -> int:
+    """El id de la partida a la venta o, si no la hay, el que tendrá la siguiente."""
+    if partida is None:
+        return 1
+    return partida.id + 1 if partida.estado in ACABADAS else partida.id
+
+
+def _compradores(sesion, partida: Partida | None) -> list[dict]:
+    """
+    Cómo va la compra de cada uno: COMPRANDO, FINALIZADA o FUERA (ha cerrado el juego sin finalizar).
+
+    Están los que tienen cartones (o los han pedido) y los que tienen el juego abierto. Quien dirige,
+    solo si compra.
+    """
+    if partida is not None and partida.estado == "ABIERTA":
+        cartones = dict(sesion.execute(
+            select(Carton.usuario_id, func.count()).where(Carton.partida_id == partida.id)
+            .group_by(Carton.usuario_id)
+        ).tuples().all())
+    else:
+        cartones = dict(sesion.execute(
+            select(Pedido.usuario_id, Pedido.cantidad).where(Pedido.fallo.is_(None))
+        ).tuples().all())
+    cual, desde = _la_que_se_compra(partida), _ahora() - PRESENTE
+    lista = []
+    for u, visto, finalizada in sesion.execute(
+        select(Usuario, Comprador.visto_en, Comprador.finalizada)
+        .outerjoin(Comprador, Comprador.usuario_id == Usuario.id)
+        .where(Usuario.activo, or_(Usuario.id.in_(cartones), Comprador.visto_en > desde))
+        .order_by(func.lower(Usuario.nombre))
+    ):
+        suyos, esta = cartones.get(u.id, 0), visto is not None and visto > desde
+        if not suyos and (u.es_administrador or u.gestor_juego):
+            continue
+        lista.append({
+            "nombre": u.nombre, "cartones": suyos,
+            "compra": "FINALIZADA" if finalizada == cual else "COMPRANDO" if esta else "FUERA",
+        })
+    return lista
+
+
 def pedir(sesion, usuario_id: int, cantidad: int) -> None:
     """Cartones para la próxima partida. No se cobran hasta que se abra. Pedir otra vez cambia el pedido."""
     sesion.execute(select(func.pg_advisory_xact_lock(CANDADO_PEDIDOS)))
@@ -293,6 +360,11 @@ def _comprar_lo_pedido(sesion, partida: Partida) -> None:
             pedido.fallo = "SALDO"
         else:
             sesion.delete(pedido)
+    # A quien no se le ha comprado, le toca decidir otra vez.
+    sesion.flush()
+    sesion.execute(
+        update(Comprador).where(Comprador.usuario_id.in_(select(Pedido.usuario_id))).values(finalizada=None)
+    )
 
 
 def _repartir_cartones(
@@ -870,15 +942,11 @@ def situacion(sesion, usuario: Usuario) -> dict:
         datos["pedido"] = {
             "cantidad": pedido.cantidad, "precio": str(pedido.precio), "fallo": pedido.fallo
         }
-    if (usuario.es_administrador or usuario.gestor_juego) and (
-        partida is None or partida.estado in ACABADAS
-    ):
-        datos["pedidos"] = [
-            {"nombre": nombre, "cartones": cantidad} for nombre, cantidad in sesion.execute(
-                select(Usuario.nombre, Pedido.cantidad).join(Pedido, Pedido.usuario_id == Usuario.id)
-                .where(Pedido.fallo.is_(None)).order_by(func.lower(Usuario.nombre))
-            )
-        ]
+    if partida is None or partida.estado in ("ABIERTA", *ACABADAS):
+        suyo = sesion.get(Comprador, usuario.id, populate_existing=True)
+        datos["finalizado"] = suyo is not None and suyo.finalizada == _la_que_se_compra(partida)
+        if usuario.es_administrador or usuario.gestor_juego:
+            datos["compradores"] = _compradores(sesion, partida)
     if partida is None:
         return datos
     ventas = sesion.execute(

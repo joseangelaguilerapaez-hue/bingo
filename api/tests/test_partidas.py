@@ -12,13 +12,13 @@ from uuid import uuid4
 import httpx
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, func, insert, select, text
+from sqlalchemy import delete, func, insert, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app import app
 from db.modelos import (
-    BolaPartida, Cante, Carton, Monedero, Mote, MovimientoAcumulado, MovimientoMonedero, Partida,
+    BolaPartida, Cante, Carton, Comprador, Monedero, Mote, MovimientoAcumulado, MovimientoMonedero, Partida,
     Pedido, Pesca, Tira, Usuario,
 )
 from servicios import monedero as m
@@ -139,8 +139,8 @@ def test_pedir_para_la_siguiente(mesa):
         p.pedir(s, u, cuantos)
         s.commit()
     assert pide(ana) == {"cantidad": 4, "precio": "0.50", "fallo": None}
-    assert sorted(x["cartones"] for x in p.situacion(s, s.get(Usuario, admin))["pedidos"]) == [1, 2, 4]
-    assert "pedidos" not in p.situacion(s, s.get(Usuario, ana))
+    assert sorted(x["cartones"] for x in p.situacion(s, s.get(Usuario, admin))["compradores"] if x["cartones"]) == [1, 2, 4]
+    assert "compradores" not in p.situacion(s, s.get(Usuario, ana))
     with pytest.raises(ErrorBingo, match="No te llega"):
         p.pedir(s, eva, 3)
     s.rollback()
@@ -170,6 +170,48 @@ def test_pedir_para_la_siguiente(mesa):
     assert (saldo(s, ana), pide(ana)) == (100, None)
     p.cancelar(s, partida.id, admin)
     s.commit()
+
+
+def test_finalizar_la_compra(mesa):
+    s, admin, jugador = mesa
+    ana, luis, eva, leo = (jugador() for _ in range(4))
+    nombres = {s.get(Usuario, u).nombre: u for u in (ana, luis, eva, leo, admin)}
+
+    def van():
+        s.commit()
+        lista = p.situacion(s, s.get(Usuario, admin))["compradores"]
+        return {nombres[x["nombre"]]: (x["cartones"], x["compra"]) for x in lista if x["nombre"] in nombres}
+
+    acabado = lambda u: p.situacion(s, s.get(Usuario, u))["finalizado"]
+    for u in (ana, luis, eva, admin):
+        p.presentarse(s, u)
+    assert van() == {u: (0, "COMPRANDO") for u in (ana, luis, eva)}, "ni quien dirige ni quien no ha entrado"
+    # Antes de abrirse: Ana pide y acaba, Luis no juega y Eva acaba, pero se queda sin saldo.
+    p.pedir(s, ana, 2)
+    p.pedir(s, eva, 100)
+    for u in (ana, luis, eva):
+        p.finalizar_compra(s, u, True)
+    assert van() == {ana: (2, "FINALIZADA"), luis: (0, "FINALIZADA"), eva: (100, "FINALIZADA")}
+    m.retirar(s, s.scalar(select(Monedero.id).where(Monedero.usuario_id == eva)), admin, uuid4(), D("60"))
+    partida = abrir(s, admin)
+    assert van() == {ana: (2, "FINALIZADA"), luis: (0, "FINALIZADA"), eva: (0, "COMPRANDO")}
+    assert acabado(ana) and not acabado(eva)
+    # Se arrepiente. Quien cierra el juego sin acabar no hace esperar, y sus cartones siguen.
+    p.finalizar_compra(s, ana, False)
+    comprar(s, partida, eva, 1)
+    s.execute(update(Comprador).where(Comprador.usuario_id.in_([eva, luis])).values(visto_en=func.now() - timedelta(minutes=1)))
+    assert van() == {ana: (2, "COMPRANDO"), eva: (1, "FUERA")}
+    p.presentarse(s, eva)
+    assert van()[eva] == (1, "COMPRANDO"), "ha vuelto"
+    p.finalizar_compra(s, ana, True)
+    p.cerrar_venta(s, partida.id)
+    with pytest.raises(ErrorBingo, match="Ya no se venden"):
+        p.finalizar_compra(s, eva, True)
+    assert "compradores" not in p.situacion(s, s.get(Usuario, admin))
+    p.aplazar(s, partida.id)
+    assert van()[ana] == (2, "FINALIZADA"), "si se reabre, lo dicho sigue valiendo"
+    p.cancelar(s, partida.id, admin)
+    assert van()[ana] == (0, "COMPRANDO") and not acabado(ana), "para la siguiente se empieza de cero"
 
 
 def test_pedir_mientras_se_abre(motor, mesa):
