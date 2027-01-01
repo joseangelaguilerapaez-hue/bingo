@@ -53,13 +53,14 @@ Las reglas las decidió José ese día.
   ya no hay siguiente y se puede cantar. Basta decirlo una vez para la línea y otra para el bingo. Los cartones en automático lo dicen solos, y no sirve para los de a mano. Al cantar cuentan solo los cartones que
   pescaban a tiempo. Si el número sale justo al pulsar y su pantalla aún no lo enseñaba, lo ha dicho a tiempo. Sin la ayuda a la pesca, el
   móvil no avisa de que se está pescando, ni nunca de que se ha olvidado decirlo.
-- **Quién pesca:** todas las pantallas dicen cuántos cartones pescan, y por delante cae una bola con cara por cada cartón y número con el que
-  se pesca: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
-  chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario.
+- **Quién pesca:** todas las pantallas dicen cuántos cartones pescan, y por delante cruza una bola con cara por cada cartón y número con el que
+  se pesca: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Entran por cualquier
+  borde, de dos en dos y una enfrente de la otra, van hacia el centro y allí chocan y rebotan en cualquier dirección (José, 1-1-2027). También rebotan en los lados y arriba: solo se pierden por abajo, y entonces
+  vuelven a entrar por cualquier sitio.
   Es la **infografía de pesca**: se puede quitar al abrir la partida (`infografia_pesca`; de fábrica, sí) y entonces solo queda el
   «Pescando: N». Cuánto se ven también se elige (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
   al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
-  En los móviles con «reducir movimiento» no caen: aparecen quietas 5 segundos.
+  En los móviles con «reducir movimiento» no se mueven: aparecen quietas 5 segundos.
 - **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, sí): parpadean en rojo vivo los cartones a los que les falta
   un número para línea o, ya cantada, para bingo, y en verde la fila donde está, con sus números. Parpadea
   también en los móviles con «reducir movimiento». Cuenta lo que ha salido, no lo tachado. No dice que se
@@ -155,8 +156,8 @@ La web se puede añadir a la pantalla de inicio del móvil: sale como «Bingo»,
 (`web/manifest.json`). Los iconos salen del logotipo con `node herramientas/iconos.js`. Son archivos sueltos, sin sesión, y no tienen nada
 que ver con los de MeteoArchidona: es otra dirección y, para el móvil, otra aplicación.
 
-La guía del jugador está en `guias/guia-del-jugador.pdf` y la presentación del juego en `guias/presentacion.pdf`. Se hacen con `guias/capturas.js` (fotos de la web de verdad, con jugadores
-inventados) y `guias/hacer.js` (textos en `guias/jugador.html` y `guias/presentacion.html`, diseño en `guias/estilo.css`). Si cambia una regla o una pantalla, hay que rehacerlas.
+Hay tres guías (`guias/guia-del-jugador.pdf`, `guia-del-gestor.pdf` y `guia-del-administrador.pdf`) y la presentación del juego (`guias/presentacion.pdf`). Se hacen con
+`guias/capturas.js` y `guias/capturas_gestion.js` (fotos de la web de verdad, con gente inventada) y `guias/hacer.js` (textos en los `.html` de `guias/`, diseño en `guias/estilo.css`). Si cambia una regla o una pantalla, hay que rehacerlas.
 
 Al abrir `/` sale antes la presentación de Bingo Compadres: lluvia de bolas, monedas y billetes, y el logo. Una vez por
 pestaña; se queda hasta pulsar «Jugar» y se quita sola si hay partida en marcha. Es en 3D (`web/tres/compadres.js`, con
