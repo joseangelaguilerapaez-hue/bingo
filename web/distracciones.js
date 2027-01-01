@@ -30,12 +30,12 @@ const Distracciones=(()=>{
     {id:'lavandera',nombre:'Lavandera y marido'},{id:'matrimonio',nombre:'Ronquidos en la cama'},{id:'escupidera',nombre:'Vaquero y escupidera'},{id:'pamela',nombre:'Dama y helado'},{id:'casamiento',nombre:'Boda con lazo'},
     {id:'palmera',nombre:'Náufrago y palmera'},{id:'pescao',nombre:'Pescador pescado'},{id:'gordas',nombre:'Balancín salero'},{id:'gamba',nombre:'Gamba flamenca'}];
   const dibujos=Object.create(null),bajando={},quieto=matchMedia('(prefers-reduced-motion: reduce)');
-  let turno=0,capa=null;
+  let turno=0,capa=null,suelo=0,medido=0,figuras=[];
   function preparar(id){
     if(!catalogo.some(c=>c.id===id))return Promise.reject(new Error('No existe esa distracción: '+id));
     return bajando[id]??=new Promise((bien,mal)=>{const s=document.createElement('script');s.src=`distracciones/${id}.js`;
       s.onload=bien;s.onerror=()=>{delete bajando[id];s.remove();mal(new Error('No se ha podido cargar: '+id))};document.head.append(s)})}
-  function limpiar(){++turno;capa?.remove();capa=null}
+  function limpiar(){++turno;capa?.remove();capa=null;medido=0;figuras=[]}
   // Sale una vez. Si había otra a medias, la sustituye. Con «reducir movimiento» en el móvil, no sale.
   // Nunca da error: una distracción que falla no puede parar la partida.
   async function lanzar(id){
@@ -50,9 +50,21 @@ const Distracciones=(()=>{
       const ancho=capa.clientWidth,alto=capa.clientHeight,k=Math.max(.38,Math.min(.9,ancho/800)),d=dibujos[id](t,ancho/k);
       if(d.fin){limpiar();return}
       // Centrado: el dibujo mide unos 300. Lo que queda por debajo del suelo se corta, porque algunos entran o se esconden por ahí.
-      const suelo=Math.min(alto-10,Math.round(alto/2+160*k));capa.style.clipPath=`inset(0 0 ${alto-suelo-10}px 0)`;
+      suelo=Math.min(alto-10,Math.round(alto/2+160*k));capa.style.clipPath=`inset(0 0 ${alto-suelo-10}px 0)`;
       capa.innerHTML=`<g transform="translate(0 ${suelo}) scale(${k})">${d.svg}</g>`;requestAnimationFrame(cuadro)};
     requestAnimationFrame(cuadro)}
+
+  // Por dónde va ahora, para que las bolas de pesca choquen (pesca.js): un rectángulo por figura, en puntos de la pantalla.
+  // Las piezas que se tocan son la misma figura. No cuenta lo escondido bajo el suelo ni lo que va de lado a lado, como el agua o el cielo.
+  function donde(){
+    const g=capa?.firstChild;if(!g)return[];const h=performance.now();if(medido&&h-medido<70)return figuras;medido=h;
+    const ancho=capa.clientWidth,r=[];let piezas=[...g.children];while(piezas.length===1&&piezas[0].children.length)piezas=[...piezas[0].children];
+    for(const e of piezas){if(e.getAttribute('opacity')==='0'||e.tagName==='defs')continue;
+      const q=e.getBoundingClientRect();let f={x:Math.max(0,q.left),y:Math.max(0,q.top),x2:Math.min(ancho,q.right),y2:Math.min(suelo+10,q.bottom)};
+      if(f.x2-f.x<2||f.y2-f.y<2||q.width>ancho*.85)continue;
+      for(let i=r.length-1;i>=0;i--){const o=r[i];if(o.x<=f.x2&&f.x<=o.x2&&o.y<=f.y2&&f.y<=o.y2){f={x:Math.min(f.x,o.x),y:Math.min(f.y,o.y),x2:Math.max(f.x2,o.x2),y2:Math.max(f.y2,o.y2)};r.splice(i,1);i=r.length}}
+      r.push(f)}
+    return figuras=r.filter(f=>f.x2-f.x>24&&f.y2-f.y>24)}
 
   // En la partida: sale al acabar la voz de su bola o, si esta pantalla está en silencio, un rato después de aparecer.
   const SILENCIO=2000,esperan=new Map(); // número → {id, reloj}
@@ -71,6 +83,6 @@ const Distracciones=(()=>{
     for(const[b,e]of esperan)if(!dice)e.reloj||=setTimeout(()=>dicha(b),SILENCIO);
       else if(p.bolas.indexOf(b)<n-4)esperan.delete(b)} // la voz se la ha saltado
   document.addEventListener('visibilitychange',()=>{if(document.hidden){olvidar();limpiar()}else vuelve=ultima});
-  return{catalogo,dibujos,preparar,lanzar,limpiar,mirar,dicha}})();
+  return{catalogo,dibujos,preparar,lanzar,limpiar,mirar,dicha,donde}})();
 
 // ===== FIN DEL ARCHIVO web/distracciones.js =====
