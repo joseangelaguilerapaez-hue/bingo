@@ -2,7 +2,7 @@
 // por delante de toda la pantalla. Entran por cualquier borde hacia el centro, donde chocan y rebotan, también en los lados y arriba. La que se pierde por abajo vuelve
 // a entrar por otro sitio, mientras pesque o los segundos elegidos al abrir la partida.
 // En el bocadillo, con cuántas pesca; en el cartel, quién es.
-// Después de comun.js. Los dibujos (pesca/0.webp… 4.webp) son tiras de 10 fotogramas, un color cada una.
+// Contra las distracciones también rebotan. Después de comun.js y distracciones.js. Los dibujos (pesca/0.webp… 4.webp) son tiras de 10 fotogramas, un color cada una.
 'use strict';
 const Pesca=(()=>{
   const DIBUJOS=5,JUNTAS=12,MUCHAS=4,quieto=matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,6 +43,7 @@ const Pesca=(()=>{
       if(o.vy<0&&o.y<o.t*.45){lanza(o,o.vx,-o.vy);golpea(o,h)}
       if(h-o.nace>vida)lanza(o,o.vx,o.vy+o.paso*2*s)} // ya ha estado bastante: se va yendo hacia abajo
     for(let i=0;i<vivas.length;i++)for(let j=i+1;j<vivas.length;j++)choca(vivas[i],vivas[j],h);
+    const figuras=Distracciones.donde();for(const f of figuras)for(const o of vivas)topa(o,f,s,h);
     // Solo se pierden por abajo. Vuelve al momento por otro sitio, salvo que ya haya estado bastante.
     vivas=vivas.filter(o=>{
       if(o.y<bordes(o).baja)return true;
@@ -57,6 +58,15 @@ const Pesca=(()=>{
     const va=a.vx*dx+a.vy*dy,vb=b.vx*dx+b.vy*dy;if(va<=vb)return;
     // Siguen a su paso de siempre, y siempre se apartan un poco: ni se quedan paradas ni van pegadas.
     for(const[o,sale]of[[a,Math.min(vb-va,-a.paso*.4)],[b,Math.max(va-vb,b.paso*.4)]]){lanza(o,o.vx+sale*dx,o.vy+sale*dy);golpea(o,h)}}
+  // Contra una distracción: la bola rebota y el dibujo sigue a lo suyo. Si le viene encima, la va apartando.
+  function topa(o,f,s,h){
+    const r=o.t*.36,cx=o.x+o.t/2,cy=o.y+o.t*.4,px=Math.max(f.x,Math.min(f.x2,cx)),py=Math.max(f.y,Math.min(f.y2,cy));
+    let nx=cx-px,ny=cy-py,d=Math.hypot(nx,ny),hondo=r-d;if(hondo<=0)return;
+    if(d>.01){nx/=d;ny/=d}
+    else{ // el centro ya está dentro: sale por el lado que tenga más cerca
+      const por=[[cx-f.x,-1,0],[f.x2-cx,1,0],[cy-f.y,0,-1],[f.y2-cy,0,1]].reduce((a,b)=>b[0]<a[0]?b:a);hondo=por[0]+r;nx=por[1];ny=por[2]}
+    const aparta=Math.min(hondo,o.paso*4*s);o.x+=nx*aparta;o.y+=ny*aparta;
+    const v=o.vx*nx+o.vy*ny;if(v<0){lanza(o,o.vx-2*v*nx,o.vy-2*v*ny);golpea(o,h)}}
   function golpea(o,h){if(h-o.golpe<250)return;o.golpe=h;o.b.classList.remove('golpe');void o.b.offsetWidth;o.b.classList.add('golpe')}
   function limpiar(){cola=[];vivas=[];caja.replaceChildren()}
   const quita=f=>{cola=cola.filter(o=>!f(o));for(const b of[...caja.children])if(b.es&&f(b.es))b.remove();vivas=vivas.filter(o=>{if(!f(o))return true;o.b.remove();return false})};

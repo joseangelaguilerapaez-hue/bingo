@@ -145,8 +145,8 @@ select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;paddi
 .pesca-aqui,.pesca-aqui button{animation:avisa-fila 1s steps(1) infinite}
 @keyframes avisa{50%{background-color:#ff1744}}
 @keyframes avisa-fila{50%{background-color:#39ff14}}
-#pescas{--t:clamp(108px,30vw,140px);position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none}
-.control #pescas{--t:clamp(108px,15vw,210px)}
+#pescas{--t:clamp(86px,24vw,112px);position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none}
+.control #pescas{--t:clamp(86px,12vw,168px)}
 .pesca{position:absolute;top:0;left:0;width:var(--t);will-change:transform}
 .golpe .cara{animation:saluda 1.3s steps(10,jump-none) infinite,golpe .45s ease-out}
 @keyframes golpe{0%{transform:scale(1)}30%{transform:scale(1.18,.78)}60%{transform:scale(.93,1.1)}100%{transform:none}}
@@ -154,10 +154,10 @@ select{font:inherit;min-height:46px;width:100%;border-radius:12px;border:0;paddi
 @keyframes saluda{to{background-position:100% 0}}
 @keyframes mece{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 .cara b{position:absolute;left:50%;top:80.5%;transform:translate(-50%,-50%);color:var(--tinta);font:calc(var(--t)*.175)/1 Compadres,system-ui,sans-serif}
-.globo{position:absolute;right:0;bottom:calc(100% - var(--t)*.02);margin:0;min-width:calc(var(--t)*.46);padding:2px 7px 3px;text-align:center;background:#fff;color:var(--tinta);border:3px solid var(--tinta);border-radius:14px;font-size:12px;line-height:1.1;white-space:nowrap;font-weight:700}
+.globo{position:absolute;right:0;bottom:calc(100% - var(--t)*.02);margin:0;min-width:calc(var(--t)*.46);padding:1px 6px 2px;text-align:center;background:#fff;color:var(--tinta);border:2px solid var(--tinta);border-radius:12px;font-size:10px;line-height:1.1;white-space:nowrap;font-weight:700}
 .globo b{display:block;font:calc(var(--t)*.17)/1 Compadres,system-ui,sans-serif}
-.globo::after{content:"";position:absolute;left:10px;bottom:-8px;width:11px;height:11px;background:#fff;border:solid var(--tinta);border-width:0 3px 3px 0;transform:skewX(-20deg) rotate(45deg)}
-.cartel{width:max-content;max-width:100%;margin:2px auto 0;padding:1px 9px;background:var(--noche);color:#fff;border:2px solid #fff;border-radius:8px;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.globo::after{content:"";position:absolute;left:9px;bottom:-6px;width:9px;height:9px;background:#fff;border:solid var(--tinta);border-width:0 2px 2px 0;transform:skewX(-20deg) rotate(45deg)}
+.cartel{width:max-content;max-width:100%;margin:2px auto 0;padding:1px 7px;background:var(--noche);color:#fff;border:1.5px solid #fff;border-radius:7px;font-weight:700;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Sin movimiento: aparece quieta y se va. */
 @media(prefers-reduced-motion:reduce){.pesca{top:38%;animation:aparece 5s both}.pesca .cara{animation:none}}
 @keyframes aparece{0%,100%{opacity:0}8%,92%{opacity:1}}
