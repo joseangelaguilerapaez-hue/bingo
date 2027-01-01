@@ -1,5 +1,5 @@
 // Quien dice que pesca, sale en todas las pantallas: una bola con cara por cada cartón y número con el que pesca,
-// por delante de toda la pantalla. Entran por cualquier borde hacia el centro, donde chocan y rebotan. La que se pierde vuelve
+// por delante de toda la pantalla. Entran por cualquier borde hacia el centro, donde chocan y rebotan, también en los lados y arriba. La que se pierde por abajo vuelve
 // a entrar por otro sitio, mientras pesque o los segundos elegidos al abrir la partida.
 // En el bocadillo, con cuántas pesca; en el cartel, quién es.
 // Después de comun.js. Los dibujos (pesca/0.webp… 4.webp) son tiras de 10 fotogramas, un color cada una.
@@ -24,7 +24,7 @@ const Pesca=(()=>{
     const muchas=vivas.length+cola.length>=MUCHAS,o={b,...es,t,h,paso:(alto+t)/7*(muchas?.75+Math.random()*.6:1),nace:performance.now(),golpe:0};
     entra(o);vivas.push(o);mueve();
     if(!giro){antes=performance.now();giro=requestAnimationFrame(cuadro)}}
-  // Hasta dónde llega cada una antes de perderse del todo, con su bocadillo y su cartel.
+  // Desde dónde entra cada una, fuera del todo de la pantalla, con su bocadillo y su cartel.
   const bordes=o=>({izq:-o.t*1.1,der:caja.clientWidth+o.t*.1,sube:-o.h,baja:caja.clientHeight+o.t*.45});
   // De dos en dos, cada una enfrente de la otra; la pareja siguiente, por otro sitio. «rumbo»: dónde cae en el contorno.
   function entra(o){
@@ -37,11 +37,15 @@ const Pesca=(()=>{
   function mueve(){for(const o of vivas)o.b.style.transform=`translate(${o.x}px,${o.y}px)`}
   function cuadro(h){
     const s=Math.max(0,Math.min(.05,(h-antes)/1000));antes=h;
-    for(const o of vivas){o.x+=o.vx*s;o.y+=o.vy*s}
+    for(const o of vivas){o.x+=o.vx*s;o.y+=o.vy*s;
+      // Los lados y arriba son paredes. Cada rebote la baja un poco, para que ninguna se quede yendo de lado a lado.
+      const lado=o.vx<0?o.x<0:o.x>caja.clientWidth-o.t;if(lado){lanza(o,-o.vx,o.vy+o.paso*.3);golpea(o,h)}
+      if(o.vy<0&&o.y<o.t*.45){lanza(o,o.vx,-o.vy);golpea(o,h)}
+      if(h-o.nace>vida)lanza(o,o.vx,o.vy+o.paso*2*s)} // ya ha estado bastante: se va yendo hacia abajo
     for(let i=0;i<vivas.length;i++)for(let j=i+1;j<vivas.length;j++)choca(vivas[i],vivas[j],h);
-    // La que se pierde vuelve al momento por otro sitio, salvo que ya haya estado bastante.
+    // Solo se pierden por abajo. Vuelve al momento por otro sitio, salvo que ya haya estado bastante.
     vivas=vivas.filter(o=>{
-      const l=bordes(o);if(o.x>l.izq&&o.x<l.der&&o.y>l.sube&&o.y<l.baja)return true;
+      if(o.y<bordes(o).baja)return true;
       if(h-o.nace>vida){o.b.remove();return false}
       if(vida===Infinity&&cola.length&&vivas.length>=JUNTAS){o.b.remove();cola.push({numero:o.numero,nombre:o.nombre,carton:o.carton,cuantas:+o.b.querySelector('.globo b').textContent});return false} // se turnan
       entra(o);return true});
@@ -52,8 +56,8 @@ const Pesca=(()=>{
     if(d<1){dx=1;dy=0}else{dx/=d;dy/=d}
     const va=a.vx*dx+a.vy*dy,vb=b.vx*dx+b.vy*dy;if(va<=vb)return;
     // Siguen a su paso de siempre, y siempre se apartan un poco: ni se quedan paradas ni van pegadas.
-    for(const[o,sale]of[[a,Math.min(vb-va,-a.paso*.4)],[b,Math.max(va-vb,b.paso*.4)]]){lanza(o,o.vx+sale*dx,o.vy+sale*dy);
-      if(h-o.golpe<250)continue;o.golpe=h;o.b.classList.remove('golpe');void o.b.offsetWidth;o.b.classList.add('golpe')}}
+    for(const[o,sale]of[[a,Math.min(vb-va,-a.paso*.4)],[b,Math.max(va-vb,b.paso*.4)]]){lanza(o,o.vx+sale*dx,o.vy+sale*dy);golpea(o,h)}}
+  function golpea(o,h){if(h-o.golpe<250)return;o.golpe=h;o.b.classList.remove('golpe');void o.b.offsetWidth;o.b.classList.add('golpe')}
   function limpiar(){cola=[];vivas=[];caja.replaceChildren()}
   const quita=f=>{cola=cola.filter(o=>!f(o));for(const b of[...caja.children])if(b.es&&f(b.es))b.remove();vivas=vivas.filter(o=>{if(!f(o))return true;o.b.remove();return false})};
   return{limpiar,

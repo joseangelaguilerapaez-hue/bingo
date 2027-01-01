@@ -55,7 +55,8 @@ Las reglas las decidió José ese día.
   móvil no avisa de que se está pescando, ni nunca de que se ha olvidado decirlo.
 - **Quién pesca:** todas las pantallas dicen cuántos cartones pescan, y por delante cruza una bola con cara por cada cartón y número con el que
   se pesca: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Entran por cualquier
-  borde, de dos en dos y una enfrente de la otra, van hacia el centro y allí chocan y rebotan en cualquier dirección (José, 1-1-2027). La que se pierde vuelve a entrar por otro sitio.
+  borde, de dos en dos y una enfrente de la otra, van hacia el centro y allí chocan y rebotan en cualquier dirección (José, 1-1-2027). También rebotan en los lados y arriba: solo se pierden por abajo, y entonces
+  vuelven a entrar por cualquier sitio.
   Es la **infografía de pesca**: se puede quitar al abrir la partida (`infografia_pesca`; de fábrica, sí) y entonces solo queda el
   «Pescando: N». Cuánto se ven también se elige (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
   al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
