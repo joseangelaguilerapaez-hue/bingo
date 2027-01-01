@@ -27,6 +27,7 @@ El 30-12-2026 se acabaron los dibujos de la lista de motes: 95 distracciones (`7
 El mismo día, elegir cada cuántas bolas salen: migración `0016` (`912633a`).
 El 1-1-2027, lo que salió en la prueba familiar (`d6d5688`): cartones numerados por tiras, cantar con el botón del cartón, reparto de premios, «Esperar nueva partida»,
 «Finalizar compra» y distracciones en los cartones de papel. Migraciones `0017` a `0020`. Pendiente de probar en móviles reales.
+El mismo día, las bolas de quien pesca entran por todos los bordes, chocan y solo se pierden por abajo (`7b3cd8a`). Solo web, sin migración ni reinicio. Pendiente de ver en móviles reales si tapan demasiado los cartones.
 
 | Qué | Dónde |
 |---|---|
