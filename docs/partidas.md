@@ -53,13 +53,13 @@ Las reglas las decidió José ese día.
   ya no hay siguiente y se puede cantar. Basta decirlo una vez para la línea y otra para el bingo. Los cartones en automático lo dicen solos, y no sirve para los de a mano. Al cantar cuentan solo los cartones que
   pescaban a tiempo. Si el número sale justo al pulsar y su pantalla aún no lo enseñaba, lo ha dicho a tiempo. Sin la ayuda a la pesca, el
   móvil no avisa de que se está pescando, ni nunca de que se ha olvidado decirlo.
-- **Quién pesca:** todas las pantallas dicen cuántos cartones pescan, y por delante cae una bola con cara por cada cartón y número con el que
-  se pesca: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Si hay muchas,
-  chocan entre ellas y salen en diagonal. La que se pierde por abajo vuelve por arriba, y por un lado, por el contrario.
+- **Quién pesca:** todas las pantallas dicen cuántos cartones pescan, y por delante cruza una bola con cara por cada cartón y número con el que
+  se pesca: el número en la bola, cuántas son en el bocadillo y el nombre de usuario debajo (`web/pesca.js`). Entran por cualquier
+  borde, de dos en dos y una enfrente de la otra, van hacia el centro y allí chocan y rebotan en cualquier dirección (José, 1-1-2027). La que se pierde vuelve a entrar por otro sitio.
   Es la **infografía de pesca**: se puede quitar al abrir la partida (`infografia_pesca`; de fábrica, sí) y entonces solo queda el
   «Pescando: N». Cuánto se ven también se elige (`segundos_pesca`): con 0, de fábrica, mientras esa persona pesque con ese número. Se quitan
   al salir el número, al cantarse la línea y al acabar. Con segundos, no se repiten al entrar o al desbloquear el móvil.
-  En los móviles con «reducir movimiento» no caen: aparecen quietas 5 segundos.
+  En los móviles con «reducir movimiento» no se mueven: aparecen quietas 5 segundos.
 - **Ayuda a la pesca** (casilla al abrir la partida, `ayuda_pesca`; de fábrica, sí): parpadean en rojo vivo los cartones a los que les falta
   un número para línea o, ya cantada, para bingo, y en verde la fila donde está, con sus números. Parpadea
   también en los móviles con «reducir movimiento». Cuenta lo que ha salido, no lo tachado. No dice que se
